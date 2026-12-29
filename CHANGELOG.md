@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **`cac figuration` by motives** (#323, #342; `@kairotic/cac` 0.25.0). A second manner beside the six levels: the voices under a melody
+  move with the melody's own motives, and with free links between them (Study 97's engine). Each motive is a row, with the beats where it is
+  said, and a press leaves it out; a bang draws another. The melody, the principal notes and the chords stay as they are, and so does
+  what the box does by levels, where it still starts.
 - **Study 102, the plan of a form** (#284, #172, #212, #650). What a work is made of, with no clock: its sections, their relations (returns,
   contrasts, grows from), what each one seeks, and their order, fixed or open. A value worked out from another section says why, and follows it
   when it is dragged. In an open order every section comes once unless the form decides otherwise, with the rules of `paths`; the ways are counted

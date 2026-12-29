@@ -139,7 +139,7 @@ Notation components return musical trees ([musical trees](mt.md)).
 - 🟡 `comes` and canons — `@kairotic/cac`
 - 🟡 Partimento — schemas, figured bass
 - 🟡 From a melody to a figured bass — `cac cadence` (how the phrase may end) and `cac bass` (the basses that lead there, from several origins), Study 89's engine in a Worker [#323](https://github.com/bonuoq/kairotic/discussions/323)
-- 🟡 Figuration in every voice — `cac figuration`: six levels, who moves on each quarter, fixed by hand where you want; Study 94's engine in a Worker [#323](https://github.com/bonuoq/kairotic/discussions/323)
+- 🟡 Figuration in every voice — `cac figuration`: six levels, or the melody's own motives; who moves on each quarter, fixed by hand where you want; Studies 94's and 97's engines in a Worker [#323](https://github.com/bonuoq/kairotic/discussions/323)
 - 🟡 Inner voices — `cac inner`: the alto and the tenor between a melody and a bass, as alternatives with their why [#323](https://github.com/bonuoq/kairotic/discussions/323)
 - 🔴 Chorales — a cycle closed in December 2026 [#353](https://github.com/bonuoq/kairotic/discussions/353): cadences, sevenths, suspensions, the shape of the bass,
   heard blind against Bach's own. [What the chorale cycle found](chorale-cycle.md)

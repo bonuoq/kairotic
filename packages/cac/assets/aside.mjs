@@ -11,7 +11,7 @@ const kernel = (from) => new URL(`./${from}`, import.meta.url).href;
 const source = (from) => `const ready = import(${JSON.stringify(kernel(from))}).then((m) => m.default);
 ready.then(() => postMessage({ ready: true }), (e) => postMessage({ broken: String(e && e.message || e) }));
 onmessage = async ({ data: { n, ask, args } }) => {
-  try { postMessage({ n, value: (await ready)[ask](...args) }); } catch (e) { postMessage({ n, error: String(e && e.message || e) }); }
+  try { postMessage({ n, value: await (await ready)[ask](...args) }); } catch (e) { postMessage({ n, error: String(e && e.message || e) }); }
 };`;
 const IDLE = 120000;   // a box that asks nothing for this long gives its Worker back (ms)
 

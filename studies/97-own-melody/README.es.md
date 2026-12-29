@@ -535,16 +535,25 @@ y los patrones de sus voces son datos que se pueden escribir: `x` donde empieza 
 Tres decisiones: en tres, las dos corcheas de la melodía son una larga y una breve, como se tocaba a menudo una figura con puntillo junto a tresillos; la partitura va entonces en compás compuesto, 12/8 para cuatro pulsos, sin signos de tresillo; y, pasados los cuatro movimientos de un motivo, una figura de seis sigue por grado.
 Todas las voces tienen la misma subdivisión: tres contra cuatro no está aquí. En seis la página tarda más en encontrar lo que puede tener cada pulso.
 
+## Cualquier pieza de dos a cuatro voces
+
+`engine/given.cljc` lleva los motivos a unas voces ya escritas: una melodía, un bajo con su cifrado y las voces de en medio, vengan de donde vengan. Las notas principales se quedan, cada una en su pulso y con su duración, y la melodía no se toca; las voces de debajo se mueven con sus motivos, y con enlaces libres entre ellos.
+Es el mismo surtido: en los corales 110, 255 y 345, dadas sus propias voces, cada pulso admite las mismas figuras que en la página de este estudio. Una frase acaba en un silencio; si la melodía no los tiene, sus motivos pueden pasar por encima de la unión de dos frases. A un pulso se le puede pedir que una voz se quede quieta, que se mueva, o una figura por su nombre.
+Es la manera `motive` de la caja [`cac figuration`](../../packages/cac/README.md), que lleva su propia copia del motor: tras un cambio aquí, `node packages/cac/tools/elaboration.mjs`, y sube la versión del paquete.
+
+La caja tiene menos que esta página: no hay voces que lleguen tarde ni figuras que guíen al contralto y al tenor (vienen dados), y el pulso va siempre en cuatro.
+
 ## Lo que aún no está
 
-Las corcheas de la melodía en la página de una frase, que aún lee una nota por negra; un contramotivo de dos pulsos; armonía en la respuesta, como una dominante antes de cada nota; interludios que anticipan la frase que viene, como en los preludios con el coral en notas largas; la línea rápida en el bajo;
+Las corcheas de la melodía en la página de una frase, que aún lee una nota por negra; un contramotivo de dos pulsos; armonía en la respuesta, como una dominante antes de cada nota; la línea rápida en el bajo;
 compases ternarios; los modos eclesiásticos; un parecido que atienda al plan tonal.
+Los interludios se dejan fuera a propósito: son de los preludios con el coral en notas largas, y en el Orgelbüchlein, el tipo de este estudio, la voz superior calla dos pulsos o más solo en 6 de 45.
 
 ## Archivos
 
 `engine/harmony.cljc` (los acordes, los caminos, el sorteo), `engine/bass.cljc` (el bajo),
 `engine/line.cljc` (la línea y sus reglas),
-`engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), `engine/motive.cljc` (el motivo), `engine/chorale.cljc` (el plan y el coral entero), `engine/key.cljc` (las tonalidades en que cabe una melodía), `engine/nuance.cljc` (las voces que llegan tarde), `engine/pulse.cljc` (en cuántas partes va el pulso, y sus patrones), `engine/figure.cljc` (las figuras que guían al contralto y al tenor), `engine/passing.cljc` (los acordes que pasan dentro del pulso), compilados a `kairotic/*.mjs` con Squint
+`engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), `engine/motive.cljc` (el motivo), `engine/chorale.cljc` (el plan y el coral entero), `engine/key.cljc` (las tonalidades en que cabe una melodía), `engine/nuance.cljc` (las voces que llegan tarde), `engine/pulse.cljc` (en cuántas partes va el pulso, y sus patrones), `engine/figure.cljc` (las figuras que guían al contralto y al tenor), `engine/passing.cljc` (los acordes que pasan dentro del pulso), `engine/given.cljc` (los motivos en unas voces ya escritas), compilados a `kairotic/*.mjs` con Squint
 (`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs`, `tools/nuance.mjs`, `tools/graces.mjs`, `tools/figures.mjs` y `tools/passing.mjs` hacen las tablas de arriba.
 `steps.edn`: los recuentos, hechos con `node tools/steps.mjs`; `plan.edn`: los de los cierres, con `node tools/plan.mjs`; `keys.edn`: los grados de las melodías, con `node tools/keys.mjs`;
 `bass.edn`: los del bajo, con `node tools/bass.mjs`, de los corales y de una copia del

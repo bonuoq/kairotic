@@ -11,6 +11,10 @@
 //   levels(spec)              how much each level moves, for the box's rows
 //   choices(spec, voice, u)   what a voice can carry on a unit, and what a rule refuses, with why
 //
+// With spec.manner "motive" the voices under the melody move with its own motives instead (Study 97's engine, motive.mjs, bundled from it;
+// discussion #342): figure and choices answer in the same form, later (a promise), and there are no levels. Then spec has too: kind ("varied",
+// "airy", "running"), motives (the places of those at work; the first four), seed (another drawing).
+//
 // spec: {voices ([{name, notes: [{t, dur, midi, name, fig, key}]}], from the top down, the bass last), key, unit (beats,
 // 1), bar (beats, 4), level (0…5, or one a measure), sharing (an id), hold ([names]: voices that keep their notes), fixed
 // ({"bass:3": "moves" | "holds" | a figure's id}, units from 0), end (the last beat)}. What comes back is plain data.
@@ -189,4 +193,68 @@ export function choices(spec, voice, unit) {
            rows: rows.sort((a, b) => !!a.no - !!b.no || a.cost - b.cost) };
 }
 
-export default { LEVELS, SHARINGS, figure, levels, choices, plainFigure, chordOver };
+// ───────── the melody's own motives (Study 97) ─────────
+
+const PLACES = { 2: [0, 3], 3: [0, 1, 3], 4: [0, 1, 2, 3] };   // which of the engine's voices each is: soprano, alto, tenor, bass
+const pcOf = (name) => NAMES.indexOf(name);
+const fifthsName = (f, midi) => { const alter = Math.floor((f + 1) / 7), l = "fcgdaeb"[mod(f + 1, 7)]; return l + (alter < 0 ? "b" : "#").repeat(Math.abs(alter)) + (Math.floor((midi - alter) / 12) - 1); };
+const kindSaid = { same: "", turned: ", upside down", near: ", with one move turned" };
+const saidOf = (f) => (f.kind === "free" ? "a free link" : `motive ${f.motive + 1}${kindSaid[f.kind] || ""}`);
+const ownId = (f) => f.id.split("+")[0], short = (k) => k.tonic + (k.mode === "minor" ? "m" : "");
+let engine = null, kept = null;
+
+/** The voices as Study 97 reads them, and what it had for them: every figure, and the last answer. */
+async function motiveOf(spec) {
+  engine = engine || (await import("./motive.mjs"));
+  const P = read(spec);
+  if (kept && kept.P === P) return kept;
+  const keys = P.line.keys.map((k) => short(readKey(k, []))), beats = (ns) => ns.map((x) => ({ at: x.t / P.u, len: x.dur / P.u, midi: x.midi }));
+  const r = engine.ready({ key: short(P.key), keys, chords: P.line.chords.map((c) => c && { root: pcOf(c.root), kind: c.kind }), voices: P.voices.map((v) => beats(v.notes)), still: P.still }, kinds, 4, null);
+  return (kept = { P, r, stock: engine.stock(r), id: null, got: null });
+}
+const PLAYED = (f, v) => [f, f.with].find((g) => g && g.voice === v && g.notes.length);
+async function moved(spec) {
+  const K = await motiveOf(spec), { P, r } = K, at = PLACES[P.names.length], asks = {}, ask = (i, k, x) => { if (k > 0 && i < P.n - 1) (asks[i] = asks[i] || {})[at[k]] = x; };
+  P.names.forEach((nm, k) => { if ((spec.hold || []).includes(nm)) for (let i = 0; i < P.n - 1; i++) ask(i, k, "holds"); });
+  for (const [where, x] of Object.entries(spec.fixed || {})) { const j = where.lastIndexOf(":"), k = P.names.indexOf(where.slice(0, j)); if (k > 0) ask(+where.slice(j + 1), k, x); }
+  const used = (spec.motives || r.piece.motives.map((_, i) => i).slice(0, 4)).filter((i) => i < r.piece.motives.length);
+  const id = JSON.stringify([asks, used, spec.kind]), how = { manner: spec.kind || "varied", motives: used, asks, stock: K.stock, seed: spec.seed || 1 };
+  K.got = engine.moved(r, K.id === id ? { ...how, was: K.got } : how); K.id = id;
+  return { ...K, at, used };
+}
+/** As `written`, from the engine's line: the notes given are the ones a figure starts from, and are struck again after it. */
+function rewritten(P, k, line) {
+  const out = [], notes = P.voices[k].notes, t = (x) => (x * P.u) / 2;
+  for (const n of line) {
+    if (n.midi == null) continue;
+    const i = notes.findIndex((x) => x.t <= t(n.at) + EPS && x.t + x.dur > t(n.at) + EPS), had = out.at(-1), q = /beat-(\d+)/.exec(n.kind || ""), own = !q || Math.abs(n.at - 2 * q[1]) < EPS;
+    if (own && n.tie && had && had.i === i) { had.dur = t(n.at + n.len) - had.t; continue; }
+    out.push({ i, first: Math.abs(notes[i].t - t(n.at)) < EPS, t: t(n.at), dur: t(n.len), midi: n.midi, ...(own ? {} : { name: fifthsName(n.fifths, n.midi), added: n.said }) });
+  }
+  return out;
+}
+async function motiveFigure(spec) {
+  const { P, r, got, at, used } = await moved(spec), F = got.filling, plays = (i, k) => PLAYED(F[i], at[k]), units = Array.from({ length: P.n - 1 }, (_, i) => i);
+  const say = (line, k) => line.map((n) => { const q = /beat-(\d+)/.exec(n.kind || ""), f = q && plays(+q[1], k); return f ? { ...n, said: saidOf(f) } : n; });
+  const who = P.names.map((_, k) => units.map((i) => k > 0 && !!plays(i, k))), sets = units.map((i) => who.reduce((a, w, k) => a | (w[i] << k), 0));
+  const rests = new Set([...P.silent, ...P.broken, ...Object.keys(P.own)]), warnings = got.missed.map(([unit, v]) => ({ unit, rule: "asked", why: `the ${P.names[at.indexOf(v)]} finds nothing for what is asked of it, beside the others` }));
+  if (!r.piece.motives.length) warnings.push({ unit: 0, rule: "motive", why: "the melody never has three different notes in a row: it has no motive" });
+  return { key: keyText(P.key), manner: "motive", names: P.names, n: P.n, bar: P.bar, still: P.still, sets, moving: +(sets.reduce((s, x) => s + bits(x), 0) / sets.length).toFixed(2), who,
+           chosen: P.names.map((_, k) => units.map((i) => { const f = k > 0 && plays(i, k); return f ? ownId(f) : "holds"; })),
+           given: P.roles.map((role, k) => units.map((i) => !k || rests.has(`${role}:${i}`))),
+           voices: P.names.map((name, k) => ({ name, notes: rewritten(P, k, k ? say(got.lines[at[k]], k) : r.lines[0]) })),
+           motives: r.piece.motives.map((m, i) => ({ notes: m.notes.map((x) => fifthsName(x.fifths, x.midi)), times: m.times, used: used.includes(i),
+                                                     per: units.map((q) => P.names.filter((_, k) => k && plays(q, k)?.kind !== "free" && plays(q, k)?.motive === i).length) })),
+           links: units.map((q) => P.names.filter((_, k) => k && plays(q, k)?.kind === "free").length), warnings };
+}
+async function motiveChoices(spec, voice, unit) {
+  const { P, got, at } = await moved(spec), k = P.names.indexOf(voice);
+  if (k < 1 || !(unit >= 0 && unit < P.n - 1)) return null;
+  const ways = engine.ways(got.world, unit, at[k]), f = PLAYED(got.filling[unit], at[k]);
+  return { voice, unit, words: null, rate: +ways.reduce((s, w) => s + w.share, 0).toFixed(2), now: f ? ownId(f) : "holds",
+           rows: ways.map((w) => ({ id: w.id, notes: w.notes.map((n) => fifthsName(n.fifths, n.midi)), said: saidOf(w), rhythm: w.rhythm, cost: `${w.share < 0.01 ? "<1" : Math.round(100 * w.share)} %` })) };
+}
+const byMotive = (spec) => spec.manner === "motive";
+
+export default { LEVELS, SHARINGS, plainFigure, chordOver, levels, figure: (spec) => (byMotive(spec) ? motiveFigure(spec) : figure(spec)),
+                 choices: (spec, voice, unit) => (byMotive(spec) ? motiveChoices(spec, voice, unit) : choices(spec, voice, unit)) };

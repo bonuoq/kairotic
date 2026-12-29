@@ -7,6 +7,7 @@ import { readText } from "../../75-voice/kairotic/edn.mjs";
 import * as C from "../kairotic/chorale.mjs";
 import * as K from "../kairotic/key.mjs";
 import * as F from "../kairotic/figure.mjs";
+import * as G from "../kairotic/given.mjs";
 import * as H from "../kairotic/harmony.mjs";
 import * as L from "../kairotic/line.mjs";
 import * as M from "../kairotic/motive.mjs";
@@ -14,6 +15,7 @@ import * as N from "../kairotic/nuance.mjs";
 import * as A from "../kairotic/passing.mjs";
 import * as P from "../kairotic/prelude.mjs";
 import * as U from "../kairotic/pulse.mjs";
+import { KIND_INTERVALS } from "../../76-continuo/kairotic/under.mjs";
 export { report } from "./kernel.mjs";
 
 const pc = (f) => (((7 * f) % 12) + 12) % 12, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -325,6 +327,19 @@ export async function run() {
   const c345 = C.chorale(m345, 1), ends = C.closes(c345, 5), rel = ends.filter((x) => x.relative), inC = C.chorale({ ...m345, home: "C" }, 1);
   is(`a chorale in minor can end in its relative major, with little weight: ${rel.map((x) => x.id).join(", ")}`, rel.some((x) => x.id === "C V I") && Math.abs(rel.reduce((s, x) => s + x.share, 0) - C.RELATIVE) < 1e-9 && !ends[0].relative && !C.closes(c345, 0).some((x) => x.relative));
   is("…and read in the relative major, it closes there first", C.closes(inC, 5)[0].id === "C V I" && !C.closes(inC, 5).some((x) => x.relative));
+
+  // the same motives in voices that come from elsewhere (cac figuration's other manner): a phrase of a chorale, given as any piece is
+  {
+    const m = ms.find((x) => x.id === "chorale-110"), c = C.chorale({ ...m, phrases: m.phrases.slice(0, 1) }, 1), pl = C.plan(c, {}, null), x = C.compose(BH, c, pl, { seeds: pl.map(() => 1) }), Q = x.piece;
+    const kind = (ch) => Object.keys(KIND_INTERVALS).find((k) => KIND_INTERVALS[k].join() === ch.pcs.map((p) => (p - ch.pcs[0] + 12) % 12).join());
+    const voices = x.lines.slice(0, 4).map((l) => l.filter((n) => n.midi != null).map((n) => ({ at: n.at / 2, len: n.len / 2, midi: n.midi })));
+    const r = G.ready({ key: Q.key.name, keys: Q.keys.map((k) => k.name), chords: x.ids.map((i) => { const ch = Q.chords.find((z) => z.id === i); return { root: ch.pcs[0], kind: kind(ch) }; }), still: Q.T - Q.last, voices }, KIND_INTERVALS, 4, null);
+    const ids = (s) => JSON.stringify(s.map((fs) => fs.map((f) => f.id).sort())), stock = M.stock(r.piece, r, undefined, undefined, true);
+    is("voices given from elsewhere: each beat can have the same figures as here", ids(stock) === ids(M.stock(Q, x, undefined, undefined, true)) && stock.flat().length > 100);
+    const y = G.moved(r, { stock, seed: 1, asks: { 3: { 1: "holds", 2: "holds", 3: "moves" } } }), at3 = y.filling[3], again = G.moved(r, { stock, seed: 1 }), twice = G.moved(r, { stock, seed: 1 });
+    is("…a voice is asked to move, and the others to hold, on a beat", !y.missed.length && [at3, at3.with].filter(Boolean).every((f) => f.voice === 3) && at3.id !== "none", at3.id);
+    is("…the same seed, the same drawing", JSON.stringify(again.lines) === JSON.stringify(twice.lines));
+  }
 
   let good = 0, voiced = 0, tried = 0;
   for (const m of ms.filter((_, i) => i % 6 === 0)) for (const len of [1, 2]) { const k = C.chorale(m, len), pl = C.plan(k, {}, 1), x = C.compose(BH, k, pl, { seeds: pl.map(() => 2) }); tried++; if (right(k, pl, x)) good++; if (x.setting?.voices) voiced++; }
