@@ -40,5 +40,15 @@ for (const [name, s, b, key, style] of [
   const rest = run("e5 - f5 g5 g5 f5 e5 e5", "c3 c3 a2 g2 e3 f3 g3 c3", "C", { style: "chorale-4" });
   is("a melody that rests over the bass: the alto and the tenor go on", rest.alternatives.length === 6 && rest.alternatives.every((a) => a.R.alto.length === 8), rest.alternatives.length);
 }
+{
+  // in minor, ⑥ and ⑦ are those the figures say: Vater unser's first notes, an e flat chord in C minor
+  const pcs = (o, v, t) => o.ob.midi(v[t]) % 12, all = (o, t, ok) => o.alternatives.length > 2 && o.alternatives.every((a) => [a.R.alto, a.R.tenor].every((v) => ok(pcs(o, v, t))));
+  const written = (o) => o.alternatives.map((a) => `${a.R.alto.map(o.ob.spell).join(" ")} | ${a.R.tenor.map(o.ob.spell).join(" ")}`).join("\n");
+  const vu = run("g4 g4 eb4 f4 g4 eb4 d4 c4", "c3:5/3 eb3:5/3 c3:5/3 d3:7 b2:6/5 c3:5/3 b2:5/3 c3:5/3", "C minor");
+  is("in minor, III with its own ⑦: no b natural over e flat", all(vu, 1, (p) => [3, 7, 10].includes(p)), written(vu));
+  is("... the dominant with its leading tone, and ii with its own ⑥", all(vu, 4, (p) => [11, 2, 5, 7].includes(p)) && all(vu, 6, (p) => p !== 10) && all(vu, 3, (p) => p !== 9), written(vu));
+  const sung = run("g4 b4 c5 c5", "c3:5/3 eb3:5/3 c3:5/3 c3:5/3", "C minor", { style: "chorale-4" });
+  is("... what the melody sings is not taken from it", sung.unknown.length === 0 && !/scale|not a note/.test((sung.dead?.reasons || []).join()), JSON.stringify(sung.dead));
+}
 console.log(failed ? `${failed} failed` : "inner: all passed");
 process.exit(failed ? 1 : 0);

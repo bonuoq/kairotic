@@ -2725,7 +2725,7 @@ var why = function(pl) {
 };
 
 // kairotic:rules
-var places = ["../../rules@0.46.0/dist/", "../rules/", "../../rules/assets/"];
+var places = ["../../rules@0.47.0/dist/", "../rules/", "../../rules/assets/"];
 async function fromRules(file) {
   let last2 = null;
   for (const at of places) try {

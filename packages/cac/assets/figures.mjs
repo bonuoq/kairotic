@@ -124,5 +124,18 @@ export function asRead(notes, key) {
   });
 }
 
+/** In minor, ⑥ and ⑦ as a figured bass's chords have them, a unit each: [[degree, alteration, true]…] for the rules (a unit's
+ *  chroma), or null. Raised only in the dominant, in a leading tone's chord and where the figures say so. sung: the melody's
+ *  pitches over each note (they are given: what it sings is not taken from it). */
+export function asWritten(notes, key, sung = []) {
+  return notes.map((n, i) => {
+    const k = keyIn((n && n.key) || key), c = n && n.fig && k && k.mode === "minor" ? chordIn({ ...n, name: n.spelt || n.name }, k) : null;
+    if (!c) return null;
+    const has = (x) => c.pcs.includes(mod(k.tonic + x, 12)), sings = (x) => (sung[i] || []).some((m) => mod(m, 12) === mod(k.tonic + x, 12));
+    const out = [[5, 8, 9], [6, 10, 11]].flatMap(([d, low, high]) => (has(low) && !sings(high) ? [[d, 0, true]] : has(high) && !sings(low) ? [[d, 1, true]] : []));
+    return out.length ? out : null;
+  });
+}
+
 // (a box loads the module's default export: api/import-module)
-export default { asRead, chordIn, figureIn, belongs, plainFigure, altered };
+export default { asRead, asWritten, chordIn, figureIn, belongs, plainFigure, altered };

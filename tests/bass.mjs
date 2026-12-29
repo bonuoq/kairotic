@@ -81,6 +81,9 @@ const above = (spec, r) => I.inner(R, { soprano: spec.melody, key: spec.key, wan
   is("a figure's accidentals read against the key signature", cases.every(([p, f, k, pcs]) => chord(n(p, f), k) === pcs), JSON.stringify(cases.map(([p, f, k]) => [p, f, chord(n(p, f), k)])));
   is("... and written so", [["d3", { root: 2, kind: "m7" }, "7", "C minor", "7/♮5"], ["b2", { root: 11, kind: "m" }, "5/3", "A minor", "♯5/3"], ["g3", { root: 7, kind: "" }, "5/3", "C minor", "5/3"], ["a2", { root: 2, kind: "7" }, "6/4/3", "C major", "♯6/4/3"]].every(([p, c, f, k, out]) => F.figureIn(c, f, n(p), k) === out));
   is("the rules' tables given its numbers, and a key that has its chord", JSON.stringify(read(n("f#3", "6/5"), "C major")) === '["6/5","G major"]' && read(n("d3", "7/♮5"), "C minor")[0] === "7" && read(n("d3", "7/♮5"), "C minor")[1] !== null, JSON.stringify(read(n("d3", "7/♮5"), "C minor")));
+  const C6 = F.asWritten([n("eb3", "5/3"), n("g3", "5/3"), n("f3", "5/3"), n("b2", "7"), n("eb3", "5/3"), n("eb3"), n("eb3", "5/3", "Eb major")], "C minor", [[], [], [], [], [71]]);
+  is("⑥ and ⑦ in minor, a chord each: ⑦ natural, raised, ⑥ natural, both; none where the melody sings the other, without a figure or in major",
+     JSON.stringify(C6) === JSON.stringify([[[6, 0, true]], [[6, 1, true]], [[5, 0, true]], [[5, 0, true], [6, 1, true]], null, null, null]), JSON.stringify(C6));
   is("... what is of its key left as it is", [n("d3", "7", "C major"), n("g3", "5/3"), n("c3", "5/4"), { midi: 48, name: "c3" }].every((x) => F.asRead([x], "C minor")[0] === x));
   // what sounds is the engine's chord, whatever way it is written
   const lines = [phrase("g4 g4 eb4 f4 g4 eb4 d4 c4", "C minor"), phrase("c5 c5 bb4 ab4 g4 f4 g4 g4", "C minor"), phrase("c5 d5 e5 e5 d5 d5 c5 b4 c5 a4 g4 g4", "C major")];

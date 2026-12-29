@@ -1493,7 +1493,8 @@ const spelt = (K, name) => { if (!name) return null; try { const c = codeOf(K, n
 // a figure written in full, as an analysis writes the chord made (chords()), and the short one the tables know it by
 const SHORT = { "6/5/3": "6/5", "6/4/2": "4/2", "7/5/3": "7" };
 
-/** The bass's units from notes [{midi, name (as spelt: "F#4"), units, fig (a figuring: "6/5"), key, strong: [one a unit]}] in K. */
+/** The bass's units from notes [{midi, name (as spelt: "F#4"), units, fig (a figuring: "6/5"), key, strong: [one a unit],
+ *  chroma ([degree alteration only?]…: a unit's own)}] in K. */
 export function bassFromNotes(notes, K, voices = 4, fill = false) {
   const table = voices >= 4 ? CHORDS4 : CHORDS, units = [], unknown = [];
   // (each note as it is spelt — its name, "F#4", where it has one: an edition's —, else in its own key, where it has
@@ -1512,7 +1513,7 @@ export function bassFromNotes(notes, K, voices = 4, fill = false) {
     if (fig && !chord) unknown.push(`note ${i + 1}: ${fig}`);
     const key = parseKey(nt.key);
     for (let j = 0; j < Math.max(1, nt.units || 1); j++)
-      units.push({ d: dr.d, r: dr.r, struck: j === 0, strong: nt.strong ? !!nt.strong[j] : units.length % 2 === 0, chord, key, ...(nt.pcs ? { pcs: nt.pcs } : {}),
+      units.push({ d: dr.d, r: dr.r, struck: j === 0, strong: nt.strong ? !!nt.strong[j] : units.length % 2 === 0, chord, key, ...(nt.pcs ? { pcs: nt.pcs } : {}), ...(nt.chroma ? { chroma: nt.chroma } : {}),
                    fig: voices === 2 && chord ? CHORDS[chord] && chord.split("/").map(Number) : undefined, note: i,
                    dominant: mod(dr.d, 7) === 4 && (!next || isDominant(dr.d, next.d)) });
   });
