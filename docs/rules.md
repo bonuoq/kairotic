@@ -306,4 +306,4 @@ cadences of each mode (on the final, its 5th, its 3rd) come next.
 The engine reads neither: `@kairotic/cac`'s `continuo.mjs` does, which writes and judges such trees.
 
 `@kairotic/rules` 0.47.0: a bass note given with a `chroma` (`[[degree alteration only?] …]`, a unit's own) keeps it in
-`fromNotes` and `fromOuter`. No rule changes. `cac inner` says with it which ⑥ and ⑦ a figured chord in minor has.
+`fromNotes` and `fromOuter`. No rule changes. `cac inner` and `cac partimento` say with it which ⑥ and ⑦ a figured chord in minor has.

@@ -63,5 +63,13 @@ const AH = { soprano: line("c5 c5 g5 g5 a5 a5 g5 g5"), bass: line("a3:5/3 a3:6/3
 {
   is("a style that extends it leaves the melody free too; another does not", C.isFree(R, { extends: "continuo-2" }) && !C.isFree(R, "partimento-2") && !C.isFree(R, null));
 }
+{
+  // in minor, ⑥ and ⑦ are those the figures say: an e flat chord in C minor has its b flat, and f minor its a flat
+  const at = (midi, fig, i) => ({ midi, fig, units: 1, strong: [i % 2 === 0] });
+  const bass = [[48, "5/3"], [51, "5/3"], [53, "5/3"], [55, "5/3"], [48, "5/3"]].map(([m, f], i) => at(m, f, i));
+  const o = C.continuo(R, { bass, key: "C minor" }), pcs = [];
+  for (let s = 1; s < 25; s++) { const d = o.draw({ seed: s, any: true }); for (const t of [1, 2]) for (const v of ["top", "middle"]) pcs.push(((o.ob.midi(d.R[v][t]) % 12) + 12) % 12); }
+  is("in minor, the right hand plays the ⑥ and the ⑦ the figures say", pcs.length === 96 && !pcs.some((p) => p === 9 || p === 11), String(pcs));
+}
 console.log(failed ? `${failed} failed` : "continuo: all passed");
 process.exit(failed ? 1 : 0);

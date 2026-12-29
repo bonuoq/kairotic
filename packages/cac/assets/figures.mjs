@@ -137,5 +137,14 @@ export function asWritten(notes, key, sung = []) {
   });
 }
 
+/** A bass (fromNotes's notes, as asRead gives them) held to them: each note with its chroma. rules: the module @kairotic/rules'
+ *  rules.mjs; soprano: the melody above, [{midi} a unit, or null where it rests], or none. */
+export function onlyWritten(rules, notes, key, soprano = null) {
+  let at = 0;
+  const over = soprano ? notes.map((n) => soprano.slice(at, (at += Math.max(1, n.units || 1))).filter(Boolean).map((x) => x.midi)) : [];
+  const chroma = asWritten(notes, key || rules.guessKey(notes.map((n) => n.midi)), over);
+  return notes.map((n, i) => (chroma[i] ? { ...n, chroma: chroma[i] } : n));
+}
+
 // (a box loads the module's default export: api/import-module)
-export default { asRead, asWritten, chordIn, figureIn, belongs, plainFigure, altered };
+export default { asRead, asWritten, onlyWritten, chordIn, figureIn, belongs, plainFigure, altered };

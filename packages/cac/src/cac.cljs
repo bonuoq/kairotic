@@ -30,10 +30,10 @@
 ;; (Analysis).
 (let [origins ["npm:@kairotic/rules@0.47.0/dist/rules.mjs" "kairotic/packages/rules/rules.mjs"]
       canon-origins ["npm:@kairotic/rules@0.47.0/dist/canon.mjs" "kairotic/packages/rules/canon.mjs"]
-      inner-origins ["npm:@kairotic/cac@0.27.0/dist/inner.mjs" "kairotic/packages/cac/inner.mjs"]
-      continuo-origins ["npm:@kairotic/cac@0.27.0/dist/continuo.mjs" "kairotic/packages/cac/continuo.mjs"]
-      figures-origins ["npm:@kairotic/cac@0.27.0/dist/figures.mjs" "kairotic/packages/cac/figures.mjs"]
-      aside-origins ["npm:@kairotic/cac@0.27.0/dist/aside.mjs" "kairotic/packages/cac/aside.mjs"]
+      inner-origins ["npm:@kairotic/cac@0.28.0/dist/inner.mjs" "kairotic/packages/cac/inner.mjs"]
+      continuo-origins ["npm:@kairotic/cac@0.28.0/dist/continuo.mjs" "kairotic/packages/cac/continuo.mjs"]
+      figures-origins ["npm:@kairotic/cac@0.28.0/dist/figures.mjs" "kairotic/packages/cac/figures.mjs"]
+      aside-origins ["npm:@kairotic/cac@0.28.0/dist/aside.mjs" "kairotic/packages/cac/aside.mjs"]
       ;; how long the page may count, and search when it cannot (ms): past them the page would freeze (a long bass
       ;; without figures in four parts takes minutes to count), so the box gives up counting and finds a realization
       ;; by search, or says it found none in time
@@ -968,7 +968,9 @@
                                        {:judged (js->clj (.judge c m (clj->js (assoc given :top (first hands) :middle (second hands)))) :keywordize-keys true)}
                                        (throw (js/Error. (str (or (:style style) style) ": the bass, the right hand's two voices and a melody or none, not " voices " voices"))))
                                      :else
-                                     (let [ob (.fromNotes m (clj->js (cond-> {:notes notes :key key :voices voices :fill fill} sj (assoc :style sj))))
+                                     (let [;; (written, in minor, with the figures' ⑥ and ⑦ and no others; judging takes what is there)
+                                           notes (if count? (.onlyWritten (aget ms 2) m notes key) notes)
+                                           ob (.fromNotes m (clj->js (cond-> {:notes notes :key key :voices voices :fill fill} sj (assoc :style sj))))
                                            ;; counted within count-ms (nil: too long to count here); judging needs no count
                                            n (when count? (if (fn? (.-countWithin ob)) (.countWithin ob count-ms) (.count ob)))]
                                        {:ob ob :count (some-> n str) :module m})))))))

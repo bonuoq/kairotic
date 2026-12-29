@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **`cac partimento` follows the same rule** (#323; `@kairotic/cac` 0.28.0): in minor it plays the ⑥ and the ⑦ its figures say, as `cac inner` does, and
+  so does a continuo's right hand. Over the figured basses of `cac bass` for 119 phrases of chorales, three draws each, 40 of 1,671 quarters in
+  four parts had one raised unasked, and 52 of 1,335 in three; now none. A bass note without figures takes its chord as before, and
+  `cac judge` judges as before. In minor, a realization may come out different from the one the same seed gave.
 - **`cac inner` plays, in minor, the ⑥ and the ⑦ its figures say** (#323; `@kairotic/cac` 0.27.0, `@kairotic/rules` 0.47.0). An E♭ chord in
   C minor could sound with a B♮, and a iv with its ⑥ raised, though the figures asked no accidental: 21 of 727 quarters under 117 phrases of
   chorales, now none in those counted. They are raised in the dominant, in a leading tone's chord, or where a figure says so (`5/♮3`); a note

@@ -435,6 +435,15 @@ export async function cac(page, check) {
   const v = (name, ps) => `[:voice {:name "${name}"} ${ps.split(" ").map((x) => { const [p, fig] = x.split(":"); return `[:note {:pitch "${p}" :dur 1${fig ? ` :fig "${fig}"` : ""}}]`; }).join(" ")}]`;
   const SOP = v("soprano", "g4 g4 c5 c5 b4 c5 b4 c5"), BASS = v("bass", "c3:5/3 g3:5/3 ab3:5/3 f3:5/♮3 g3:5/3 c3:5/3 g3:5/3 c3:5/3");
   const mk = async (t, x, y) => (await cljs(page, `(box "${t}" ${x} ${y})`)).trim();
+  // (in minor, the figures' own ⑥ and ⑦ and no others: of the 13 ways the rules know over this bass, 4 had an a♮ or a b♮ over e♭ or f)
+  {
+    const a = await mk("tree", 12600, 1300), b = await mk("cac partimento 3", 12600, 1450);
+    await until(page, `(io (get-in (current) [:boxes ${b}]))`, (x) => /^\[\d \d\]$/.test(x));
+    await cljs(page, `(tree! ${a} [:piece {:key "C minor"} ${v("bass", "c3:5/3 eb3:5/3 f3:5/3 g3:5/3 c3:5/3")}]) (connect ${a} 0 ${b} 0) (send! ${a} :bang)`);
+    const ways = await until(page, `(:sub (second (last-shown ${b})))`, (x) => /\d|✗/.test(x));
+    check("cac partimento, in minor: the ⑥ and the ⑦ its figures say, and no others", /^"9 /.test(ways), ways);
+    await cljs(page, `(do (delete ${a}) (delete ${b}))`);
+  }
   for (const [op, tree] of [["cac inner", `[:piece {:key "C minor"} ${SOP} ${BASS}]`], ["cac partimento", `[:piece {:key "C minor"} ${BASS}]`]]) {
     const y = op === "cac inner" ? 100 : 700, a = await mk("tree", 12600, y), b = await mk(op, 12600, y + 150), o = await mk("tree", 12600, y + 300), j = await mk("cac judge", 12600, y + 450);
     await until(page, `(io (get-in (current) [:boxes ${b}]))`, (x) => /^\[\d \d\]$/.test(x));
