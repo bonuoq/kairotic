@@ -456,14 +456,33 @@ On 23 chorales kept out, two draws each, the notes of the figures at their usual
 | the commonest figure of a piece, and its four commonest (medians) | *19, 49 %* | 6, 20 % | 16, 40 % |
 | from its lowest note to its highest, a figure has a 4th | *39.5 %* | 25.2 % | 35.0 % |
 | … a 3rd | *24.0 %* | 41.2 % | 34.3 % |
-| on the next beat the voice is back on the note it began on | *6.8 %* | 28.5 % | 21.8 % |
+| on the next beat the voice is back on the note it began on | *6.8 %* | 28.5 % | 21.8 %, now 9.1 % (below) |
 | suspensions and held 7ths, every 100 beats | *11.1* | 10.9 | 13.5 |
 
 The usual four are the melody's own, those that can go on the most beats and that it says the most: three whole and one without its first note. **That Bach took his from the melody has little evidence**: a prelude's three commonest figures are in its own melody 59 % of the times, and in another's 51 %.
 So the page also offers the ones that are among the four commonest of two preludes or more, with their BWV, and those written by hand; each says on how many beats of this chorale it could go, before it is chosen. It serves *show what is possible* and *the musician decides*.
 
-What is not right yet: a voice still comes back to its note three times as often as Bach's, on the beats that no figure leads; in Bach two voices have one of the four at once on 10 % of the beats, and here never; the bass, whose notes stand, has them less than Bach's (10 % of them, and 15);
+What is not right yet: in Bach two voices have one of the four at once on 10 % of the beats, and here never; the bass, whose notes stand, has them less than Bach's (10 % of them, and 15);
 something begins on 93 % of the sixteenths (89 before, and 87 in Bach); and with six figures or few beats a part can fall short. A figure changed anywhere is a new way through the whole piece, so other beats can change too. The tables above were made with no figure that leads; with none, what is drawn is note for note what it was.
+
+### A voice that goes somewhere
+
+Where a voice moves within a beat, in Bach it is seldom back on the same note on the next one. Here it was, and that sounds as if it stood still. The alto and the tenor were chosen as if staying cost nothing, and a figure that turns back on its note weighed as much as another.
+Now both cost something, where figures lead (`STAYS` and `RETURNS` in `engine/figure.cljc`, `HOME` in `engine/motive.cljc`). They were set on 12 chorales; on 23 others, two draws each:
+
+| | *Bach* | before | now |
+|---|---|---|---|
+| the alto and the tenor have the same note on the next beat | *23.9 %* | 38.3 % | 19.5 % |
+| … where they move in between | *10.9 %* | 28.5 % | 8.9 % |
+| they stay the whole beat | *13.8 %* | 17.9 % | 12.0 % |
+| the bass, where it moves in between | *7.4 %* | 29.7 % | 15.1 % |
+| the alto and the tenor go to a 3rd on the next beat | *24.3 %* | 23.3 % | 38.6 % |
+| … to a 4th or more | *21.8 %* | 9.4 % | 10.7 % |
+
+A first setting came near Bach in the second line and went past him in the first: 15.3 %, a voice that hardly ever stays. So both are looked at.
+
+What it costs: more 3rds from beat to beat than in Bach, and fewer chords that pass (19.8 in 100 beats, where they were 22.4 and Bach has 24.1). What is not right yet: where a chord comes twice the bass has its note again, as it is of the plan and stands; Bach changes it more.
+With no figure that leads, nothing of this is asked, and what is drawn is note for note what it was. The page of one phrase has none of it.
 
 ### Chords that pass inside a beat
 
@@ -474,7 +493,7 @@ It is one when the three notes of another triad sound, with its 7th or not, and 
 
 | | *Bach* | by themselves | as many as in Bach |
 |---|---|---|---|
-| beats with one | *24.1* | 19.9 | 22.4 |
+| beats with one (22.4 before a voice went somewhere, 19.8 after) | *24.1* | 19.9 | 22.4 |
 | halfway through the beat | *11.3* | 6.6 | 10.1 |
 | … a 4th above the beat's: I–IV–I, often over a bass that stays | *3.3* | 1.0 | 3.3 |
 | … a 3rd below: I–vi | *4.0* | 3.5 | 3.8 |

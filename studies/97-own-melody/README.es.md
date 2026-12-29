@@ -464,14 +464,33 @@ En 23 corales reservados, dos sorteos de cada uno, con las figuras de salida (`n
 | la figura más frecuente de una pieza, y las cuatro primeras (medianas) | *19, 49 %* | 6, 20 % | 16, 40 % |
 | de su nota más baja a la más alta, una figura tiene una 4ª | *39,5 %* | 25,2 % | 35,0 % |
 | … una 3ª | *24,0 %* | 41,2 % | 34,3 % |
-| en el pulso siguiente la voz vuelve a la nota en que empezó | *6,8 %* | 28,5 % | 21,8 % |
+| en el pulso siguiente la voz vuelve a la nota en que empezó | *6,8 %* | 28,5 % | 21,8 %, hoy 9,1 % (abajo) |
 | retardos y séptimas preparadas, cada 100 pulsos | *11,1* | 10,9 | 13,5 |
 
 Las cuatro de salida son de la propia melodía, las que caben en más pulsos y ella dice más veces: tres enteras y una sin su primera nota. **Que Bach sacara las suyas de la melodía tiene poco apoyo**: las tres figuras más frecuentes de un preludio están en su propia melodía el 59 % de las veces, y en la de otro el 51 %.
 Por eso la página ofrece también las que están entre las cuatro más frecuentes de dos preludios o más, con su BWV, y las escritas a mano; cada una dice en cuántos pulsos de este coral podría ir, antes de elegirla. Sirve a *enseñar lo posible* y a *el músico decide*.
 
-Lo que aún no está bien: una voz vuelve a su nota tres veces más que en Bach, en los pulsos sin figura que guíe; en Bach dos voces llevan a la vez una de las cuatro en el 10 % de los pulsos, y aquí nunca; el bajo, cuyas notas no se mueven, las lleva menos que el de Bach (el 10 % de ellas, y 15);
+Lo que aún no está bien: en Bach dos voces llevan a la vez una de las cuatro en el 10 % de los pulsos, y aquí nunca; el bajo, cuyas notas no se mueven, las lleva menos que el de Bach (el 10 % de ellas, y 15);
 algo empieza en el 93 % de las semicorcheas (antes 89, y 87 en Bach); y con seis figuras o pocos pulsos alguna puede quedarse corta. Cambiar una figura abre otro camino por toda la pieza, así que pueden cambiar otros pulsos. Las tablas de arriba se hicieron sin figuras que guíen; sin ninguna, lo que se sortea es nota por nota lo que era.
+
+### Una voz que va a alguna parte
+
+Cuando una voz se mueve dentro de un pulso, en Bach pocas veces vuelve a estar en la misma nota en el siguiente. Aquí sí, y suena como si no se hubiera movido. El contralto y el tenor se elegían como si quedarse no costara nada, y una figura que vuelve a su nota pesaba tanto como otra.
+Ahora las dos cosas cuestan algo, cuando hay figuras que guían (`STAYS` y `RETURNS` en `engine/figure.cljc`, `HOME` en `engine/motive.cljc`). Se ajustaron con 12 corales; en otros 23, dos sorteos de cada uno:
+
+| | *Bach* | antes | ahora |
+|---|---|---|---|
+| contralto y tenor tienen la misma nota en el pulso siguiente | *23,9 %* | 38,3 % | 19,5 % |
+| … cuando se mueven entre medias | *10,9 %* | 28,5 % | 8,9 % |
+| se quedan quietos todo el pulso | *13,8 %* | 17,9 % | 12,0 % |
+| el bajo, cuando se mueve entre medias | *7,4 %* | 29,7 % | 15,1 % |
+| contralto y tenor van a una 3ª en el pulso siguiente | *24,3 %* | 23,3 % | 38,6 % |
+| … a una 4ª o más | *21,8 %* | 9,4 % | 10,7 % |
+
+Un primer ajuste se acercaba a Bach en la segunda línea y se pasaba en la primera: 15,3 %, una voz que casi nunca se queda. Por eso se miran las dos.
+
+Lo que cuesta: más 3ªs de un pulso a otro que en Bach, y menos acordes que pasan (19,8 en 100 pulsos, donde había 22,4 y Bach tiene 24,1). Lo que aún no está bien: cuando un acorde se repite el bajo vuelve a su nota, porque es del plan y no se mueve; Bach lo cambia más.
+Sin figuras que guíen no se pide nada de esto, y lo que se sortea es nota por nota lo que era. La página de una frase no lo tiene.
 
 ### Acordes que pasan dentro del pulso
 
@@ -482,7 +501,7 @@ Lo hay cuando suenan las tres notas de otra tríada, con su 7ª o sin ella, y fa
 
 | | *Bach* | por sí solos | tantos como en Bach |
 |---|---|---|---|
-| pulsos con uno | *24,1* | 19,9 | 22,4 |
+| pulsos con uno (22,4 antes de que las voces fueran a alguna parte, 19,8 después) | *24,1* | 19,9 | 22,4 |
 | a mitad del pulso | *11,3* | 6,6 | 10,1 |
 | … una 4ª por encima del del pulso: I–IV–I, a menudo sobre un bajo quieto | *3,3* | 1,0 | 3,3 |
 | … una 3ª por debajo: I–vi | *4,0* | 3,5 | 3,8 |

@@ -284,8 +284,8 @@ try {
 (defn drawn! "One filling of all those there are." []
   (let [{W :moves r :result} @found] (swap! found assoc :shown (if W (let [x (.filled Motive r (.draw Motive W (.random Harmony (:draw @state))))] (js/Object.assign #js {} x #js {:passing (.told Passing (.-piece x) x)})) r)) (draw-motion!) (draw-score!)))
 (defn fill! "The figures there are, weighed as is asked for, and one filling." []
-  (let [{r :result stock :stock} @found {:keys [moving counter side links graces passing figures]} @state P (.-piece r)
-        how #js {:manner moving :motives (clj->js (vec (sort (used-now)))) :side (when-not (= side "both") side) :links (js/Number links) :graces graces :passing passing :patterns (own-now) :stock stock}
+  (let [{r :result stock :stock} @found {:keys [moving counter side links graces passing lead figures]} @state P (.-piece r)
+        how #js {:manner moving :motives (clj->js (vec (sort (used-now)))) :side (when-not (= side "both") side) :links (js/Number links) :graces graces :passing passing :home (not= lead "none") :patterns (own-now) :stock stock}
         cs (vec (.counters Motive P stock how r)) with (cond (= counter "none") nil (some #(= counter (.-id %)) cs) counter (seq cs) (.-id (first cs)))]
     (aset how "counter" with)
     (swap! found assoc :counters cs :with with :moves (.world Motive P r (js-of figures) how))
