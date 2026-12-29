@@ -445,6 +445,7 @@ export async function cac(page, check) {
     check(`${op}: a figure's accidental is played, and stays in the bass with its key`, /^\["5\/♮3" 4 0 \[(0 )?5 9\]\]$/.test(got), got);
     const said = await until(page, `(:sub (second (last-shown ${j})))`, (x) => /by the rules|✗/.test(x));
     check("... and cac judge reads it so", /✓ by the rules/.test(said), said);
+    await cljs(page, `(do ${[a, b, o, j].map((x) => `(delete ${x})`).join(" ")})`);
   }
   }
   // cac figuration: the notes between the principal ones, over a continuo as cac partimento writes it (in a Worker)
