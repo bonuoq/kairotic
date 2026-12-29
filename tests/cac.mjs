@@ -430,6 +430,23 @@ export async function cac(page, check) {
   await cljs(page, `(do ${[ma, mc, mt, mb, mo, mw].map((b) => `(delete ${b})`).join(" ")})`);
   }
 
+  // a figure with an accidental: the box plays it, and its bass keeps the figure and the key it was given (f a♮ c in C minor)
+  {
+  const v = (name, ps) => `[:voice {:name "${name}"} ${ps.split(" ").map((x) => { const [p, fig] = x.split(":"); return `[:note {:pitch "${p}" :dur 1${fig ? ` :fig "${fig}"` : ""}}]`; }).join(" ")}]`;
+  const SOP = v("soprano", "g4 g4 c5 c5 b4 c5 b4 c5"), BASS = v("bass", "c3:5/3 g3:5/3 ab3:5/3 f3:5/♮3 g3:5/3 c3:5/3 g3:5/3 c3:5/3");
+  const mk = async (t, x, y) => (await cljs(page, `(box "${t}" ${x} ${y})`)).trim();
+  for (const [op, tree] of [["cac inner", `[:piece {:key "C minor"} ${SOP} ${BASS}]`], ["cac partimento", `[:piece {:key "C minor"} ${BASS}]`]]) {
+    const y = op === "cac inner" ? 100 : 700, a = await mk("tree", 12600, y), b = await mk(op, 12600, y + 150), o = await mk("tree", 12600, y + 300), j = await mk("cac judge", 12600, y + 450);
+    await until(page, `(io (get-in (current) [:boxes ${b}]))`, (x) => /^\[\d \d\]$/.test(x));
+    await cljs(page, `(tree! ${a} ${tree}) (connect ${a} 0 ${b} 0) (connect ${b} 0 ${o} 0) (connect ${b} 0 ${j} 0) (send! ${a} :bang)`);
+    if (op === "cac partimento") await cljs(page, `(send! ${b} :bang)`);
+    const t = `(or (get-in (preview) [:boxes ${o} :data :tree]) (tree-data ${o}))`;
+    const got = await until(page, `(let [ns (mapv second (filter #(= :note (first %)) (drop 2 (last ${t}))))] [(:fig (get ns 3)) (:deg (get ns 3)) (count (filter :local ns)) (vec (sort (distinct (map #(mod (:pitch (some (fn [e] (when (and (<= (:t e) 3) (< 3 (+ (:t e) (:dur e)))) e)) %)) 12) (vals (group-by :voice (filter #(= :note (:kind %)) (api/tree-events ${t}))))))))])`, (x) => /♮/.test(x));
+    check(`${op}: a figure's accidental is played, and stays in the bass with its key`, /^\["5\/♮3" 4 0 \[(0 )?5 9\]\]$/.test(got), got);
+    const said = await until(page, `(:sub (second (last-shown ${j})))`, (x) => /by the rules|✗/.test(x));
+    check("... and cac judge reads it so", /✓ by the rules/.test(said), said);
+  }
+  }
   // cac figuration: the notes between the principal ones, over a continuo as cac partimento writes it (in a Worker)
   {
   const v = (name, ps) => `[:voice {:name "${name}"} ${ps.split(" ").map((x) => { const [p, d = 1, fig] = x.split("/"); return `[:note {:pitch "${p}" :dur ${d}${fig ? ` :fig "${fig.replace(".", "/")}"` : ""}}]`; }).join(" ")}]`;

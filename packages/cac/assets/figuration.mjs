@@ -19,6 +19,8 @@
 // 1), bar (beats, 4), level (0…5, or one a measure), sharing (an id), hold ([names]: voices that keep their notes), fixed
 // ({"bass:3": "moves" | "holds" | a figure's id}, units from 0), end (the last beat)}. What comes back is plain data.
 import { sharing as S, kinds, fromRules } from "./elaboration.mjs";
+import { plainFigure, altered, chordIn, belongs, keyIn } from "./figures.mjs";
+export { plainFigure };
 
 const { parseKey, guessKey, keyOf } = await fromRules("tonal.mjs");
 const mod = (a, b) => ((a % b) + b) % b;
@@ -30,17 +32,6 @@ export const SHARINGS = S.sharings.map(({ id, name, why }) => ({ id: id.replace(
 
 // ───────── the chord over each unit ─────────
 
-/** A figure as the engine's tables name it, whatever is written: "6" and "6/3", "(5)/3", "6/5/3", "4/3", accidentals too. */
-export function plainFigure(fig) {
-  const n = new Set((String(fig).match(/\d/g) || []).map(Number)), has = (...xs) => xs.every((x) => n.has(x));
-  if (has(7)) return has(4) ? "7/4" : "7";
-  if (has(6, 5)) return "6/5";
-  if (has(4, 3) && !has(5)) return "6/4/3";
-  if (has(2)) return has(5) ? "5/2" : "4/2";
-  if (has(6, 4)) return "6/4";
-  if (has(6)) return "6/3";
-  return has(4) ? "5/4" : "5/3";
-}
 const ROLES = [["5/3", "7"], ["6/3", "6/5"], ["6/4", "6/4/3"], [null, "4/2"]];   // the bass as root, 3rd, 5th, 7th
 const NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 /** The chord a figure asks over a bass, as {root, kind}: of those that have its intervals, the one the voices sound and,
@@ -68,6 +59,18 @@ function readKey(text, midis) {
 }
 const rolesOf = (n) => ["soprano", ...["alto", "tenor"].slice(0, n - 2), "bass"];
 
+/** The key whose notes the figures of each unit take: the bass's (its :local, or the melody's), as the engine found it. Where
+ *  the chord has a note from outside it, the nearest key to it that has the chord: over d f a c in C minor, eb and not e, a
+ *  and not ab. */
+function heardIn(keys, chords) {
+  return keys.map((own, i) => {
+    const c = chords[i] && kinds[chords[i].kind] ? { root: pcOf(chords[i].root), kind: chords[i].kind } : null, has = (k) => belongs(c, keyIn(k));
+    if (!c || has(own)) return own;
+    const first = scaleOf(own), far = (k) => { const scale = scaleOf(k); return first.filter((p) => !scale.includes(p)).length; };
+    const near = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].flatMap((d) => ["major", "minor"].map((mode) => ({ tonic: byFifth(fifthOf(own.tonic) + d), mode })));
+    return near.filter(has).reduce((a, k) => (!a || far(k) < far(a) ? k : a), null) || own;
+  });
+}
 let last = null;
 /** The voices a unit at a time: {roles, names, n, midis, own, silent, phrase, line, key, still, bars}. Throws, in words, what
  *  it cannot read. */
@@ -96,13 +99,15 @@ function read(spec) {
   const figs = low.map((x, i) => x.fig || null), missing = figs.findIndex((f, i) => !f && at.at(-1)[i] >= 0);
   if (missing >= 0) throw new Error(`the bass's ${low[missing].name || "note"} at beat ${+(missing * u + 1).toFixed(3)} has no figure`);
   const figures = figs.map((f) => (f ? plainFigure(f) : "5/3")), keys = low.map((x) => (x.key ? readKey(x.key, []) : key));
-  const chords = figures.map((f, i) => chordOver(mod(low[i].midi, 12), f, heard.slice(0, -1).filter((_, k) => at[k][i] >= 0).map((h) => mod(h[i].midi, 12)), keys[i]));
+  // (a figure with an accidental says its chord; one without, as the voices sound it)
+  const said = low.map((x, i) => (altered(x.fig) ? chordIn(x, keys[i]) : null));
+  const chords = figures.map((f, i) => (said[i] ? { root: NAMES[said[i].root], kind: said[i].kind } : chordOver(mod(low[i].midi, 12), f, heard.slice(0, -1).filter((_, k) => at[k][i] >= 0).map((h) => mod(h[i].midi, 12)), keys[i])));
   // (the last note of the melody and of the bass, once both have come, is not moved)
   const still = Math.ceil(Math.max(vs[0].notes.at(-1).t, bass.at(-1).t) / u - EPS);
   return (last = { id, u, bar, n, roles, names: vs.map((v) => v.name), voices: vs, at, own, silent, broken, key, still,
                    strong: Array.from({ length: n }, (_, i) => (bar >= 4 && bar % 2 === 0 ? i % (bar / 2) === 0 : bar === 1 ? i % 2 === 0 : i % bar === 0)),
                    inner: heard.slice(1, -1).map((h) => h.map((x) => x.midi)),
-                   phrase: { soprano: heard[0].map((x) => x.midi) }, line: { bass: low.map((x) => x.midi), figures, chords, keys: keys.map(keyText) } });
+                   phrase: { soprano: heard[0].map((x) => x.midi) }, line: { bass: low.map((x) => x.midi), figures, chords, keys: heardIn(keys, chords).map(keyText) } });
 }
 
 /** The engine's options: what is fixed by name, by role; the voices that hold, and the last note, unless a unit of theirs
@@ -207,28 +212,12 @@ const FIFTHS = ["F", "C", "G", "D", "A", "E", "B"], SCALE = { major: [0, 2, 4, 5
 const fifthOf = (t) => FIFTHS.indexOf(t[0]) + 7 * [...t.slice(1)].reduce((a, c) => a + (c === "#" ? 1 : -1), 0);
 const byFifth = (f) => { const n = Math.floor(f / 7); return FIFTHS[mod(f, 7)] + (n < 0 ? "b".repeat(-n) : "#".repeat(n)); };
 const scaleOf = (k) => SCALE[k.mode].map((x) => mod(x + 7 * (fifthOf(k.tonic) - 1), 12));
-/** The key whose notes the figures of each unit take. A tree's :local is written so that a figure needs no accidental: where
- *  it is one unit's alone, it says how its chord is read, not that the music has gone there; its figures then take the key
- *  nearest to the melody's that has the chord (over d f a c in C minor, eb and not e). Two units or more in it have gone there. */
-function heardIn(P) {
-  const ks = P.line.keys, home = P.key, first = scaleOf(home);
-  return ks.map((text, i) => {
-    const c = P.line.chords[i], local = readKey(text, []);
-    if (!c || !kinds[c.kind] || text === keyText(home) || text === ks[i - 1] || text === ks[i + 1]) return local;
-    const root = pcOf(c.root), pcs = kinds[c.kind].map((x) => mod(root + x, 12));
-    const has = (k) => { const t = mod(7 * (fifthOf(k.tonic) - 1), 12), r = mod(root - t, 12), scale = scaleOf(k), lead = k.mode === "minor" && (r === 7 || r === 11);
-      return pcs.every((p) => (lead && mod(p - t, 12) >= 10 ? mod(p - t, 12) === 11 : scale.includes(p))); };
-    const far = (k) => { const scale = scaleOf(k); return first.filter((p) => !scale.includes(p)).length; };
-    const near = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].flatMap((d) => ["major", "minor"].map((mode) => ({ tonic: byFifth(fifthOf(home.tonic) + d), mode })));
-    return [local, ...near].filter(has).reduce((a, k) => (!a || far(k) < far(a) ? k : a), null) || local;
-  });
-}
 /** The voices as Study 97 reads them, and what it had for them: every figure, and the last answer. */
 async function motiveOf(spec) {
   engine = engine || (await import("./motive.mjs"));
   const P = read(spec);
   if (kept && kept.P === P) return kept;
-  const keys = heardIn(P).map(short), beats = (ns) => ns.map((x) => ({ at: x.t / P.u, len: x.dur / P.u, midi: x.midi }));
+  const keys = P.line.keys.map((k) => short(readKey(k, []))), beats = (ns) => ns.map((x) => ({ at: x.t / P.u, len: x.dur / P.u, midi: x.midi }));
   const r = engine.ready({ key: short(P.key), keys, chords: P.line.chords.map((c) => c && { root: pcOf(c.root), kind: c.kind }), voices: P.voices.map((v) => beats(v.notes)), still: P.still }, kinds, 4, null);
   return (kept = { P, r, stock: engine.stock(r), id: null, got: null });
 }
