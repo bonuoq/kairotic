@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **`cac inner` plays, in minor, the ⑥ and the ⑦ its figures say** (#323; `@kairotic/cac` 0.27.0, `@kairotic/rules` 0.47.0). An E♭ chord in
+  C minor could sound with a B♮, and a iv with its ⑥ raised, though the figures asked no accidental: 21 of 727 quarters under 117 phrases of
+  chorales, now none in those counted. They are raised in the dominant, in a leading tone's chord, or where a figure says so (`5/♮3`); a note
+  of the melody stays as it is given. In minor, an alternative that was chosen by hand may be no longer there: the box then recommends its own.
 - **`cac prelude`: a chorale prelude from a melody** (#342, #323; `@kairotic/cac` 0.26.0). The whole engine of Study 97 in a box: send it a melody
   and it writes the prelude under it, as the study's page does — its plan of closes, its harmony, the figures that lead the voices, the
   voices that are late. What it decides is shown and can be changed: the key, where a phrase ends, each close, each figure, or free figuration.

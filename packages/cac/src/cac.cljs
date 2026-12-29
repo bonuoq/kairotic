@@ -28,12 +28,12 @@
 ;; What an analysis finds is written on the tree as its analysis layer (:fig the chord over a bass note, :deg its
 ;; degree, :local the key it is read in, :why a rule broken there), which a tree box's code window shows or hides
 ;; (Analysis).
-(let [origins ["npm:@kairotic/rules@0.46.0/dist/rules.mjs" "kairotic/packages/rules/rules.mjs"]
-      canon-origins ["npm:@kairotic/rules@0.46.0/dist/canon.mjs" "kairotic/packages/rules/canon.mjs"]
-      inner-origins ["npm:@kairotic/cac@0.26.0/dist/inner.mjs" "kairotic/packages/cac/inner.mjs"]
-      continuo-origins ["npm:@kairotic/cac@0.26.0/dist/continuo.mjs" "kairotic/packages/cac/continuo.mjs"]
-      figures-origins ["npm:@kairotic/cac@0.26.0/dist/figures.mjs" "kairotic/packages/cac/figures.mjs"]
-      aside-origins ["npm:@kairotic/cac@0.26.0/dist/aside.mjs" "kairotic/packages/cac/aside.mjs"]
+(let [origins ["npm:@kairotic/rules@0.47.0/dist/rules.mjs" "kairotic/packages/rules/rules.mjs"]
+      canon-origins ["npm:@kairotic/rules@0.47.0/dist/canon.mjs" "kairotic/packages/rules/canon.mjs"]
+      inner-origins ["npm:@kairotic/cac@0.27.0/dist/inner.mjs" "kairotic/packages/cac/inner.mjs"]
+      continuo-origins ["npm:@kairotic/cac@0.27.0/dist/continuo.mjs" "kairotic/packages/cac/continuo.mjs"]
+      figures-origins ["npm:@kairotic/cac@0.27.0/dist/figures.mjs" "kairotic/packages/cac/figures.mjs"]
+      aside-origins ["npm:@kairotic/cac@0.27.0/dist/aside.mjs" "kairotic/packages/cac/aside.mjs"]
       ;; how long the page may count, and search when it cannot (ms): past them the page would freeze (a long bass
       ;; without figures in four parts takes minutes to count), so the box gives up counting and finds a realization
       ;; by search, or says it found none in time

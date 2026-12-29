@@ -3,11 +3,13 @@
 // with their why (discussion #323).
 //
 // The voices are @kairotic/rules' (fromOuter: its hard rules, its costs, its exact count): this module changes none of
-// it. It asks the engine for a pool of realizations, near its cheapest and then freer (drawn evenly among all the valid
+// it, and tells it which ⑥ and ⑦ a figured chord in minor has (figures.mjs). It asks the engine for a pool of realizations, near its cheapest and then freer (drawn evenly among all the valid
 // ones, most cost three times as much: they are not proposed, :any gives them), keeps the cheapest, which the style
 // recommends, and then others that are far from those already kept, so that the musician chooses between different things and not between shades of one. What each costs is grouped
 // under what a musician would call it, as Study 89's step 4 does (studies/89-elaboration/engine/voices.cljc), and said
 // in the form of docs/engines.md (claims).
+
+import { asWritten } from "./figures.mjs";
 
 /** The rules of a style's costs, by what a musician would call them: each names the costs (@kairotic/rules' SOFT_RULES
  *  and SOFT_BETWEEN) it gathers. */
@@ -109,8 +111,13 @@ function explain(a, best) {
  * recommended), unknown (the melody's notes no key writes, by unit), dead ({unit, note, reasons}, where nothing can go
  * on), verdict (what cac judge would say of a realization), figures (true: without the bass's figures there would be a way)}.
  */
-export function inner(rules, { soprano, bass, key, style, seed = 1, want = 6, countMs = 1500, searchMs = 2000 }) {
+export function inner(rules, { soprano, bass: given, key, style, seed = 1, want = 6, countMs = 1500, searchMs = 2000 }) {
   const sop = soprano.map((x) => (x ? { midi: x.midi, name: x.name, units: 1 } : { midi: null, units: 1 }));
+  // (in minor, the figures' ⑥ and ⑦ and no others: an e flat chord in C minor has its b flat)
+  let at = 0;
+  const over = given.map((n) => soprano.slice(at, (at += Math.max(1, n.units || 1))).filter(Boolean).map((x) => x.midi));
+  const chroma = asWritten(given, key || rules.guessKey(given.map((n) => n.midi)), over);
+  const bass = given.map((n, i) => (chroma[i] ? { ...n, chroma: chroma[i] } : n));
   const make = (notes) => rules.fromOuter({ soprano: sop, bass: notes, ...(key ? { key } : {}), ...(style ? { style } : {}) });
   const ob = make(bass);
   // (a note the key cannot write would be left free by the kernel: another melody. It is said instead)
@@ -121,7 +128,7 @@ export function inner(rules, { soprano, bass, key, style, seed = 1, want = 6, co
   if (c === 0n) {
     const d = ob.deadEnd(), figured = bass.some((n) => n.fig);
     let figures = false;
-    if (figured) try { figures = !!make(bass.map(({ fig, ...n }) => n)).search({ temp: 0.5, r: rng(seed), ms: 800 }); } catch (e) { if (!e.tooLong) throw e; }
+    if (figured) try { figures = !!make(bass.map(({ fig, chroma, ...n }) => n)).search({ temp: 0.5, r: rng(seed), ms: 800 }); } catch (e) { if (!e.tooLong) throw e; }
     return none({ figures, dead: d && { ...d, reasons: d.reasons.map((r) => r[0]).filter((r) => r !== "the soprano is given") } });
   }
   // the pool, within searchMs in all: the first draw nearly the cheapest, the rest by a chance in proportion to what a
