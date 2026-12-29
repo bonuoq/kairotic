@@ -125,17 +125,49 @@ export function asRead(notes, key) {
 }
 
 /** In minor, ⑥ and ⑦ as a figured bass's chords have them, a unit each: [[degree, alteration, true]…] for the rules (a unit's
- *  chroma), or null. Raised only in the dominant, in a leading tone's chord and where the figures say so. sung: the melody's
- *  pitches over each note (they are given: what it sings is not taken from it). */
+ *  chroma), or null. Raised in the dominant, in a leading tone's chord and where the figures say so; and the ⑥ of iv, iv7 and
+ *  ii in a voice that goes up through it to the raised ⑦, the melodic minor's (Bach's chorales, by quarters: of the 56 inner
+ *  and upper voices that go from it to the raised ⑦, 52 raise it; ii7's never goes there, and VI and vii°7 keep theirs
+ *  natural). sung: the melody's pitches over each note (they are given: what it sings is not taken from it). */
 export function asWritten(notes, key, sung = []) {
   return notes.map((n, i) => {
     const k = keyIn((n && n.key) || key), c = n && n.fig && k && k.mode === "minor" ? chordIn({ ...n, name: n.spelt || n.name }, k) : null;
     if (!c) return null;
     const has = (x) => c.pcs.includes(mod(k.tonic + x, 12)), sings = (x) => (sung[i] || []).some((m) => mod(m, 12) === mod(k.tonic + x, 12));
-    const out = [[5, 8, 9], [6, 10, 11]].flatMap(([d, low, high]) => (has(low) && !sings(high) ? [[d, 0, true]] : has(high) && !sings(low) ? [[d, 1, true]] : []));
+    // (not against the bass's own natural ⑥, or the melody's: no chord of his has both)
+    const from = mod(c.root - k.tonic, 12), rises = (from === 5 || (from === 2 && c.kind === "°")) && mod(n.midi - k.tonic, 12) !== 8 && !(sung[i] || []).some((m) => mod(m - k.tonic, 12) === 8);
+    const out = [[5, 8, 9], [6, 10, 11]].flatMap(([d, low, high]) => (has(low) && !sings(high) ? (d === 5 && rises ? [[5, 1, "rising"]] : [[d, 0, true]]) : has(high) && !sings(low) ? [[d, 1, true]] : []));
     return out.length ? out : null;
   });
 }
 
+/** A bass (fromNotes's notes, as asRead gives them) held to them: each note with its chroma. rules: the module @kairotic/rules'
+ *  rules.mjs; soprano: the melody above, [{midi} a unit, or null where it rests], or none. */
+export function onlyWritten(rules, notes, key, soprano = null) {
+  let at = 0;
+  const over = soprano ? notes.map((n) => soprano.slice(at, (at += Math.max(1, n.units || 1))).filter(Boolean).map((x) => x.midi)) : [];
+  const chroma = asWritten(notes, key || rules.guessKey(notes.map((n) => n.midi)), over);
+  return notes.map((n, i) => (chroma[i] ? { ...n, chroma: chroma[i] } : n));
+}
+
+/** What rules.mjs' fromNotes gives, its chords (the figures a box writes under the voices) saying what sounds: in minor, where a
+ *  voice raises the ⑥ or the ⑦ of a chord, the figure has its accidental ("5/♮3" for F A♮ C in C minor). */
+export function sounding(ob) {
+  const plain = ob.chords, K = ob.K;
+  ob.chords = (R) => {
+    const figs = plain(R);
+    return figs && figs.map((fig, t) => {
+      const u = ob.units[t], k = keyIn(u.key || ob.key), note = { midi: K.midi(u.d, u.r || 0), name: K.name(u.d, u.r || 0), fig };
+      const c = fig && !/\+/.test(fig) && k && k.mode === "minor" ? chordIn(note, k) : null;
+      if (!c) return fig;
+      const heard = new Set(ob.names.map((v) => mod(ob.midi(R[v][t]), 12)));
+      const pcs = c.pcs.map((pc) => { const x = mod(pc - k.tonic, 12), up = mod(pc + 1, 12); return (x === 8 || x === 10) && heard.has(up) && !heard.has(pc) && pc !== mod(note.midi, 12) ? up : pc; });
+      const made = pcs.some((pc, i) => pc !== c.pcs[i]) ? chordOf(pcs) : null;
+      return (made && figureIn(made, c.figure, note, k)) || fig;
+    });
+  };
+  return ob;
+}
+
 // (a box loads the module's default export: api/import-module)
-export default { asRead, asWritten, chordIn, figureIn, belongs, plainFigure, altered };
+export default { sounding, asRead, asWritten, onlyWritten, chordIn, figureIn, belongs, plainFigure, altered };

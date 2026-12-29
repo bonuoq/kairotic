@@ -9,7 +9,7 @@
 // under what a musician would call it, as Study 89's step 4 does (studies/89-elaboration/engine/voices.cljc), and said
 // in the form of docs/engines.md (claims).
 
-import { asWritten } from "./figures.mjs";
+import { onlyWritten, sounding } from "./figures.mjs";
 
 /** The rules of a style's costs, by what a musician would call them: each names the costs (@kairotic/rules' SOFT_RULES
  *  and SOFT_BETWEEN) it gathers. */
@@ -114,10 +114,7 @@ function explain(a, best) {
 export function inner(rules, { soprano, bass: given, key, style, seed = 1, want = 6, countMs = 1500, searchMs = 2000 }) {
   const sop = soprano.map((x) => (x ? { midi: x.midi, name: x.name, units: 1 } : { midi: null, units: 1 }));
   // (in minor, the figures' ⑥ and ⑦ and no others: an e flat chord in C minor has its b flat)
-  let at = 0;
-  const over = given.map((n) => soprano.slice(at, (at += Math.max(1, n.units || 1))).filter(Boolean).map((x) => x.midi));
-  const chroma = asWritten(given, key || rules.guessKey(given.map((n) => n.midi)), over);
-  const bass = given.map((n, i) => (chroma[i] ? { ...n, chroma: chroma[i] } : n));
+  const bass = onlyWritten(rules, given, key, soprano);
   const make = (notes) => rules.fromOuter({ soprano: sop, bass: notes, ...(key ? { key } : {}), ...(style ? { style } : {}) });
   const ob = make(bass);
   // (a note the key cannot write would be left free by the kernel: another melody. It is said instead)
@@ -161,7 +158,10 @@ export function inner(rules, { soprano, bass: given, key, style, seed = 1, want 
   for (let share = 0.5; kept.length < want && share > 0.01; share /= 2)
     for (const a of all) if (kept.length < want && !kept.includes(a) && kept.every((k) => apart(a, k) >= share * a.R.alto.length)) kept.push(a);
   for (const a of all) if (kept.length < want && !kept.includes(a)) kept.push(a);
-  return { ob, count, unknown, verdict: (R) => verdict(make, bass, ob, R), alternatives: kept.sort((a, b) => a.cost - b.cost).map((a) => explain(a, best)) };
+  const rows = kept.sort((a, b) => a.cost - b.cost).map((a) => explain(a, best));
+  // (from here on, its figures say what the voices raise)
+  sounding(ob);
+  return { ob, count, unknown, verdict: (R) => verdict(make, bass, ob, R), alternatives: rows };
 }
 
 /** Any valid one, each as likely (too many to count: by a freer search), as one more alternative beside the best; null

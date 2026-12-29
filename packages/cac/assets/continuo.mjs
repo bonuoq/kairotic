@@ -8,6 +8,8 @@
 // and what a free melody does against what sounds below it. The right hand above the melody is no fault of a continuo:
 // it is said apart, as a fact.
 
+import { onlyWritten, sounding } from "./figures.mjs";
+
 // the box's random numbers (Park–Miller, as cac.cljs's)
 const rng = (seed) => { let s = Math.max(1, seed % 2147483647); return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; };
 const mod = (a, b) => ((a % b) + b) % b;
@@ -67,7 +69,9 @@ const midisOf = (ob, R, bass) => [R.top.map(ob.midi), R.middle.map(ob.midi), bas
  * the style writes another number), countMs, searchMs}. Gives {ob, count (a string; null: too many to count in time; "0": none), dead
  * ({unit, note, reasons}, where there is none), draw({seed, temp, any})}: a realization {R, warnings, facts}, or null.
  */
-export function continuo(rules, { soprano = null, bass, key, style = "continuo-2", voices, countMs = 1500, searchMs = 2000 }) {
+export function continuo(rules, { soprano = null, bass: given, key, style = "continuo-2", voices, countMs = 1500, searchMs = 2000 }) {
+  // (in minor, the figures' ⑥ and ⑦ and no others)
+  const bass = onlyWritten(rules, given, key, soprano);
   const spec = { notes: bass, ...(key ? { key } : {}), ...(voices ? { voices } : {}), fill: true };
   const make = (st) => rules.fromNotes({ ...spec, style: st });
   const st = rules.resolveStyle(style), free = make(style), sung = (soprano || []).filter(Boolean).map((x) => x.midi);
@@ -94,6 +98,7 @@ export function continuo(rules, { soprano = null, bass, key, style = "continuo-2
     return { R, warnings: sorted([...strict(rules, spec, style, R), ...a.warnings]), facts: a.facts };
   };
   const d = count === "0" ? ob.deadEnd() : null;
+  sounding(ob);
   return { ob, count, draw, dead: d && { ...d, reasons: d.reasons.map((x) => x[0]) } };
 }
 

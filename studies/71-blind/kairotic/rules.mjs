@@ -150,11 +150,14 @@ export const leadingToneDoubled = (ls, mode, { sequence = false, bassDeg = null 
   !(sequence && bassDeg === 6) && ls.filter((l) => isLeadingTone(l, mode)).length >= 2;
 /** predicate · a note of the unit's key: its scale; in minor ⑥ and ⑦ raised (not where the unit asks the natural
  *  scale); a church mode's musica ficta; a chromatic tone the unit's chord takes (chroma [[deg alt only?] …]: only, it
- *  must take it, the degree's own note out). */
+ *  must take it, the degree's own note out; "rising", beside its own note, where the voice goes up through it: see
+ *  melodic-minor). */
 export const inKeyNote = (l, key, { chroma = null, natural = false } = {}) => {
-  if (chroma && chroma.some(([d, a, only]) => only && l.deg === d && l.alt !== a)) return false;
+  if (chroma && chroma.some(([d, a, only]) => only === true && l.deg === d && l.alt !== a)) return false;
   return l.alt === 0 || (l.alt === 1 && key.mode === "minor" && l.deg >= 5 && !natural) || (l.alt !== 0 && l.alt === key.ficta(l.deg)) || !!(chroma && chroma.some(([d, a]) => l.deg === d && l.alt === a));
 };
+/** Is the note c at unit t one its chord takes only in a voice that goes up through it (chroma's "rising")? */
+const risingOnly = (w, t, c) => { const x = w.B[t].chroma; if (!x) return false; const l = w.loc(t, c); return x.some(([d, a, how]) => how === "rising" && l.deg === d && l.alt === a); };
 /** predicate · octaves between the outer voices on two strong units in a row: an octave (or unison) at both, the
  *  soprano held between them (held) and both moving, the same way (s0 b0 at the first strong unit, s1 b1 at the
  *  second: pitches). */
@@ -227,6 +230,7 @@ export const RULES = {
     check: ({ t, c }) => {
       if (!w.inKey(t, c)) return `not a note of ${w.LOC[t].key.tonic} ${w.LOC[t].key.mode}`;
       const l = w.loc(t, c);
+      if (t === w.n - 1 && risingOnly(w, t, c)) return `${w.K.name(w.D(c), w.A(c))} only where it goes up (melodic minor)`;
       return l.alt !== 0 && t < w.n - 1 && w.locB(t) !== 0 && w.LOC[t].key.fictaAtEnd(l.deg) ? `${w.K.name(w.D(c), w.A(c))} only in a chord on the final (musica ficta: the final's 3rd raised)` : null;
     } }),
 
@@ -310,6 +314,8 @@ export const RULES = {
     check: ({ t, c, prev, struck }) => {
       if (!struck || prev === null) return null;
       const { K, B, D, A, LOC } = w, step = D(c) - D(prev);
+      // (a unit whose chord has ⑥ natural, and raised only in a voice that goes up through it to the raised ⑦)
+      if (risingOnly(w, t - 1, prev) && !(step === 1 && K.midi(D(c), A(c)) - K.midi(D(prev), A(prev)) === 2)) return `${K.name(D(prev), A(prev))} only where it goes on up to the raised ⑦ (melodic minor)`;
       const lp = w.loc(t - 1, prev), lc = w.loc(t, c), minorP = LOC[t - 1].key.mode === "minor" && lp.deg >= 5;
       const up = minorP && lp.deg === 5 ? [-1, 0, 1].map((x) => codeOf3(D(prev) + 1, x)).find((x) => { const l = w.loc(t - 1, x); return l.deg === 6 && l.alt === 1; }) : undefined;
       const free = bach && minorP && lp.deg === 5 && lp.alt === 1 && B[t].pcs && up !== undefined && !B[t].pcs.includes(mod(K.midi(D(up), A(up)), 12)) &&
