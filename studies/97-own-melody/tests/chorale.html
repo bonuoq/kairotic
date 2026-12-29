@@ -22,7 +22,7 @@ const row = (i) => [...$$("#chain .phrase")[i].querySelectorAll("[data-place]")]
 try {
   is("the page loads: Vater unser, its six phrases, a close proposed for each", await wait(() => w.kairoticReady && w.kairoticScored) && $$("#plan [data-phrase]").length === 6 && $$("#plan .now").length === 6 && !$("#plan .fixed"));
   is("…closing as the most frequent in Bach: C minor, E♭, C minor, G, E♭, C", plan() === "C minor, E♭ major, C minor, G major, E♭ major, C major.");
-  is("…with a row of chords a phrase, some where it turns, and the score", $$("#chain .phrase").length === 6 && $$("#chain .turn").length > 0 && $$("#score .measure").length === 13 && $$("#score .harm").length === $$("#chain [data-place]").length);
+  is("…with a row of chords a phrase, some where it turns, and the score", $$("#chain .phrase").length === 6 && $$("#chain .turn").length > 0 && $$("#score .measure").length === 13 && $$("#score .harm").filter((h) => !h.textContent.trim().startsWith("(")).length === $$("#chain [data-place]").length);
   const first = row(0);
   const choice = $$('#plan [data-of="1"]').find((b) => !b.classList.contains("now"));
   await scored(() => choice.click());
@@ -129,11 +129,21 @@ try {
   await scored(() => set($("#graces"), "none"));
   is("…and none, when none is asked for", marked().length === 0 && !$("#grace-why"));
   await scored(() => set($("#graces"), "bach"));
+  // the chords that pass inside a beat
+  const passes = () => $$("#motion [data-beat]").filter((b) => b.textContent.includes("›")), brackets = () => $$("#score .harm").filter((h) => /\(.+\)/s.test(h.textContent)).length;
+  is("chords pass inside some beats: marked, and in brackets in the score", passes().length > 3 && brackets() === passes().length && $("#motive-said").textContent.includes("on " + passes().length + " another chord passes"));
+  passes()[0].click();
+  is("…one clicked: which it is, and that the beat's own stays; and which the others would make", /another chord, .+(halfway through it|on the \d\w\w of its 4 parts).*stay as they are/.test($("#passing-why").textContent) && $$("#figure [data-figure]").some((b) => b.textContent.includes("›")));
+  await scored(() => set($("#passing"), "none"));
+  is("…none, when none is asked for, over the same chords", passes().length === 0 && brackets() === 0 && !$("#passing-why") && row(1) === chords);
+  await scored(() => set($("#passing"), "bach"));
   // the beat in three, and patterns written by hand
   const rhythms = () => new Set($$("#figure [data-figure] .rhythm").map((b) => b.textContent)), its4 = $("#patterns").value;
   await scored(() => set($("#per"), "3"));
   is("the beat in three: its patterns, the same chords, and the score in 12/8", /xxx \d+/.test($("#patterns").value) && row(1) === chords && [...rhythms()].every((x) => x.length === 3) && $$("#score .meterSig").length > 0 && $$("#motives .used").length === 4 && /not counted/.test($("#patterns-said").textContent));
   await scored(() => set($("#patterns"), "x-x 2, -xx 1, xxxx", "input"));
+  // (a figure that leads a beat keeps its own pattern)
+  $$("#motion [data-beat]").find((b) => !b.classList.contains("still") && !/[①-⑥]/.test(b.textContent)).click();
   is("patterns written by hand: only those are heard, and what can not be read is said", [...rhythms()].every((x) => ["x-x", "-xx"].includes(x)) && /⚠ xxxx: it has 4 parts/.test($("#patterns-said").textContent) && $("#patterns").classList.contains("own"));
   await scored(() => $("#patterns-usual").click());
   await scored(() => set($("#per"), "4"));

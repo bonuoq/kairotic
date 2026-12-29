@@ -11,6 +11,7 @@ import * as H from "../kairotic/harmony.mjs";
 import * as L from "../kairotic/line.mjs";
 import * as M from "../kairotic/motive.mjs";
 import * as N from "../kairotic/nuance.mjs";
+import * as A from "../kairotic/passing.mjs";
 import * as P from "../kairotic/prelude.mjs";
 import * as U from "../kairotic/pulse.mjs";
 export { report } from "./kernel.mjs";
@@ -248,6 +249,39 @@ export async function run() {
     const q = n.lead.findIndex(Boolean), other = W.through[q].find((f) => f.kind !== "figure" && f.id !== "none"), pinned = M.draw(M.world(P0, n, { [q]: other.id }, { ...h, counter: null }), H.random(1))[q];
     is("…but for a beat where another is fixed", pinned.id === other.id);
     const Q = F.led(P0, U.onto(x0, 3, null), F.usual(P0, U.onto(x0, 3, null), true, 3), { seed: 1 }); is("in three, the same: a figure of three notes", Q.lead.filter(Boolean).length > 10 && Q.lead.every((l) => !l || l.rhythm.length === 3));
+  }
+
+  // the chords that pass inside a beat
+  {
+    const say = (ns) => ns.map(([midi, fifths, at, len]) => ({ midi, fifths, at, len, chord: 0, tie: false }));
+    // C major by hand: C E G over C, and on the half of the beat what is said here
+    const Ck = { name: "C", tonic: 0, mode: "major" }, CP = { T: 1, last: 0, key: Ck, chords: H.chords_in(Ck) }, by = (alto, tenor, bass) => ({ ids: ["C.I"], setting: { voices: true }, lines: [say([[72, 0, 0, 2]]), say(alto), say(tenor), say(bass)] }), low = [[48, 0, 0, 2]];
+    const four = A.told(CP, by([[67, 1, 0, 1], [69, 3, 1, 1]], [[64, 4, 0, 1], [65, -1, 1, 1]], low)), six = A.told(CP, by([[67, 1, 0, 1], [69, 3, 1, 1]], [[64, 4, 0, 2]], low));
+    is("a chord that passes: IV⁶₄ over a bass that stays, on the half of the beat", four.length === 1 && four[0].name === "IV⁶₄" && four[0].where === "half" && four[0].which === "4th up" && four[0].at === 0.5 && six[0].name === "vi⁶" && six[0].which === "3rd down");
+    is("…and what is not one: a 7th added, or a neighbour over the whole chord", A.told(CP, by([[67, 1, 0, 2]], [[64, 4, 0, 2]], [[48, 0, 0, 1], [47, 5, 1, 0.5], [45, 3, 1.5, 0.5]])).length === 0);
+    is("a whole diminished 7th is named from its leading note, and a chord that the key does not have by its notes", A.told(CP, by([[67, 1, 0, 1], [69, 3, 1, 1]], [[64, 4, 0, 1], [63, -3, 1, 1]], [[48, 0, 0, 1], [54, 6, 1, 1]])).map((k) => k.name).join() === "vii°⁷/V" && A.told(CP, by([[67, 1, 0, 1], [68, -4, 1, 1]], [[64, 4, 0, 1], [63, -3, 1, 1]], low))[0].name === "A♭");
+    const P0 = r.piece, S = M.stock(P0, r, undefined, undefined, true), h = { manner: "varied", motives: [0, 1, 2, 3], links: C.LINKS, stock: S, graces: "bach" }; h.counter = M.counters(P0, S, h, r)[0].id;
+    const TRI = [[0, 4, 7], [0, 3, 7], [0, 3, 6]], worlds = Object.fromEntries([undefined, "none", "bach", "more"].map((a) => [a, M.world(P0, r, {}, { ...h, passing: a })])), n = {}; let right = true, still = true;
+    for (const [a, W] of Object.entries(worlds)) for (let d = 1; d <= 6; d++) {
+      const x = M.filled(r, M.draw(W, H.random(d))), had = A.told(P0, x); n[a] = (n[a] || 0) + had.length;
+      if (!same(x.lines[0], r.lines[0]) || x.ids.join() !== r.ids.join()) still = false;
+      // found again from the notes alone: the three notes of another triad, one of the chord's own gone, no more than a 7th added
+      for (let q = 0; q < c.T; q++) {
+        if (pc(M.note_at(x.lines[3], 2 * q).fifths) !== pc(M.note_at(r.lines[3], 2 * q).fifths)) still = false;
+        const tri = P0.chords.find((k) => k.id === x.ids[q]).pcs.slice(0, 3), others = [1, 2, 3].filter((i) => {
+          const set = new Set(x.lines.map((l) => M.note_at(l, 2 * q + i / 2)?.midi).filter((m) => m != null).map((m) => m % 12)); if (tri.every((p) => set.has(p)) || [...set].every((p) => tri.includes(p) || [10, 11].includes((p - tri[0] + 12) % 12))) return false;
+          return [...Array(12).keys()].some((o) => o !== tri[0] && TRI.some((t, k) => { const mine = t.map((s) => (s + o) % 12), rest = [...set].filter((p) => !mine.includes(p)).map((p) => (p - o + 12) % 12); return mine.every((p) => set.has(p)) && (!rest.length || (rest.length === 1 && (rest[0] === 10 || rest[0] === 11 || (k === 2 && rest[0] === 9)))); }));
+        }), told = had.find((k) => k.beat === q), first = others.includes(2) ? 2 : others[0];
+        if (told?.part !== first) right = false;
+      }
+    }
+    is("every one there is is found, and no other", right);
+    is("the melody, the chords and their basses stand, however many are asked for", still);
+    is(`none, as many as in Bach, more: ${n.none}, ${n.bach}, ${n.more} in ${6 * c.T} beats`, n.none < 0.02 * 6 * c.T && n.bach > 0.13 * 6 * c.T && n.bach < 0.35 * 6 * c.T && n.more > n.bach);
+    const q = worlds.bach.beats.findIndex((fs, q) => fs.some((f) => f.weight > 0.01 && A.passes(A.ground(P0, r, q), f).length)), f = worlds.bach.beats[q].find((f) => A.passes(A.ground(P0, r, q), f).length);
+    is("one that is fixed stays when none is asked for", M.draw(M.world(P0, r, { [q]: f.id }, { ...h, passing: "none" }), H.random(3))[q].id === f.id);
+    const x = M.filled(r, M.draw(worlds.more, H.random(1))), told = A.told(P0, x), harms = (y) => (P.mei(y).match(/<harm /g) || []).length;
+    is("the score says each in brackets, where it sounds", harms({ ...x, passing: told }) === harms(x) + told.length && told.every((k) => P.mei({ ...x, passing: told }).includes(`>(${k.name})</harm>`)));
   }
 
   // the beat in three, in four or in six, and patterns written by hand

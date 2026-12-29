@@ -146,6 +146,7 @@ button:hover, button:focus-visible { border-color: var(--accent); }
       <button id="motive-free" hidden>Release all the beats</button>
       <label title="Two voices that join one motive to the next with figures of no motive, and share the four sixteenths">free links <select id="links"><option value="0">none</option><option value="0.34">some</option><option value="0.6">about as many as in Bach</option><option value="0.85">more</option></select></label>
       <label title="Notes that are not of the chord and are come to by leap: in Bach's Orgelbüchlein, 6 double neighbours, 6 appoggiaturas and 5 sevenths by leap every 100 beats">double neighbours and appoggiaturas <select id="graces"><option value="none">none</option><option value="bach">as many as in Bach</option><option value="more">more</option></select></label>
+      <label title="Another chord that the voices make together inside a beat, over the same chords and basses: in Bach's Orgelbüchlein, 24 every 100 beats">chords that pass inside a beat <select id="passing"><option value="none">none</option><option value="bach">as many as in Bach</option><option value="more">more</option></select></label>
     </div>
     <div class="bar"><label style="flex:1 1 420px" title="x where a note begins, - where it goes on; with - first, the voice comes in after the beat. After each, how often it comes beside the others">the patterns <input id="patterns" class="rhythm" style="flex:1" spellcheck="false" autocomplete="off"></label><button id="patterns-usual" hidden>Back to the usual ones</button></div>
     <p id="patterns-said" class="key" role="status"></p>
@@ -183,10 +184,10 @@ window.kairoticVerovio.catch(function () {});
 // The engine (compiled from engine/*.cljc, here and in Studies 95 and 96) and the chorales first, as window.kairoticChorale;
 // then the page (ClojureScript, below).
 try {
-  const [Chorale, Prelude, Harmony, Line, Bass, Motive, Key, Nuance, Pulse, Figure, Sound, Load] = await Promise.all(["./kairotic/chorale.mjs", "./kairotic/prelude.mjs", "./kairotic/harmony.mjs", "./kairotic/line.mjs", "./kairotic/bass.mjs", "./kairotic/motive.mjs", "./kairotic/key.mjs", "./kairotic/nuance.mjs", "./kairotic/pulse.mjs", "./kairotic/figure.mjs",
+  const [Chorale, Prelude, Harmony, Line, Bass, Motive, Key, Nuance, Pulse, Figure, Passing, Sound, Load] = await Promise.all(["./kairotic/chorale.mjs", "./kairotic/prelude.mjs", "./kairotic/harmony.mjs", "./kairotic/line.mjs", "./kairotic/bass.mjs", "./kairotic/motive.mjs", "./kairotic/key.mjs", "./kairotic/nuance.mjs", "./kairotic/pulse.mjs", "./kairotic/figure.mjs", "./kairotic/passing.mjs",
     "../95-modulation/kairotic/sound.mjs", "../95-modulation/kairotic/load.mjs"].map((p) => import(p)));
   const [examples, corpus] = await Promise.all([Load.loadExamples(), fetch("../_shared/chorales/phrases.json").then((r) => r.json())]);
-  window.kairoticChorale = { chorale: Chorale, prelude: Prelude, harmony: Harmony, line: Line, bass: Bass, motive: Motive, key: Key, nuance: Nuance, pulse: Pulse, figure: Figure, habits: Sound.bass_habits(examples), melodies: Chorale.melodies(corpus.phrases) };
+  window.kairoticChorale = { chorale: Chorale, prelude: Prelude, harmony: Harmony, line: Line, bass: Bass, motive: Motive, key: Key, nuance: Nuance, pulse: Pulse, figure: Figure, passing: Passing, habits: Sound.bass_habits(examples), melodies: Chorale.melodies(corpus.phrases) };
   if (document.readyState === "loading") await new Promise((r) => window.addEventListener("DOMContentLoaded", r, { once: true }));
   scittle.core.eval_string(document.getElementById("page-cljs").textContent);
 } catch (e) {
@@ -210,6 +211,7 @@ try {
 (def Nuance (.-nuance B))
 (def Pulse (.-pulse B))
 (def Figure (.-figure B))
+(def Passing (.-passing B))
 (def habits (.-habits B))
 (def melodies (vec (.-melodies B)))
 (defn $ [id] (js/document.getElementById id))
@@ -224,7 +226,7 @@ try {
 ;; :key the key it is read in, or nil for the one the edition gives;
 ;; :leans {quarter, which of the melody's notes there the chord has: "both", "first" or "second"}
 (def fresh {:key nil :leans {} :fixed {} :plan-seed nil :seeds {} :numbers {} :pins {} :bass {} :phrase 0 :place 0 :used nil :counter nil :figures {} :draw 1 :made nil :lead-draw 1 :late {} :late-draw 1})
-(defonce state (atom (merge fresh {:melody (if (some #(= "chorale-110" (.-id %)) melodies) "chorale-110" (.-id (first melodies))) :length 1 :style "preludes" :tempo 60 :moving "varied" :graces "bach" :lead "bach" :per 4 :patterns nil :amount "bach" :side "both" :links (str (.-LINKS Chorale))})))
+(defonce state (atom (merge fresh {:melody (if (some #(= "chorale-110" (.-id %)) melodies) "chorale-110" (.-id (first melodies))) :length 1 :style "preludes" :tempo 60 :moving "varied" :graces "bach" :passing "bach" :lead "bach" :per 4 :patterns nil :amount "bach" :side "both" :links (str (.-LINKS Chorale))})))
 (defonce found (atom nil)) ; {:chorale :plan :closes [closes a phrase] :ways [closes of the phrase in focus, counted] :result :through :stock (of :result) :counters :with :moves :shown (the result with its figures)}
 
 (def letters ["C" "D" "E" "F" "G" "A" "B"])
@@ -280,10 +282,10 @@ try {
 (declare draw! draw-figures! draw-patterns! draw-motion! draw-score! draw-nuances! stop!)
 (defn used-now [] (let [n (count (.-motives (.-piece (:result @found))))] (or (:used @state) (set (range (min n (.-USED Chorale)))))))
 (defn drawn! "One filling of all those there are." []
-  (let [{W :moves r :result} @found] (swap! found assoc :shown (if W (.filled Motive r (.draw Motive W (.random Harmony (:draw @state)))) r)) (draw-motion!) (draw-score!)))
+  (let [{W :moves r :result} @found] (swap! found assoc :shown (if W (let [x (.filled Motive r (.draw Motive W (.random Harmony (:draw @state))))] (js/Object.assign #js {} x #js {:passing (.told Passing (.-piece x) x)})) r)) (draw-motion!) (draw-score!)))
 (defn fill! "The figures there are, weighed as is asked for, and one filling." []
-  (let [{r :result stock :stock} @found {:keys [moving counter side links graces figures]} @state P (.-piece r)
-        how #js {:manner moving :motives (clj->js (vec (sort (used-now)))) :side (when-not (= side "both") side) :links (js/Number links) :graces graces :patterns (own-now) :stock stock}
+  (let [{r :result stock :stock} @found {:keys [moving counter side links graces passing figures]} @state P (.-piece r)
+        how #js {:manner moving :motives (clj->js (vec (sort (used-now)))) :side (when-not (= side "both") side) :links (js/Number links) :graces graces :passing passing :patterns (own-now) :stock stock}
         cs (vec (.counters Motive P stock how r)) with (cond (= counter "none") nil (some #(= counter (.-id %)) cs) counter (seq cs) (.-id (first cs)))]
     (aset how "counter" with)
     (swap! found assoc :counters cs :with with :moves (.world Motive P r (js-of figures) how))
@@ -391,13 +393,18 @@ try {
 (defn graced? "Has a figure, or the one with it, a double neighbour, an appoggiatura or a 7th by leap?" [f] (boolean (or (seq (vec (.-graces f))) (when-let [g (.-with f)] (seq (vec (.-graces g)))))))
 (def marks ["①" "②" "③" "④" "⑤" "⑥"])
 (defn figure-mark [f] (case (.-kind f) "free" "~" "figure" (nth marks (.-motive f)) "same" (letter-of (.-motive f)) "turned" (str (letter-of (.-motive f)) "↕") "near" (str (letter-of (.-motive f)) "≈") ""))
+(defn passing-in "The chord that a figure makes pass inside a beat, with its name, or nil. ready: the beat's `ground`." [P r q ready f]
+  (when-let [k (when ready (.main Passing (.passes Passing ready f)))] {:chord k :name (.named Passing P r q k f)}))
+(defn passing-why "What a chord that passes is, in words." [q k]
+  (let [r (:shown @found) own (.-label (last (filter #(<= (.-slot %) q) (vec (.-chords r)))))]
+    (str "› Inside the beat the voices make another chord, <b>" (esc (:name k)) "</b>, " (let [c (:chord k)] (if (= "half" (.-where c)) "halfway through it" (str "on the " (nth ["" "2nd" "3rd" "4th" "5th" "6th"] (.-part c)) " of its " (:per @state) " parts"))) (let [w (.-which (:chord k))] (if (= w "other") "" (str ", " (aget (.-words Passing) w) " the one of the beat"))) ". The beat's own, " (esc own) ", and its bass are heard first, and stay as they are.")))
 (defn graces-text "The graces of a beat, each with its voice." [f]
   (str/join "; " (for [g [f (.-with f)] :when g w (vec (.grace_says Motive g (fn [n] (place-name (.-fifths n)))))] (str (nth ["" "alto" "tenor" "bass"] (.-voice g)) ", " w))))
 (defn figure-text [f] (str "<b>" (nth ["" "alto" "tenor" "bass"] (.-voice f)) "</b> <span class='rhythm'>" (.-rhythm f) "</span> " (if (.-late f) (str "· " (pitches-text (rest (vec (.-notes f))))) (pitches-text (.-notes f)))))
 (defn draw-motion! []
-  (let [{W :moves r :shown cs :counters with :with C :chorale} @found {:keys [moving side links graces figures place phrase]} @state F (when W (vec (.-filling r))) none? #(= "none" (.-id %)) ms (when W (vec (.-motives (.-piece r)))) used (when W (used-now))
+  (let [{W :moves r :shown cs :counters with :with C :chorale} @found {:keys [moving side links graces passing figures place phrase]} @state passes (when W (into {} (map (fn [k] [(.-beat k) k]) (vec (.-passing r))))) F (when W (vec (.-filling r))) none? #(= "none" (.-id %)) ms (when W (vec (.-motives (.-piece r)))) used (when W (used-now))
         fixed? (fn [q] (when F (= (get figures q) (.-id (nth F q)))))]
-    (set! (.-value ($ "moving")) moving) (set! (.-value ($ "side")) side) (set! (.-value ($ "links")) links) (set! (.-value ($ "graces")) graces) (set! (.-hidden ($ "motive-free")) (empty? figures))
+    (set! (.-value ($ "moving")) moving) (set! (.-value ($ "side")) side) (set! (.-value ($ "links")) links) (set! (.-value ($ "graces")) graces) (set! (.-value ($ "passing")) passing) (set! (.-hidden ($ "motive-free")) (empty? figures))
     (set! (.-innerHTML ($ "motives"))
           (apply str (map-indexed (fn [i m] (str "<button data-motive='" i "' class='" (when (used i) "used") "' aria-pressed='" (boolean (used i)) "' title='phrase " (inc (.-phrase m)) ": " (pitches-text (.-notes m)) "'><b>" (letter-of i) "</b> " (moves-text (.-moves m)) " <span class='key'>said " (.-times m) "×</span></button>")) ms)))
     (set! (.-innerHTML ($ "counters"))
@@ -407,23 +414,25 @@ try {
     (set! (.-textContent ($ "motive-said"))
           (cond (= moving "still") "" (nil? W) "There are no voices to move."
                 :else (let [moved (remove none? F) of (fn [k] (count (filter #(= k (.-kind %)) moved)))]
-                        (str (count moved) " beats of " (count F) " move: " (when (pos? (of "figure")) (str (of "figure") " with a figure that leads (①…), ")) (of "same") " in a motive's shape, " (of "turned") " upside down (↕), " (of "near") " with one move turned (≈), " (of "free") " are free links (~); " (count (filter #(and (.-with %) (not= "free" (.-kind %))) moved)) " with a second voice (+); " (count (filter graced? moved)) " have a double neighbour, an appoggiatura or a 7th by leap (°)."))))
+                        (str (count moved) " beats of " (count F) " move: " (when (pos? (of "figure")) (str (of "figure") " with a figure that leads (①…), ")) (of "same") " in a motive's shape, " (of "turned") " upside down (↕), " (of "near") " with one move turned (≈), " (of "free") " are free links (~); " (count (filter #(and (.-with %) (not= "free" (.-kind %))) moved)) " with a second voice (+); " (count (filter graced? moved)) " have a double neighbour, an appoggiatura or a 7th by leap (°)" (when (seq passes) (str "; on " (count passes) " another chord passes (›)")) "."))))
     (set! (.-innerHTML ($ "motion"))
           (if-not W ""
             (apply str (for [[i ph] (map-indexed vector (vec (.-phrases C)))]
                          (str "<div class='phrase" (when (= i phrase) " on") "'><button class='name' data-phrase='" i "'>phrase " (inc i) "</button>"
                               (apply str (for [q (range (.-from ph) (+ (.-from ph) (.-T ph))) :let [f (nth F q)]]
                                            (str "<button data-beat='" q "' class='beat" (when (none? f) " still") (when (fixed? q) " fixed") (when (= q place) " on") "' aria-label='phrase " (inc i) ", quarter " (inc (- q (.-from ph))) "'>"
-                                                (if (none? f) "·" (str (nth ["" "A" "T" "B"] (.-voice f)) "&hairsp;" (figure-mark f) (when-let [g (.-with f)] (str "+" (nth ["" "A" "T" "B"] (.-voice g)))) (when (graced? f) "°"))) "</button>"))) "</div>")))))
+                                                (if (none? f) "·" (str (nth ["" "A" "T" "B"] (.-voice f)) "&hairsp;" (figure-mark f) (when-let [g (.-with f)] (str "+" (nth ["" "A" "T" "B"] (.-voice g)))) (when (graced? f) "°"))) (when-let [k (get passes q)] (str "<span title='" (esc (.-name k)) " passes'>›</span>")) "</button>"))) "</div>")))))
     (set! (.-innerHTML ($ "figure"))
           (if-not W ""
-            (let [as (vec (aget (.-through W) place)) f (nth F place) now (or (first (filter #(= (.-id %) (.-id f)) as)) f) top (vec (take 12 as)) shown (if (some #(= (.-id %) (.-id now)) top) top (conj top now)) shown (into shown (remove (set shown) (take 3 (filter graced? as)))) shown (if (some none? shown) shown (into shown (filter none? as)))]
+            (let [as (vec (aget (.-through W) place)) f (nth F place) now (or (first (filter #(= (.-id %) (.-id f)) as)) f) top (vec (take 12 as)) shown (if (some #(= (.-id %) (.-id now)) top) top (conj top now)) shown (into shown (remove (set shown) (take 3 (filter graced? as)))) ready (.ground Passing (.-piece r) (:result @found) place) passed (memoize (fn [a] (passing-in (.-piece r) (:result @found) place ready a)))
+                  shown (into shown (remove (set shown) (take 3 (filter passed (take 200 as))))) shown (if (some none? shown) shown (into shown (filter none? as)))]
               (str "<div class='bar'><span class='key'>What can move in quarter " (inc (- place (.-from (nth (vec (.-phrases C)) phrase)))) " of phrase " (inc phrase) " (" (count (remove none? as)) " ways" (when (> (count as) 12) ", the likeliest here") "):</span>"
                    (if (fixed? place) "<button data-do='release'>Release it</button>" "<button data-do='fix'>Fix it</button>") "</div><div class='alts'>"
                    (apply str (for [a shown :let [here (= (.-id a) (.-id now))]]
                                 (str "<button class='alt" (cond (and here (fixed? place)) " fixed" here " on" :else "") "' data-figure='" (esc (.-id a)) "' title='" (if (none? a) "" (esc (graces-text a))) "'>"
-                                     (if (none? a) "<b>still</b>" (str (figure-text a) " (" (figure-mark a) ")" (when-let [g (.-with a)] (str " + " (figure-text g))) (when (graced? a) "°") " <span class='key'>" (percent (.-mass a)) "</span>")) "</button>"))) "</div>"
-                   (when (and (not (none? now)) (graced? now)) (str "<p class='key' id='grace-why'>° " (esc (graces-text now)) ". It is not of the chord, which stays as it is, and goes on by step to a note that is.</p>"))))))))
+                                     (if (none? a) "<b>still</b>" (str (figure-text a) " (" (figure-mark a) ")" (when-let [g (.-with a)] (str " + " (figure-text g))) (when (graced? a) "°") (when-let [k (passed a)] (str " › " (esc (:name k)))) " <span class='key'>" (percent (.-mass a)) "</span>")) "</button>"))) "</div>"
+                   (when (and (not (none? now)) (graced? now)) (str "<p class='key' id='grace-why'>° " (esc (graces-text now)) ". It is not of the chord, which stays as it is, and goes on by step to a note that is.</p>"))
+                   (when-let [k (passed now)] (str "<p class='key' id='passing-why'>" (passing-why place k) "</p>"))))))))
 (def voice-names ["" "alto" "tenor" "bass"])
 (defn nuance-text "A nuance as a voice, its figures over the bass and its notes." [o]
   (str "<b>" (nth voice-names (.-voice o)) " " (if (= "seventh" (.-kind o)) "7th held" (.-name o)) "</b> " (pitches-text (.-notes o)) (when (.-motive o) " <span class='key'>a motive</span>")))
@@ -609,6 +618,7 @@ try {
 (on "patterns-usual" "click" #(patterns! nil))
 (on "links" "change" (fn [e] (moving! {:links (val-of e)})))
 ;; (a figure that leads may have a double neighbour: with none asked for, others lead)
+(on "passing" "change" (fn [e] (moving! {:passing (val-of e)})))
 (on "graces" "change" (fn [e] (let [v (val-of e) m {:graces v}] (if (and (not= "none" (:lead @state)) (not= (= v "none") (= "none" (:graces @state)))) (lead! m) (moving! m)))))
 (defn made! "The figures of the piece, as they are chosen; six at most." [ids] (lead! {:made (vec (take (count marks) (distinct ids))) :figures {}}))
 (defn made-ids [] (mapv #(.-id %) (:made @found)))

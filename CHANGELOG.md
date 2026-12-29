@@ -22,6 +22,7 @@
   The alto and the tenor can be late to a chord, with suspensions and held 7ths about as often as Bach's, each named in the score, over the same melody, chords and basses.
   The figures can have double neighbours, appoggiaturas and 7ths by leap, about as often as in the Orgelbüchlein, over the same chords and basses.
   A piece has a few figures with their exact intervals, from its own melody, from Bach's preludes or written by hand (`xxxx 1 -1 -1 -1`), and the alto and the tenor go where they lead; each says on how many beats it could go.
+  The chords that the voices make inside a beat are named, on the page and in the score, and come about as often, and of the same kinds, as in the Orgelbüchlein, over the same chords and basses.
   Each beat can go in three, four or six, with the same motives, and the patterns of its voices can be written by hand (`x--xx- 3, x--x-- 1` is a siciliana); in three and six the score is in a compound metre.
   The melody keeps its eighths: they are heard, written and read into the motives, and the chord under two of them has both, the first or the second, as often as in Bach or as you choose.
 - **Study 100, gesture** (#719, #284, #650). A piano part written in six signs of our own, and electronics that listens to how they are

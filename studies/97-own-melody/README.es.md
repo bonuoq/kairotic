@@ -473,6 +473,31 @@ Por eso la página ofrece también las que están entre las cuatro más frecuent
 Lo que aún no está bien: una voz vuelve a su nota tres veces más que en Bach, en los pulsos sin figura que guíe; en Bach dos voces llevan a la vez una de las cuatro en el 10 % de los pulsos, y aquí nunca; el bajo, cuyas notas no se mueven, las lleva menos que el de Bach (el 10 % de ellas, y 15);
 algo empieza en el 93 % de las semicorcheas (antes 89, y 87 en Bach); y con seis figuras o pocos pulsos alguna puede quedarse corta. Cambiar una figura abre otro camino por toda la pieza, así que pueden cambiar otros pulsos. Las tablas de arriba se hicieron sin figuras que guíen; sin ninguna, lo que se sortea es nota por nota lo que era.
 
+### Acordes que pasan dentro del pulso
+
+El último de los matices: entre un pulso y el siguiente las voces dicen juntas otro acorde, sobre la misma melodía, los mismos acordes y los mismos bajos. El recuento dijo primero que **ya estaban ahí**. Bach tiene uno en 24,1 de cada 100 pulsos (35 preludios, 2080 pulsos); antes de los saltos, las bordaduras y las figuras el motor tenía 10, con otro recuento, y ahora, sin que nadie los pida, 19,9.
+Lo que no estaba bien era dónde y cuáles. Así que no se añadió ninguna capa para ponerlos: las figuras que los hacen pesan más o menos (`engine/passing.cljc`), y cada uno tiene su nombre.
+
+Lo hay cuando suenan las tres notas de otra tríada, con su 7ª o sin ella, y falta una de las tres del pulso: una 7ª o una bordadura añadidas al acorde entero no lo son. El acorde del pulso y su bajo se oyen antes, al empezar. Cada 100 pulsos, en 23 corales con los que no se ajustaron los pesos, tres sorteos de cada uno (`node tools/passing.mjs 3/12`, `6/12`, `9/12` y `12/12`):
+
+| | *Bach* | por sí solos | tantos como en Bach |
+|---|---|---|---|
+| pulsos con uno | *24,1* | 19,9 | 22,4 |
+| a mitad del pulso | *11,3* | 6,6 | 10,1 |
+| … una 4ª por encima del del pulso: I–IV–I, a menudo sobre un bajo quieto | *3,3* | 1,0 | 3,3 |
+| … una 3ª por debajo: I–vi | *4,0* | 3,5 | 3,8 |
+| … una 4ª por debajo: I–V | *1,4* | 1,1 | 1,6 |
+| … otro | *2,6* | 0,9 | 1,5 |
+| en la segunda semicorchea o en la última | *12,8* | 13,3 | 12,2 |
+| … una 3ª por debajo | *3,4* | 7,0 | 3,0 |
+
+No se le ha encontrado coste: algo empieza en las mismas semicorcheas (92,8 %), las figuras guían los mismos pulsos y saltan algo menos al pulso siguiente (25,7 %, y 26,2).
+
+En la página, el pulso que tiene uno lleva la marca ›, y la partitura lo dice entre paréntesis donde suena, por su grado y su bajo, *(IV⁶₄)*, o por sus notas si no es de la tonalidad. Al hacer clic en un pulso se ve qué acorde haría cada una de sus figuras. Pueden ser ninguno, tantos como en Bach o más, y el que se fija se queda.
+Con ninguno, los pocos que quedan los hacen solas las corcheas de la melodía. Sirve a *nada sin su porqué* y a *enseñar lo posible*.
+
+Los análisis de Bach con los que se cuenta escriben uno o dos acordes por pulso, así que algunos de estos son elección del analista tanto como suya. En tres y en seis los pesos son los de cuatro, sin contar. La página de una frase no tiene nada de esto.
+
 ### El pulso en tres, en cuatro o en seis, y patrones propios
 
 Un motivo son movimientos, un grado arriba o una 3ª abajo, y no un ritmo; así, los mismos motivos pueden ir en tresillos o en seisillos, sobre los mismos cierres, acordes y bajos (`engine/pulse.cljc`). En la página del coral entero cada pulso va en tres, en cuatro o en seis,
@@ -484,7 +509,7 @@ y los patrones de sus voces son datos que se pueden escribir: `x` donde empieza 
 | en cuatro | `x-x-` 38, `xxxx` 28, `x-xx` 14, `-xxx` 12, `xxx-` 4, `x--x` 4 |
 | en seis | `x-x-x-` 24, `xxxxxx` 16, `x-x-xx` 14, `x--x--` 12, `x-xxxx` 12, `-xxxxx` 12, `x--xx-` 10 |
 
-*x--xx- 3, x--x-- 1*, por ejemplo, es una siciliana. Con patrones escritos a mano suenan solo esos, en el motivo, el contramotivo y los enlaces libres; los matices guardan los suyos. Lo que no se puede leer se dice, y lo demás sigue.
+*x--xx- 3, x--x-- 1*, por ejemplo, es una siciliana. Con patrones escritos a mano suenan solo esos, en el motivo, el contramotivo y los enlaces libres; los matices, y las figuras que guían, guardan los suyos. Lo que no se puede leer se dice, y lo demás sigue.
 
 **Solo los patrones en cuatro están contados en Bach.** Los de tres y seis, cuánto sale cada uno y lo que hace ahí una voz que llega tarde son una propuesta, para cambiarla de oído. En cuatro, lo que se sortea es, nota por nota, lo que era.
 
@@ -493,8 +518,6 @@ Todas las voces tienen la misma subdivisión: tres contra cuatro no está aquí.
 
 ## Lo que aún no está
 
-De los matices que hacen los motivos: el acorde que pasa dentro de un pulso.
-
 Las corcheas de la melodía en la página de una frase, que aún lee una nota por negra; un contramotivo de dos pulsos; armonía en la respuesta, como una dominante antes de cada nota; interludios que anticipan la frase que viene, como en los preludios con el coral en notas largas; la línea rápida en el bajo;
 compases ternarios; los modos eclesiásticos; un parecido que atienda al plan tonal.
 
@@ -502,8 +525,8 @@ compases ternarios; los modos eclesiásticos; un parecido que atienda al plan to
 
 `engine/harmony.cljc` (los acordes, los caminos, el sorteo), `engine/bass.cljc` (el bajo),
 `engine/line.cljc` (la línea y sus reglas),
-`engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), `engine/motive.cljc` (el motivo), `engine/chorale.cljc` (el plan y el coral entero), `engine/key.cljc` (las tonalidades en que cabe una melodía), `engine/nuance.cljc` (las voces que llegan tarde), `engine/pulse.cljc` (en cuántas partes va el pulso, y sus patrones), `engine/figure.cljc` (las figuras que guían al contralto y al tenor), compilados a `kairotic/*.mjs` con Squint
-(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs`, `tools/nuance.mjs`, `tools/graces.mjs` y `tools/figures.mjs` hacen las tablas de arriba.
+`engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), `engine/motive.cljc` (el motivo), `engine/chorale.cljc` (el plan y el coral entero), `engine/key.cljc` (las tonalidades en que cabe una melodía), `engine/nuance.cljc` (las voces que llegan tarde), `engine/pulse.cljc` (en cuántas partes va el pulso, y sus patrones), `engine/figure.cljc` (las figuras que guían al contralto y al tenor), `engine/passing.cljc` (los acordes que pasan dentro del pulso), compilados a `kairotic/*.mjs` con Squint
+(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs`, `tools/nuance.mjs`, `tools/graces.mjs`, `tools/figures.mjs` y `tools/passing.mjs` hacen las tablas de arriba.
 `steps.edn`: los recuentos, hechos con `node tools/steps.mjs`; `plan.edn`: los de los cierres, con `node tools/plan.mjs`; `keys.edn`: los grados de las melodías, con `node tools/keys.mjs`;
 `bass.edn`: los del bajo, con `node tools/bass.mjs`, de los corales y de una copia del
 [Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), que no se guarda aquí; lo que se dice
