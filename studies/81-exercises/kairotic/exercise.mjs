@@ -119,9 +119,15 @@ export function problems(ex, instruments) {
   if (ex.instrument !== undefined && !ins) bad(`no instrument :${ex.instrument} (${Object.keys(instruments || {}).map((k) => ":" + k).join(" ")})`);
   const m = ex.material || {};
   // (:line: the notes of a line of a work, its voices by their names there; whoever runs the exercise reads them from it)
-  const ofLine = m.source === "line", isVoice = (v) => (ofLine ? typeof v === "string" && v !== "" : VOICES.includes(v));
-  if (ex.material && m.source !== "chorales" && !ofLine) bad(`:material :source :${m.source} (:chorales :line)`);
-  if (ofLine) {
+  // (:work: the same, of some bars of a work: Study 103)
+  const ofWork = m.source === "work", ofLine = m.source === "line" || ofWork, isVoice = (v) => (ofLine ? typeof v === "string" && v !== "" : VOICES.includes(v));
+  if (ex.material && m.source !== "chorales" && !ofLine) bad(`:material :source :${m.source} (:chorales :line :work)`);
+  if (ofWork) {
+    if (typeof m.work !== "string" || !m.work) bad(`:material :work: the name of a work`);
+    if (!(Array.isArray(m.bars) && m.bars.length === 2 && m.bars.every(Number.isInteger) && m.bars[0] <= m.bars[1])) bad(":material :bars is [first last]");
+    if (!(ex.answer && (ex.answer.play || []).length)) bad(":answer :play: which parts of the work are played");
+    for (const k of Object.keys(m)) if (!["source", "work", "bars"].includes(k)) bad(`:material: of a work, an unknown :${k} (:work :bars)`);
+  } else if (ofLine) {
     if (!/^@[A-Za-z0-9_-]+$/.test(m.line || "")) bad(`:material :line: the name of a line ("@answer")`);
     if (!(ex.answer && (ex.answer.play || []).length)) bad(":answer :play: which voices of the line are played");
     for (const k of Object.keys(m)) if (!["source", "line", "against"].includes(k)) bad(`:material: of a line, an unknown :${k} (:line :against)`);

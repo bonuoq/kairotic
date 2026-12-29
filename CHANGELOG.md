@@ -5,6 +5,11 @@
 - **Study 98: a second lesson as a notebook, *A figured chorale, two ways*** (#650, #323, #342). *Vater unser im Himmelreich* is dressed by layers,
   a phrase at a time (`cac cadence`, `bass`, `inner`, `figuration` by levels and by motives), and at once with `cac prelude`. The two are heard one after
   the other, with why they differ and when each serves better.
+- **Study 103, workshop: a work taken apart to be studied** (#650, #613). Bars 26 to 34 of the Allegro of Beethoven's op. 5 no. 2 as three
+  exercises, each made by a recipe written as data: the bars at four levels, from their frame to the page; their leap alone, in five sizes and twelve
+  keys; and the phrase, weighed by three numbers that are heard on the other pages too. It is a notebook of Study 98, for the cellist or the pianist, and
+  hears the keys, MIDI or the microphone. Counted first: Study 61's reduction does not find the levels, so they are written by hand. An exercise of
+  Study 81 can take the bars of a work as its material (`:source :work`).
 - **`cac inner` and `cac partimento` play, in minor, the ⑥ and the ⑦ their figures say** (#323; `@kairotic/cac` 0.27.0 and 0.28.0, `@kairotic/rules`
   0.47.0 and 0.48.0), and so does a continuo's right hand. An E♭ chord in C minor could sound with a B♮ though its figures asked no accidental.
   ⑥ and ⑦ are raised in the dominant, in a leading tone's chord and where a figure says so (`5/♮3`); and, as the ascending melodic minor has
