@@ -6,6 +6,7 @@ import { loadExamples } from "../../95-modulation/kairotic/load.mjs";
 import { readText } from "../../75-voice/kairotic/edn.mjs";
 import * as C from "../kairotic/chorale.mjs";
 import * as K from "../kairotic/key.mjs";
+import * as F from "../kairotic/figure.mjs";
 import * as H from "../kairotic/harmony.mjs";
 import * as L from "../kairotic/line.mjs";
 import * as M from "../kairotic/motive.mjs";
@@ -212,6 +213,41 @@ export async function run() {
       }
     }
     is("the melody, the chords and their basses do not move, and no voice goes over another", still && order);
+  }
+
+  // the figures of the piece, that lead the alto and the tenor
+  {
+    const x0 = r, P0 = r.piece, midi = (l, q) => M.note_at(l, 2 * q).midi, perfect = (a, b) => [0, 7].includes((((a - b) % 12) + 12) % 12) && (((a - b) % 12) + 12) % 12;
+    const read = F.read_figures("xxxx 1 -1 -1 -1, xxxx 1 2; -xxx −1 1 -2, xx 1 1, abc, xxxx 0 1 1 1, xxxx 1 -1 -1 -1", 4);
+    is("a figure is read as it is written, once, and what can not be read says why", read.figures.map((f) => f.id).join() === "xxxx 1 -1 -1 -1,-xxx -1 1 -2" && read.wrong.length === 4 && /4 moves, the last to the next beat/.test(read.wrong[0].why));
+    const mine = F.own(P0, 4), us = F.usual(P0, x0, true, 4);
+    is("the melody's own figures, whole and without their first note, before Bach's", mine[0].id === "xxxx 1 -1 -1 -1" && mine.some((f) => f.id === "-xxx -1 -1 -1") && F.offered(P0, 4).length > mine.length && F.offered(P0, 4).slice(0, mine.length).every((f, i) => f.id === mine[i].id));
+    is(`the usual four: ${us.map((f) => f.id).join(", ")}`, us.length === 4 && us.filter((f) => f.pattern === "xxxx").length === 3 && us.every((f) => F.fits(P0, x0, f, true).on >= 0.1 * F.fits(P0, x0, f, true).of));
+    let still = true, chords = true, order = true, apart = true, goes = true, landed = true, count = 0, asked = 0;
+    for (const figs of [us, F.read_figures("xxxx 1 -2 1 -2, -xxx -1 -1 -1, x-xx -1 1 1", 4).figures]) for (const amount of ["bach", "more"]) for (const seed of [1, 2]) {
+      const y = F.led(P0, x0, figs, { amount, seed });
+      if (JSON.stringify([y.lines[0], y.lines[3], y.ids]) !== JSON.stringify([x0.lines[0], x0.lines[3], x0.ids])) still = false;
+      for (let q = 0; q < c.T; q++) {
+        const m = y.lines.map((l) => midi(l, q)), pcs = P0.chords.find((k) => k.id === y.ids[q]).pcs; if (m.some((n) => !pcs.includes(n % 12)) && [1, 2].some((v) => !pcs.includes(m[v] % 12))) chords = false; if (m.some((n, i) => i && n > m[i - 1])) order = false;
+        if (q) { const w = y.lines.map((l) => midi(l, q - 1)); for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) if (i + j !== 3 && m[i] !== w[i] && m[j] !== w[j] && perfect(m[i], m[j]) !== false && perfect(m[i], m[j]) === perfect(w[i], w[j])) apart = false; }
+      }
+      const S = M.stock(P0, y, undefined, undefined, true);
+      y.lead.forEach((l, q) => { if (!l) return; count++; const f = S[q].find((z) => z.kind === "figure"); if (!f || f.hits.length || l.moves.slice(-figs[l.figure].moves.length).join() !== figs[l.figure].moves.join()) goes = false; else if (L.step_of(f.notes[0].midi, f.notes[0].fifths) + l.moves.reduce((a, b) => a + b, 0) !== (({ midi, fifths }) => L.step_of(midi, fifths))(M.note_at(y.lines[l.voice], 2 * q + 2))) landed = false; });
+      asked += y.told.reduce((a, t) => a + t.asked, 0);
+    }
+    is("figures lead: the melody, the chords and their basses stand", still);
+    is("…the alto and the tenor have a note of the chord on each beat, none over another, and no two 5ths or octaves in a row", chords && order && apart);
+    is("…each figure has its own intervals, lands on the voice's next note and goes with every voice that is still", goes && landed);
+    is(`…on about as many beats as is asked: ${count} of ${Math.round(asked)}`, Math.abs(count - asked) < 0.1 * asked);
+    const y = F.led(P0, x0, us, { amount: "bach", seed: 1 }), again = F.led(P0, x0, us, { amount: "bach", seed: 1 });
+    is("…the main one the most, the same with the same seed, and otherwise with another", y.told[0].on === Math.max(...y.told.map((t) => t.on)) && same(y.lines, again.lines) && !same(y.lines, F.led(P0, x0, us, { amount: "bach", seed: 5 }).lines));
+    is("with none, all is as it was", same(F.led(P0, x0, us, { amount: "none" }).lines, x0.lines) && same(F.led(P0, x0, [], {}).lines, x0.lines));
+    const n = N.nuanced(P0, y, { amount: "more", seed: 1 }), S = M.stock(P0, n, undefined, undefined, true), h = { manner: "varied", motives: [0, 1, 2, 3], links: C.LINKS, stock: S, graces: "bach" }, W = M.world(P0, n, {}, { ...h, counter: M.counters(P0, S, h, n)[0].id });
+    let kept = true, alone = 0; for (let d = 1; d <= 5; d++) M.draw(W, H.random(d)).forEach((f, q) => { if (n.lead[q] && f.kind !== "figure") kept = false; if (f.kind === "figure" && !f.with) alone++; });
+    is("the nuances leave them where they are, and the drawing keeps them, most with a second voice", n.nuances.length > 2 && kept && alone < 0.4 * 5 * n.lead.filter(Boolean).length);
+    const q = n.lead.findIndex(Boolean), other = W.through[q].find((f) => f.kind !== "figure" && f.id !== "none"), pinned = M.draw(M.world(P0, n, { [q]: other.id }, { ...h, counter: null }), H.random(1))[q];
+    is("…but for a beat where another is fixed", pinned.id === other.id);
+    const Q = F.led(P0, U.onto(x0, 3, null), F.usual(P0, U.onto(x0, 3, null), true, 3), { seed: 1 }); is("in three, the same: a figure of three notes", Q.lead.filter(Boolean).length > 10 && Q.lead.every((l) => !l || l.rhythm.length === 3));
   }
 
   // the beat in three, in four or in six, and patterns written by hand

@@ -29,6 +29,7 @@
    38 % to its 3rd and 9 % to its 5th, and 7.1 held 7ths." {:root 0.15 :third 0.08 :fifth 0.04 :seventh 0.75})
 (def MOTIVES "Of the forms with three notes after the held one, how many are motives of the piece: in Bach 59 % of the figures that have lost their first note." 0.59)
 (def amounts "How many there are, beside Bach's." {:none 0 :bach 1 :more 2.5})
+(def LED "By how much more often a place has one where figures lead the voices, since those are not late: set on 49 chorales so that there are about as many as before." 4)
 (def ^:private room [[0 127] [53 77] [46 69] [36 62]])
 (def ^:private voice-words ["" "alto" "tenor" "bass"])
 
@@ -97,6 +98,9 @@
 
 (defn- interval "A note over the bass, as the figures say it: 8 for an octave, 9 for a 2nd." [step low] (let [n (inc (mod (- step low) 7))] (cond (== n 1) 8 (== n 2) 9 :else n)))
 
+(defn- leads? "Does a figure lead a voice on a beat?" [r q v] (let [x (nth (or (:lead r) []) q nil)] (and x (== (:voice x) v))))
+(defn- leads-on? "Do the figures that lead near a beat still go, over other lines, whatever moves with them?" [P r lines q]
+  (or (nil? (:lead r)) (every? (fn [b] (or (nil? (nth (:lead r) b nil)) (let [f (m/leader P (assoc r :lines lines) b)] (and f (empty? (:hits f)))))) [(dec q) q (inc q)])))
 (defn options
   "Every nuance that beat q can have over the lines that are there: [{:id \"1 suspension --x- -1\" :voice :kind \"suspension\"|\"seventh\" :form :beat :held (the note)
    :own (the voice's note, that waits or is left) :name \"4–3\"|\"7\" :moves :motive (true: its last moves are one of the piece's) :notes :lines}]."
@@ -107,14 +111,15 @@
       (let [chord (get by (nth ids q)) was (get by (nth ids (dec q))) has (fn [s] (some? (aget (:letters chord) (mod s 7)))) root (h/letter (nth (:tones chord) 0)) third (pc (* 7 (+ 84 (nth (:tones chord) 1)))) root-pc (pc (* 7 (+ 84 (nth (:tones chord) 0))))
             low (m/note_at (nth lines 3) from) pcs-at (fn [e v] (vec (keep (fn [w] (when-not (== w v) (let [n (m/note_at (nth lines w) e)] (when (and n (some? (:midi n))) (pc (:midi n)))))) (range 4))))
             has-at (fn [e n] (let [c (cond (< e from) was (< e to) chord :else (get by (nth ids (min (dec (:T P)) (js/Math.floor (/ e l/BEAT))))))] (.includes (:pcs c) (pc (:midi n)))))]
-        (doseq [v [1 2]]
+        ;; (a voice that a figure leads there, or to there, is not late: figure.cljc)
+        (doseq [v (filterv (fn [v] (not (or (leads? r q v) (leads? r (dec q) v)))) [1 2])]
           (let [line (nth lines v) x0 (m/note_at line from) y0 (m/note_at line to) w (m/note_at line (p/part r from -1))]
             (when (and x0 w low (some? (:midi x0)) (some? (:midi w)) (not (:kind x0)) (>= (p/ends x0) to) (== (js/Math.max back (:at w)) (if (:kind w) (:at w) back)) (>= (- from (:at w)) (- 1.99 half)))
               (doseq [[l f] (js/Object.entries (:letters was)) oct [-1 0 1]]
                 (let [step (+ (js/Number l) (* 7 (+ oct (js/Math.floor (/ (step-of w) 7))))) held {:midi (l/midi_of step f) :fifths f} foreign (not (.includes (:pcs chord) (pc (:midi held)))) seventh? (== (mod (- step root) 7) 6)
                       down (- step 1) kept (== (:midi held) (:midi w))
                       ;; the lines with the note it goes to, which may take the place of the one the voice had
-                      led (when foreign (giving-way r by v (if seventh? (inc q) q) down end key)) line2 (when led (nth led v)) x (when led (m/note_at line2 from)) y (when led (m/note_at line2 to)) own (when led (step-of x))
+                      led (when (and foreign (not (and seventh? (leads? r (inc q) v)))) (giving-way r by v (if seventh? (inc q) q) down end key)) line2 (when led (nth led v)) x (when led (m/note_at line2 from)) y (when led (m/note_at line2 to)) own (when led (step-of x))
                       other (when led (not (== (step-of (if seventh? y0 x0)) down)))]
                   (when (and foreign led (or kept (and (nil? (:kind w)) (easy? w held))) (>= (:midi held) (nth (nth room v) 0)) (<= (:midi held) (nth (nth room v) 1))
                              (if seventh?
@@ -133,7 +138,7 @@
                                   notes (vec (concat before (map-indexed (fn [i n] {:at (:at n) :len (:len n) :midi (:midi n) :fifths (:fifths n) :chord (:chord x) :tie (== i 0) :kind (str of q)}) ns)))
                                   lines2 (vec (map-indexed (fn [i ln] (if (== i v) (written ln (:at (nth before 0)) to notes) ln)) led))]
                               (when (and (every? (fn [i] (easy? (nth all i) (nth all (inc i)))) (range (dec (count all)))) (every? (fn [n] (and (>= (:midi n) (nth (nth room v) 0)) (<= (:midi n) (nth (nth room v) 1)))) ns)
-                                         (right? r lines2 v back (if (and seventh? other) (+ to l/BEAT) to) has-at))
+                                         (right? r lines2 v back (if (and seventh? other) (+ to l/BEAT) to) has-at) (leads-on? P r lines2 q))
                                 (.push out {:id (str v " " kind " " (if kept "" "to ") (if other "other " "") form " " (.join moves " ")) :voice v :kind kind :to (if seventh? "seventh" (nth ["root" "third" "fifth" "seventh"] (.indexOf (vec (map (fn [t] (h/letter t)) (:tones chord))) (mod down 7)))) :form form :beat q :held held :own {:midi (:midi x) :fifths (:fifths x)} :kept kept :other (when other (let [n (if seventh? y0 x0)] {:midi (:midi n) :fifths (:fifths n)})) :moves moves :notes (vec ns)
                                             :name (if seventh? "7" (str (interval step (step-of low)) "–" (let [n (interval down (step-of low))] n)))
                                             :motive (js/Boolean (and (== (count moves) m/MOVES) (some (fn [M] (.includes ["same" "turned"] (m/kind_of M moves true))) Ms))) :lines lines2})))))))))))))))
@@ -159,7 +164,7 @@
    (their labels say it: \"V 4–3\") :nuances [{… :fixed :why}, one a beat that has it] :could [the options of each beat, weighed, with what is before it as it is]}.
    Each beat is drawn by itself, so what is changed in one leaves the others as they were, where they still fit."
   [P r how]
-  (let [{:keys [amount pins seed]} how rates (or (:rates how) RATES) much (get amounts (or amount "bach")) pins (or pins {})]
+  (let [{:keys [amount pins seed]} how rates (or (:rates how) RATES) much (* (get amounts (or amount "bach")) (if (:lead r) LED 1)) pins (or pins {})]
     (loop [q 0 r (assoc r :plain-lines (:lines r)) had [] could []]
       (if (== q (:T P)) (assoc r :nuances had :could could)
           (let [os (weighed (options P r q) rates (forms-in r)) pin (aget pins q) kept (when pin (some (fn [o] (when (== (:id o) pin) o)) os))
