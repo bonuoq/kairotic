@@ -13,8 +13,8 @@ return squint_core.get(p.forms, p.per(r))};
 
 };
 var plain_form = function (r) {
-const G__25_1 = p.per(r);
-switch (G__25_1) {case 3:
+const G__32_1 = p.per(r);
+switch (G__32_1) {case 3:
 return "-x-";
 
 break;
@@ -148,8 +148,8 @@ return and_9_10};
 var easy_QMARK_ = function (a, b) {
 const d_1 = Math.abs((step_of(a) - step_of(b)));
 const semis_2 = Math.abs((squint_core.get(a, "midi") - squint_core.get(b, "midi")));
-const G__26_3 = d_1;
-switch (G__26_3) {case 0:
+const G__33_3 = d_1;
+switch (G__33_3) {case 0:
 return (semis_2 === 0);
 
 break;

@@ -14,6 +14,7 @@ import { core, cadences as cad, bass as B, schemata, tables, fromRules } from ".
 import { inner } from "./inner.mjs";
 import { continuo } from "./continuo.mjs";
 import * as partimento from "./partimento.mjs";
+import { asRead, figureIn, keyIn } from "./figures.mjs";
 
 const [rules, { parseKey, guessKey }] = await Promise.all([fromRules("rules.mjs"), fromRules("tonal.mjs")]);
 const mod = (a, b) => ((a % b) + b) % b;
@@ -157,36 +158,18 @@ function asked(P, want) {
 
 // ───────── the basses ─────────
 
-const KINDS = { "": [0, 4, 7], m: [0, 3, 7], "°": [0, 3, 6], "+": [0, 4, 8], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], "°7": [0, 3, 6, 9], "ø7": [0, 3, 6, 10] };
-const SCALE = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] };
-const TONICS = { major: ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"], minor: ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"] };
-// is a chord one of a key's? In minor, those of the dominant with its leading tone
-function belongs(pcs, root, { tonic, mode }) {
-  const rel = pcs.map((p) => mod(p - tonic, 12)), r = mod(root - tonic, 12), scale = SCALE[mode];
-  if (mode === "minor" && (r === 7 || r === 11)) return rel.every((x) => x !== 10 && (scale.includes(x) || x === 11));
-  return rel.every((x) => scale.includes(x));
-}
-/** The key a chord of a line is read in, so that its figures need no accidental (a tree's :local): the melody's, the
- *  line's there, that of the chord it goes to as its dominant, or any; null when none has it (its figures say it). */
-function localKey(chord, next, home, there) {
-  const kinds = KINDS[chord.kind];
-  if (!kinds) return null;
-  const root = pcOfName(chord.root), pcs = kinds.map((x) => root + x);
-  const goal = next && KINDS[next.kind] ? { tonic: pcOfName(next.root), mode: KINDS[next.kind][1] === 3 ? "minor" : "major" } : null;
-  const every = ["major", "minor"].flatMap((mode) => [5, 1, 0, 10, 8, 3, 7].map((d) => ({ tonic: mod(root + d, 12), mode })));
-  return [home, there, goal, ...every].filter(Boolean).find((x) => belongs(pcs, root, x)) || null;
-}
-const readName = (s) => { const [tonic, mode] = s.split(" "); return { tonic: pcOfName(tonic), mode }; };
-
 /** A line of the engine as a bass a musician reads: {id, midis, names, figs, keys (a unit's own key, null where it is
  *  the melody's), cost}. */
 function row(P, line, pins) {
-  const home = readName(P.key.text), n = line.bass.length, there = line.keys.map(readName);
-  const locals = line.chords.map((c, t) => localKey(c, line.chords[t + 1], home, there[t]));
-  return { id: line.names.join(" "), midis: [...line.bass], names: [...line.names],
-           // (a figure the musician wrote stays; one a key of its own explains needs no accidental)
-           figs: line.figures.map((f, t) => { const by = pins[t] && pins[t].fig; return by || (locals[t] ? line.chords[t].figure : plain(f)); }).map((f) => ({ 6: "6/3", 5: "5/3" }[f] || f)),
-           keys: locals.map((k) => (k && (k.tonic !== home.tonic || k.mode !== home.mode) ? `${TONICS[k.mode][k.tonic]} ${k.mode}` : null)),
+  // (the key the engine heard each unit in is what :local says; a chord that key does not have says it by its figures)
+  const n = line.bass.length, home = keyIn(P.key.text), there = line.keys.map(keyIn);
+  const figs = line.chords.map((c, t) => {
+    if (pins[t] && pins[t].fig) return pins[t].fig;   // (a figure the musician wrote stays)
+    const note = { midi: line.bass[t], name: line.names[t] };
+    return figureIn({ root: pcOfName(c.root), kind: c.kind }, c.figure, note, there[t]) || plain(line.figures[t]);
+  });
+  return { id: line.names.join(" "), midis: [...line.bass], names: [...line.names], figs: figs.map((f) => ({ 6: "6/3", 5: "5/3" }[f] || f)),
+           keys: there.map((k, t) => (k.tonic !== home.tonic || k.mode !== home.mode ? line.keys[t] : null)),
            units: n, cost: +line.cost.toFixed(2), loose: !!line.loose };
 }
 
@@ -194,7 +177,7 @@ function row(P, line, pins) {
  *  engines that write them. */
 export function admits(P, r, { ms = 500 } = {}) {
   const soprano = P.place.soprano.map((midi, t) => ({ midi, name: P.names[t] || undefined, struck: true }));
-  const bass = r.midis.map((midi, t) => ({ midi, name: r.names[t], units: 1, fig: r.figs[t], strong: [!!P.place.strong[t]], ...(r.keys[t] ? { key: r.keys[t] } : {}) }));
+  const bass = asRead(r.midis.map((midi, t) => ({ midi, name: r.names[t], units: 1, fig: r.figs[t], strong: [!!P.place.strong[t]], ...(r.keys[t] ? { key: r.keys[t] } : {}) })), P.key.text);
   const can = (f) => { try { return !!f(); } catch (e) { return false; } };
   return { chorale: can(() => inner(rules, { soprano, bass, key: P.key.text, want: 1, countMs: ms, searchMs: 2 * ms }).alternatives.some((a) => !a.warning)),
            continuo: can(() => continuo(rules, { soprano, bass, key: P.key.text, countMs: ms, searchMs: 2 * ms }).draw({ seed: 1 })) };

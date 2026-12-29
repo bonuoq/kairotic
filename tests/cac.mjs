@@ -430,6 +430,24 @@ export async function cac(page, check) {
   await cljs(page, `(do ${[ma, mc, mt, mb, mo, mw].map((b) => `(delete ${b})`).join(" ")})`);
   }
 
+  // a figure with an accidental: the box plays it, and its bass keeps the figure and the key it was given (f a♮ c in C minor)
+  {
+  const v = (name, ps) => `[:voice {:name "${name}"} ${ps.split(" ").map((x) => { const [p, fig] = x.split(":"); return `[:note {:pitch "${p}" :dur 1${fig ? ` :fig "${fig}"` : ""}}]`; }).join(" ")}]`;
+  const SOP = v("soprano", "g4 g4 c5 c5 b4 c5 b4 c5"), BASS = v("bass", "c3:5/3 g3:5/3 ab3:5/3 f3:5/♮3 g3:5/3 c3:5/3 g3:5/3 c3:5/3");
+  const mk = async (t, x, y) => (await cljs(page, `(box "${t}" ${x} ${y})`)).trim();
+  for (const [op, tree] of [["cac inner", `[:piece {:key "C minor"} ${SOP} ${BASS}]`], ["cac partimento", `[:piece {:key "C minor"} ${BASS}]`]]) {
+    const y = op === "cac inner" ? 100 : 700, a = await mk("tree", 12600, y), b = await mk(op, 12600, y + 150), o = await mk("tree", 12600, y + 300), j = await mk("cac judge", 12600, y + 450);
+    await until(page, `(io (get-in (current) [:boxes ${b}]))`, (x) => /^\[\d \d\]$/.test(x));
+    await cljs(page, `(tree! ${a} ${tree}) (connect ${a} 0 ${b} 0) (connect ${b} 0 ${o} 0) (connect ${b} 0 ${j} 0) (send! ${a} :bang)`);
+    if (op === "cac partimento") await cljs(page, `(send! ${b} :bang)`);
+    const t = `(or (get-in (preview) [:boxes ${o} :data :tree]) (tree-data ${o}))`;
+    const got = await until(page, `(let [ns (mapv second (filter #(= :note (first %)) (drop 2 (last ${t}))))] [(:fig (get ns 3)) (:deg (get ns 3)) (count (filter :local ns)) (vec (sort (distinct (map #(mod (:pitch (some (fn [e] (when (and (<= (:t e) 3) (< 3 (+ (:t e) (:dur e)))) e)) %)) 12) (vals (group-by :voice (filter #(= :note (:kind %)) (api/tree-events ${t}))))))))])`, (x) => /♮/.test(x));
+    check(`${op}: a figure's accidental is played, and stays in the bass with its key`, /^\["5\/♮3" 4 0 \[(0 )?5 9\]\]$/.test(got), got);
+    const said = await until(page, `(:sub (second (last-shown ${j})))`, (x) => /by the rules|✗/.test(x));
+    check("... and cac judge reads it so", /✓ by the rules/.test(said), said);
+    await cljs(page, `(do ${[a, b, o, j].map((x) => `(delete ${x})`).join(" ")})`);
+  }
+  }
   // cac figuration: the notes between the principal ones, over a continuo as cac partimento writes it (in a Worker)
   {
   const v = (name, ps) => `[:voice {:name "${name}"} ${ps.split(" ").map((x) => { const [p, d = 1, fig] = x.split("/"); return `[:note {:pitch "${p}" :dur ${d}${fig ? ` :fig "${fig.replace(".", "/")}"` : ""}}]`; }).join(" ")}]`;
@@ -472,6 +490,21 @@ export async function cac(page, check) {
   const said = await until(page, `[(:level (second (last-shown ${fw}))) (:sharing (second (last-shown ${fw})))]`, (x) => /\d/.test(x), 20000);
   check("... or in its words: cac figuration 4 in-turn", said === "[4 :in-turn]", said);
   await cljs(page, `(delete ${fw})`);
+  // the other manner: the melody's own motives
+  const byMotive = await ask("[:manner :motive]", `[(:main ${shown}) (count (:motives ${shown})) (count (filter :used (:motives ${shown}))) (every? false? (first (:who ${shown}))) (boolean (some true? (last (:who ${shown}))))]`, (x) => /motives" [1-9]/.test(x));
+  check("... by motives: the melody's, at work, under the melody as it was", /^\["cac figuration · the melody's motives" [1-9]\d* [1-4] true true\]$/.test(byMotive), byMotive);
+  const stands = await cljs(page, `[${ns(3, "#(when-not (:figure %) (:pitch %))")} (every? #(re-find #"^motive \\d|^the countermotive|^a free link" %) (remove #{"principal"} ${ns(3, ":figure")})) (reduce + ${ns(3, ":dur")})]`);
+  check("... the principal notes stand here too, and each note added says of which motive it is", stands === '[["c4" "a3" "g3" "e3" "f3" "d3" "g2"] true 8]', stands);
+  const mp = [await press("[:motive 0]"), await press("[:kind]"), await press("[:another]"), await press("[:manner]")].join(" ");
+  check("... a press leaves a motive out, asks for more or less, for another drawing, or for the levels again", /^\[:motives \[[^0]*\]\] \[:kind :airy\] :bang \[:manner :levels\]$/.test(mp), mp);
+  const tree0 = await cljs(page, treeOf), again = await ask(":bang", `(not= ${treeOf} (quote ${tree0}))`, (x) => x === "true");
+  check("... a bang draws another", again === "true", again);
+  const low = await ask('[:fix "bass" 1 :holds]', `[(get (:fixed ${shown}) [3 1]) (nth (nth (:who ${shown}) 3) 1)]`, (x) => x === "[:holds false]");
+  check("... a cell holds where it is asked to", low === "[:holds false]", low);
+  const mfigs = await ask('[:figures "bass" 0]', `(let [p (:panel ${shown})] [(:voice p) (:unit p) (pos? (count (:rows p))) (every? #(re-find #"%$" (:cost %)) (:rows p))])`, (x) => /0 true true\]$/.test(x));
+  check("... and the figures a cell could have, each with its share", mfigs === '["bass" 0 true true]', mfigs);
+  const back = await ask("[:manner :levels]", `(:main ${shown})`, (x) => /two voices or more/.test(x));
+  check("... and the levels are as they were left", back === '"cac figuration · 4 two voices or more"', back);
   await cljs(page, `(tree! ${fa} [:piece {:key "C major"} ${v("melody", "c5 d5 e5")} ${v("bass", "c3 g3 c3")}]) (send! ${fa} :bang)`);
   const none = await until(page, `(:sub ${shown})`, (x) => /✗/.test(x), 20000);
   check("... a bass without figures: said, and no chord made up", /the bass has no figures/.test(none), none);

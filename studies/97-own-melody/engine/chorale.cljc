@@ -152,19 +152,7 @@
    moving beats, and those of another piece 16 %: one stock for the whole, not one a phrase." 4)
 (def LINKS "How many of the pairs are free links here, asked of motive.cljc. More than on one phrase, since a chord a beat leaves fewer beats that they fit: so 39 % of the moving
    voices have no motive (tools/moving.mjs); in Bach 44 % have none of their piece's four commonest." 0.6)
-(defn motives
-  "The motives of a whole chorale, as motive.cljc has a phrase's: four moves in a row within a phrase, each shape once, and one with it upside down, the way that comes more. Those
-   said the most often first, each with :times, and the :phrase that says it first."
-  [C]
-  (let [all (vec (mapcat (fn [i] (mapv (fn [x] (assoc x :phrase i)) (m/moves_of (l/melody (:notes (nth (:phrases C) i)) (:home C))))) (range (count (:phrases C))))) long (reduce max 0 (map (fn [x] (count (:moves x))) all))
-        said (fn [x k] (.join (mapv (fn [s] (if (== s 0) 0 (* k s))) (:shape x)) " ")) found []]
-    (doseq [x (filterv (fn [x] (== (count (:moves x)) long)) all)]
-      (let [had (some (fn [f] (when (or (== (said f 1) (said x 1)) (== (said f 1) (said x -1))) f)) found)]
-        (cond (nil? had) (.push found (assoc x :upright 1 :times 1 :other nil))
-              (== (said had 1) (said x 1)) (do (aset had "upright" (inc (:upright had))) (aset had "times" (inc (:times had))))
-              :else (do (aset had "times" (inc (:times had))) (when (nil? (:other had)) (aset had "other" x))))))
-    (vec (sort-by (fn [f] (- (:times f)))
-                  (mapv (fn [f] (if (and (:other f) (> (- (:times f) (:upright f)) (:upright f))) (merge f {:moves (:moves (:other f)) :shape (:shape (:other f)) :from (:from (:other f)) :notes (:notes (:other f)) :phrase (:phrase (:other f))}) f)) found)))))
+(defn motives "The motives of a whole chorale: motive.cljc's `said-most`, a phrase at a time." [C] (m/said_most (mapv (fn [ph] (l/melody (:notes ph) (:home C))) (:phrases C))))
 
 (defn compose
   "The whole chorale: harmony, bass and voices, as prelude.cljc's compose has a phrase. Each phrase is drawn by itself, up to 24 times until its voices can be sung from the last

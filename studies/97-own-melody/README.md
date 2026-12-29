@@ -527,15 +527,24 @@ and the patterns of its voices are data that can be written: `x` where a note be
 Three choices: in three, the melody's two eighths are a long and a short, as a dotted figure was often played beside triplets; the score is then in a compound metre, 12/8 for four beats, with no triplet signs; and past the four moves of a motive, a figure of six goes on by step.
 All the voices have the same division: three against four is not here. In six the page takes longer to find what each beat can have.
 
+## Any piece in two to four voices
+
+`engine/given.cljc` gives the motives to voices that are already written: a melody, a bass with its figures and the voices between, from wherever they come. The principal notes stand, each on its beat and as long as it was, and the melody is not touched; the voices under it move with its motives, and with free links between them.
+It is the same stock: for the chorales 110, 255 and 345, given their own voices, each beat can have the same figures as in this study's page. A phrase ends at a rest; where the melody has none, its motives can run over the join of two phrases. What can be asked for on a beat: that a voice holds, that it moves, or a figure by its name.
+It is the manner `motive` of the box [`cac figuration`](../../packages/cac/README.md), which has the package's own copy of the engine: after a change here, `node packages/cac/tools/elaboration.mjs`, and the package's version goes up.
+
+The box has less than this page: no voices that are late, no figures that lead the alto and the tenor (they are given), and the beat always in four.
+
 ## Not here yet
 
-The melody's eighths in the page of one phrase, which still reads a note a quarter; a countermotive of two beats; harmony in the response, as a dominant before each note; interludes that say the phrase to come, as in the preludes with the chorale in long notes; the quick line in the bass;
+The melody's eighths in the page of one phrase, which still reads a note a quarter; a countermotive of two beats; harmony in the response, as a dominant before each note; the quick line in the bass;
 ternary metres; the church modes; a likeness that hears the plan of the keys.
+Interludes are left out on purpose: they belong to the preludes with the chorale in long notes, and in the Orgelbüchlein, the type of this study, the upper voice is silent for two beats or more in only 6 of 45.
 
 ## Files
 
 `engine/harmony.cljc` (the chords, the ways, the draw), `engine/bass.cljc` (the bass), `engine/line.cljc` (the line and its rules), `engine/prelude.cljc`
-(the map, the likenesses, the voices, the trace), `engine/motive.cljc` (the motive), `engine/chorale.cljc` (the plan and the whole chorale), `engine/key.cljc` (the keys a melody can be read in), `engine/nuance.cljc` (the voices that are late), `engine/pulse.cljc` (in how many the beat is divided, and its patterns), `engine/figure.cljc` (the figures that lead the alto and the tenor), `engine/passing.cljc` (the chords that pass inside a beat), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`).
+(the map, the likenesses, the voices, the trace), `engine/motive.cljc` (the motive), `engine/chorale.cljc` (the plan and the whole chorale), `engine/key.cljc` (the keys a melody can be read in), `engine/nuance.cljc` (the voices that are late), `engine/pulse.cljc` (in how many the beat is divided, and its patterns), `engine/figure.cljc` (the figures that lead the alto and the tenor), `engine/passing.cljc` (the chords that pass inside a beat), `engine/given.cljc` (the motives in voices already written), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`).
 `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs`, `tools/nuance.mjs`, `tools/graces.mjs`, `tools/figures.mjs` and `tools/passing.mjs` make the tables above.
 `steps.edn`: the counts, made by `node tools/steps.mjs`; `plan.edn`: the closes', by `node tools/plan.mjs`; `keys.edn`: the degrees of the melodies, by `node tools/keys.mjs`; `bass.edn`: the
 bass's, by `node tools/bass.mjs`, from the chorales and from a copy of the

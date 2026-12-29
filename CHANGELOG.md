@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **`cac figuration` by motives** (#323, #342; `@kairotic/cac` 0.25.0). A second manner beside the six levels: the voices under a melody
+  move with the melody's own motives, and with free links between them (Study 97's engine). Each motive is a row, with the beats where it is
+  said, and a press leaves it out; a bang draws another. The melody, the principal notes and the chords stay as they are, and so does
+  what the box does by levels, where it still starts.
+- **A figured bass says its accidentals** (#323; `@kairotic/cac` 0.25.0). `cac bass` wrote a chord with a note from outside the key as if the
+  music had gone to another key, so that its figures needed no accidental, and `cac figuration` then took its passing notes from that key (an E♮
+  in C minor over D F A♮ C). Now `:local` is the key the engine found, wherever it finds one, and the accidental is in the figures (`7/♮5`),
+  which `cac inner`, `partimento`, `judge` and `figuration` read. The notes added keep that key, by levels and by motives. A bass kept in a tree
+  before this still says the old key: send its melody to `cac bass` again. An alternative chosen in `cac inner` over a bass whose figures
+  or keys change is to be chosen again.
 - **Study 102, the plan of a form** (#284, #172, #212, #650). What a work is made of, with no clock: its sections, their relations (returns,
   contrasts, grows from), what each one seeks, and their order, fixed or open. A value worked out from another section says why, and follows it
   when it is dragged. In an open order every section comes once unless the form decides otherwise, with the rules of `paths`; the ways are counted

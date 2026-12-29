@@ -55,8 +55,8 @@ return squint_core.get(n_1, "midi");
 
 };
 var which = function (d) {
-const G__27_1 = squint_core.mod(d, 12);
-switch (G__27_1) {case 5:
+const G__34_1 = squint_core.mod(d, 12);
+switch (G__34_1) {case 5:
 return "4th up";
 
 break;

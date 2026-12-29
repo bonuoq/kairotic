@@ -6,6 +6,7 @@
 import * as R from "../packages/rules/assets/rules.mjs";
 import I from "../packages/cac/assets/inner.mjs";
 import K, { TYPES, SOURCES } from "../packages/cac/assets/bass.mjs";
+import F from "../packages/cac/assets/figures.mjs";
 import aside from "../packages/cac/assets/aside.mjs";
 
 let failed = 0;
@@ -39,7 +40,7 @@ const twinkle = phrase("c5 c5 g5 g5 a5 a5 g5 g5", "C major"), answer = phrase("f
 
 // a line as cac inner reads it from a tree, and whether what it writes sounds the chords the figures ask
 const above = (spec, r) => I.inner(R, { soprano: spec.melody, key: spec.key, want: 1,
-  bass: r.midis.map((m, t) => ({ midi: m, name: r.names[t], units: 1, fig: r.figs[t], strong: [spec.strong[t]], ...(r.keys[t] ? { key: r.keys[t] } : {}) })) });
+  bass: F.asRead(r.midis.map((m, t) => ({ midi: m, name: r.names[t], units: 1, fig: r.figs[t], strong: [spec.strong[t]], ...(r.keys[t] ? { key: r.keys[t] } : {}) })), spec.key) });
 {
   const plan = K.plan(answer);
   is("a melody alone: the cadence recommended, and an origin at a time", plan.cadence.type === "authentic" && plan.steps.map((s) => s.source).join() === SOURCES.join(), JSON.stringify(plan));
@@ -66,12 +67,31 @@ const above = (spec, r) => I.inner(R, { soprano: spec.melody, key: spec.key, wan
   is("any: a bass inside each type of cadence", any.steps.length === K.cadences(answer).rows.length && K.bass(answer, any.steps[1].want).cadence.type === K.cadences(answer).rows[1].type);
 }
 {
-  // a line that leaves its key: each chord read in a key where its figures need no accidental, and so sounded
+  // in minor the dominant's figure needs no accidental: its leading tone is the key's
   const a = phrase("e5 e5 c5 d5 e5 f5 e5 d5 c5 b4 a4 a4", "A minor"), r = K.bass(a).rows.find((x) => x.chorale);
-  is("in minor: figures without accidentals, a key of its own where a chord leaves the scale", r && r.figs.every((f) => /^[\d/]+$/.test(f)), JSON.stringify(r && r.figs));
   const x = above(a, r), pcs = (t) => new Set([r.midis[t], a.melody[t].midi, x.ob.midi(x.alternatives[0].R.alto[t]), x.ob.midi(x.alternatives[0].R.tenor[t])].map((m) => m % 12));
   const at = r.names.findIndex((n, t) => n.startsWith("e") && r.figs[t] === "5/3" && t > 8);
   is("... the dominant with its leading tone", at > 0 && pcs(at).has(8), r.names.join(" "));
+}
+{
+  // a key is what the engine heard; what a chord has from outside it, its figures say
+  const n = (name, fig, key) => ({ midi: midi(name), name, fig, ...(key ? { key } : {}) }), read = (x, key) => { const [y] = F.asRead([x], key); return [y.fig, y.key || null]; };
+  const chord = (x, key) => (F.chordIn(x, key)?.pcs || []).join();
+  const cases = [["d3", "7/♮5", "C minor", "2,5,9,0"], ["b2", "♯5/3", "A minor", "11,2,6"], ["f3", "5/♮3", "C minor", "5,9,0"], ["f#3", "6/5", "C major", "2,6,9,0"], ["g3", "5/3", "C minor", "7,11,2"], ["b2", "6/5", "C minor", "7,11,2,5"], ["e3", "6/3", "C minor", "0,4,7"], ["d3", "#", "C major", "2,6,9"], ["d3", "3♯", "C major", "2,6,9"]];
+  is("a figure's accidentals read against the key signature", cases.every(([p, f, k, pcs]) => chord(n(p, f), k) === pcs), JSON.stringify(cases.map(([p, f, k]) => [p, f, chord(n(p, f), k)])));
+  is("... and written so", [["d3", { root: 2, kind: "m7" }, "7", "C minor", "7/♮5"], ["b2", { root: 11, kind: "m" }, "5/3", "A minor", "♯5/3"], ["g3", { root: 7, kind: "" }, "5/3", "C minor", "5/3"], ["a2", { root: 2, kind: "7" }, "6/4/3", "C major", "♯6/4/3"]].every(([p, c, f, k, out]) => F.figureIn(c, f, n(p), k) === out));
+  is("the rules' tables given its numbers, and a key that has its chord", JSON.stringify(read(n("f#3", "6/5"), "C major")) === '["6/5","G major"]' && read(n("d3", "7/♮5"), "C minor")[0] === "7" && read(n("d3", "7/♮5"), "C minor")[1] !== null, JSON.stringify(read(n("d3", "7/♮5"), "C minor")));
+  is("... what is of its key left as it is", [n("d3", "7", "C major"), n("g3", "5/3"), n("c3", "5/4"), { midi: 48, name: "c3" }].every((x) => F.asRead([x], "C minor")[0] === x));
+  // what sounds is the engine's chord, whatever way it is written
+  const lines = [phrase("g4 g4 eb4 f4 g4 eb4 d4 c4", "C minor"), phrase("c5 c5 bb4 ab4 g4 f4 g4 g4", "C minor"), phrase("c5 d5 e5 e5 d5 d5 c5 b4 c5 a4 g4 g4", "C major")];
+  let marked = 0, wrong = [];
+  for (const a of lines) for (const r of ["bridge", "skeleton"].flatMap((source) => K.bass(a, null, source).rows)) {
+    if (!r.chorale) continue;
+    const { ob, alternatives: [x] } = above(a, r);
+    r.figs.forEach((f, t) => { if (!/[♯♭♮]/.test(f)) return; marked++;
+      const c = F.chordIn(n(r.names[t], f), r.keys[t] || a.key), up = [x.R.alto[t], x.R.tenor[t]].map((v) => ob.midi(v) % 12); if (!c || !up.every((p) => c.pcs.includes(p))) wrong.push([r.names[t], f, up]); });
+  }
+  is(`basses with accidentals in their figures (${marked}): the alto and the tenor sound them`, marked > 0 && !wrong.length, JSON.stringify(wrong));
 }
 is("asked aside, without a Worker, the same answer here", (await aside.ask("b1", "cadences", [twinkle, null])).rows[0].id === K.cadences(twinkle).rows[0].id);
 is("every type has a name", Object.keys(TYPES).length === 6);

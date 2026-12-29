@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 // @kairotic/cac · the engine by elaboration in one file (discussions #323, #731): Study 89's steps 1 and 2, with what
-// they stand on (Study 76's bridge, Study 93's skeleton), and Study 94's figuration, bundled into assets/elaboration.mjs, kept in the repository.
+// they stand on (Study 76's bridge, Study 93's skeleton), and Study 94's figuration, bundled into assets/elaboration.mjs, kept in the repository;
+// and Study 97's motives, that cac figuration asks for by themselves, into assets/motive.mjs.
 // The engine is written and tested in its studies; the package takes it from them and changes nothing.
 //
 //   npm install --no-save esbuild@0.28.2
-//   node packages/cac/tools/elaboration.mjs           writes assets/elaboration.mjs
-//   node packages/cac/tools/elaboration.mjs --check   fails if it is not what the studies' code bundles to
+//   node packages/cac/tools/elaboration.mjs           writes assets/elaboration.mjs and assets/motive.mjs
+//   node packages/cac/tools/elaboration.mjs --check   fails if one is not what the studies' code bundles to
 //
 // Study 94's figuration (sharing.mjs, figuration.mjs) comes in it too, with the EDN it reads written in as text.
 //
@@ -16,7 +17,15 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const root = new URL("../../../", import.meta.url), at = (p) => fileURLToPath(new URL(p, root));
-const out = at("packages/cac/assets/elaboration.mjs");
+// (each bundle: its entry, the studies whose compiled code names Squint's functions, and what its header says)
+const BUNDLES = [
+  { file: "elaboration.mjs", entry: "elaboration-entry.mjs", studies: ["89-elaboration", "93-tetrachord", "94-figured-bass"], from: "Studies 89, 76, 93 and 94 (discussion #731)",
+    tables: `Its tables are counted from Bach's chorales (Craig Sapp's edition, CC BY-NC-SA
+// 4.0); the counts are MPL-2.0 (THIRD_PARTY.md).` },
+  { file: "motive.mjs", entry: "motive-entry.mjs", studies: ["89-elaboration", "95-modulation", "97-own-melody"], from: "Studies 97, 95 and 89 (discussion #342)",
+    tables: `Its tables are counted from Bach's chorales
+// (Craig Sapp's edition, CC BY-NC-SA 4.0) and the Orgelbüchlein (the Little Organ Book Dataset, CC BY-NC 3.0); the counts are MPL-2.0 (THIRD_PARTY.md).` },
+];
 const RULES = JSON.parse(readFileSync(at("packages/rules/package.json"), "utf8")).version;
 const inRules = /studies\/76-continuo\/kairotic\/(rules|tonal|soft|functions|continuo|bits|tension)\.mjs$/;
 
@@ -27,7 +36,7 @@ export async function fromRules(file) {
   throw new Error("@kairotic/cac: @kairotic/rules's " + file + " not found (" + (last && last.message) + ")");
 }`;
 
-const plugin = { name: "kairotic", setup(b) {
+const plugin = (studies) => ({ name: "kairotic", setup(b) {
   b.onResolve({ filter: /.*/ }, (a) => {
     if (a.path === "kairotic:rules") return { path: "rules", namespace: "kairotic" };
     if (a.path.endsWith("_shared/packages.mjs")) return { path: "packages", namespace: "kairotic" };
@@ -43,15 +52,15 @@ export async function load(pkg, file) { if (pkg !== "rules") throw new Error("no
     // Squint's runtime: the functions the engines' compiled code names, all of them
     const names = new Set();
     let head = "";
-    for (const s of ["89-elaboration", "93-tetrachord", "94-figured-bass"]) {
+    for (const s of studies) {
       const text = readFileSync(at(`studies/${s}/kairotic/squint-core.mjs`), "utf8");
       head = text.slice(0, text.indexOf("export const {"));
       for (const n of text.match(/export const \{([^}]*)\}/)[1].split(",")) names.add(n.trim());
     }
     return { contents: head + `export const { ${[...names].sort().join(", ")} } = m;` };
   });
-  // Study 94 reads its data (its figures and sharings, Study 93's moulds) from EDN beside it: written in, as text
-  b.onLoad({ filter: /94-figured-bass\/kairotic\/\w+\.mjs$/ }, ({ path }) => ({ contents: readFileSync(path, "utf8")
+  // Studies 94 and 97 read their data (figures and sharings, Study 93's moulds; steps and basses) from EDN beside them: written in, as text
+  b.onLoad({ filter: /(94-figured-bass|97-own-melody)\/kairotic\/\w+\.mjs$/ }, ({ path }) => ({ contents: readFileSync(path, "utf8")
     .replace(/readText\(\(new URL\("([^"]+\.edn)", import\.meta\.url\)\)\)/g, (_, edn) => `(${JSON.stringify(readFileSync(new URL(edn, "file://" + path), "utf8"))})`) }));
   // a module of @kairotic/rules: its exports, by name, from the module loaded
   b.onLoad({ filter: /.*/, namespace: "rules" }, async ({ path }) => {
@@ -59,19 +68,20 @@ export async function load(pkg, file) { if (pkg !== "rules") throw new Error("no
     return { contents: `import { fromRules } from "kairotic:rules";
 export const { ${names.join(", ")} } = await fromRules(${JSON.stringify(path)});` };
   });
-} };
+} });
 
-const r = await build({ entryPoints: [at("packages/cac/tools/elaboration-entry.mjs")], bundle: true, format: "esm", target: "es2022", write: false,
-  legalComments: "none", external: ["squint-cljs/core.js", "node:*"], charset: "utf8", absWorkingDir: at("."), plugins: [plugin],
+const check = process.argv.includes("--check"); let stale = 0;
+for (const { file, entry, studies, from, tables } of BUNDLES) {
+const out = at(`packages/cac/assets/${file}`);
+const r = await build({ entryPoints: [at(`packages/cac/tools/${entry}`)], bundle: true, format: "esm", target: "es2022", write: false,
+  legalComments: "none", external: ["squint-cljs/core.js", "node:*"], charset: "utf8", absWorkingDir: at("."), plugins: [plugin(studies)],
   banner: { js: `// SPDX-License-Identifier: MPL-2.0
-// GENERATED by packages/cac/tools/elaboration.mjs from Studies 89, 76, 93 and 94 (discussion #731): do not edit; edit the
-// studies' engines and bundle again. Its tables are counted from Bach's chorales (Craig Sapp's edition, CC BY-NC-SA
-// 4.0); the counts are MPL-2.0 (THIRD_PARTY.md).` } });
+// GENERATED by packages/cac/tools/elaboration.mjs from ${from}: do not edit; edit the
+// studies' engines and bundle again. ${tables}` } });
 const text = r.outputFiles[0].text;
-if (process.argv.includes("--check")) {
-  const ok = existsSync(out) && readFileSync(out, "utf8") === text;
-  console.log(ok ? "✓ packages/cac/assets/elaboration.mjs is what the studies bundle to" : "✗ packages/cac/assets/elaboration.mjs is stale: node packages/cac/tools/elaboration.mjs");
-  process.exit(ok ? 0 : 1);
+if (check) {
+  const ok = existsSync(out) && readFileSync(out, "utf8") === text; if (!ok) stale++;
+  console.log(ok ? `✓ packages/cac/assets/${file} is what the studies bundle to` : `✗ packages/cac/assets/${file} is stale: node packages/cac/tools/elaboration.mjs`);
+} else { writeFileSync(out, text); console.log(`${file}: ${Math.round(text.length / 1024)} KB`); }
 }
-writeFileSync(out, text);
-console.log(`elaboration.mjs: ${Math.round(text.length / 1024)} KB`);
+process.exit(stale ? 1 : 0);

@@ -433,62 +433,10 @@ return [q_7, at_6];
 var USED = 4;
 var LINKS = 0.6;
 var motives = function (C) {
-const all_1 = squint_core.vec(squint_core.mapcat((function (i) {
-return squint_core.mapv((function (x) {
-return squint_core.assoc(x, "phrase", i);
+return m.said_most(squint_core.mapv((function (ph) {
+return l.melody(squint_core.get(ph, "notes"), squint_core.get(C, "home"));
 
-}), m.moves_of(l.melody(squint_core.get(squint_core.nth(squint_core.get(C, "phrases"), i), "notes"), squint_core.get(C, "home"))));
-
-}), squint_core.range(squint_core.count(squint_core.get(C, "phrases")))));
-const long$_2 = squint_core.reduce(squint_core.max, 0, squint_core.map((function (x) {
-return squint_core.count(squint_core.get(x, "moves"));
-
-}), all_1));
-const said_3 = (function (x, k) {
-return squint_core.mapv((function (s) {
-if ((s === 0)) {
-return 0} else {
-return (k * s)};
-
-}), squint_core.get(x, "shape")).join(" ");
-
-});
-const found_4 = [];
-for (let G__5 of squint_core.iterable(squint_core.filterv((function (x) {
-return (squint_core.count(squint_core.get(x, "moves")) === long$_2);
-
-}), all_1))) {
-const x_6 = G__5;
-const had_7 = squint_core.some((function (f) {
-if ((((said_3(f, 1) === said_3(x_6, 1))) || ((said_3(f, 1) === said_3(x_6, -1))))) {
-return f;
-};
-
-}), found_4);
-if ((had_7 == null)) {
-found_4.push(squint_core.assoc(x_6, "upright", 1, "times", 1, "other", null))} else {
-if ((said_3(had_7, 1) === said_3(x_6, 1))) {
-(had_7["upright"] = (squint_core.get(had_7, "upright") + 1));
-(had_7["times"] = (squint_core.get(had_7, "times") + 1))} else {
-(had_7["times"] = (squint_core.get(had_7, "times") + 1));
-if ((squint_core.get(had_7, "other") == null)) {
-(had_7["other"] = x_6)}}}
-};
-return squint_core.vec(squint_core.sort_by((function (f) {
-return (-(squint_core.get(f, "times")));
-
-}), squint_core.mapv((function (f) {
-if (squint_core.truth_((() => {
-const and_8_9 = squint_core.get(f, "other");
-if (squint_core.truth_(and_8_9)) {
-return ((squint_core.get(f, "times") - squint_core.get(f, "upright")) > squint_core.get(f, "upright"))} else {
-return and_8_9};
-
-})())) {
-return squint_core.merge(f, ({"moves": squint_core.get(squint_core.get(f, "other"), "moves"), "shape": squint_core.get(squint_core.get(f, "other"), "shape"), "from": squint_core.get(squint_core.get(f, "other"), "from"), "notes": squint_core.get(squint_core.get(f, "other"), "notes"), "phrase": squint_core.get(squint_core.get(f, "other"), "phrase")}))} else {
-return f};
-
-}), found_4)));
+}), squint_core.get(C, "phrases")));
 
 };
 var compose = function (BH, C, pl, how) {
