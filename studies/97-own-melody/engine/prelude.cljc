@@ -251,8 +251,8 @@
 (defn staves "Which lines go on which staff." [r]
   (let [n (count (:lines r)) voiced (js/Boolean (:voices (:setting r)))]
     (if voiced (if (:over r) [[4] [0 1] [2 3]] [[0] [1] [2 3]]) (vec (reverse (mapv (fn [i] [i]) (range n)))))))
-(defn mei "The score; where the beat is in three or six, in a compound metre." [r]
-  (score/mei (:lines r) (:chords r) (staves r) (assoc (or (:meter r) {:beats 4 :upbeat 0}) :compound (.includes [3 6] (:per r)))))
+(defn mei "The score; where the beat is in three or six, in a compound metre. The chords that pass inside a beat, where it says them (:passing, passing.cljc's `told`), are in brackets." [r]
+  (score/mei (:lines r) (if (seq (:passing r)) (vec (sort-by :slot (concat (:chords r) (map (fn [k] {:slot (:at k) :label (str "(" (:name k) ")")}) (:passing r))))) (:chords r)) (staves r) (assoc (or (:meter r) {:beats 4 :upbeat 0}) :compound (.includes [3 6] (:per r)))))
 (defn heard "What sounds: [{:midi :at :len (quarters) :voice :line}]; the line, the cantus and the motive say each of their notes, the others hold one that is repeated, and the motive one that is tied." [r]
   (vec (mapcat (fn [[k line]]
                  (let [out []]

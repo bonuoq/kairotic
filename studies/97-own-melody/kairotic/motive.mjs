@@ -3,6 +3,7 @@
 import * as squint_core from './squint-core.mjs';
 import * as h from './harmony.mjs';
 import * as l from './line.mjs';
+import * as pass from './passing.mjs';
 import * as p from './pulse.mjs';
 var SIXTEENTH = 0.5;
 var MOVES = 4;
@@ -1624,65 +1625,74 @@ return squint_core.max(0, (Math.abs(d) - 1));
 
 });
 const a_88 = squint_core.get(squint_core.get(x, "sounds"), "midi");
-const two_89 = ((squint_core.not(counter_11)) ? ([]) : (squint_core.vec(squint_core.keep((function (g) {
+const had_89 = (new Set());
+const all_90 = squint_core.filterv((function (g) {
+if (squint_core.truth_(had_89.has(squint_core.get(g, "id")))) {
+return null} else {
+had_89.add(squint_core.get(g, "id"));
+return true;
+};
+
+}), all);
+const two_91 = ((squint_core.not(counter_11)) ? ([]) : (squint_core.vec(squint_core.keep((function (g) {
 if (squint_core.truth_(((!(squint_core.get(g, "voice") === squint_core.get(x, "voice"))) && ((() => {
-const and_90_91 = squint_core.get(squint_core.get(manner_6, "rhythms"), squint_core.get(g, "rhythm"));
-if (squint_core.truth_(and_90_91)) {
-if (squint_core.not((() => {
-const and_92_93 = squint_core.get(x, "late");
+const and_92_93 = squint_core.get(squint_core.get(manner_6, "rhythms"), squint_core.get(g, "rhythm"));
 if (squint_core.truth_(and_92_93)) {
+if (squint_core.not((() => {
+const and_94_95 = squint_core.get(x, "late");
+if (squint_core.truth_(and_94_95)) {
 return squint_core.get(g, "late")} else {
-return and_92_93};
+return and_94_95};
 
 })())) {
 return pair_QMARK_(x, g)} else {
 return false}} else {
-return and_90_91};
+return and_92_93};
 
 })())))) {
-const b_94 = squint_core.get(squint_core.get(g, "sounds"), "midi");
-const sweet_95 = squint_core.count(squint_core.filterv((function (i) {
-return [3, 4, 8, 9].includes(squint_core.mod(Math.abs((a_88[i] - b_94[i])), 12));
+const b_96 = squint_core.get(squint_core.get(g, "sounds"), "midi");
+const sweet_97 = squint_core.count(squint_core.filterv((function (i) {
+return [3, 4, 8, 9].includes(squint_core.mod(Math.abs((a_88[i] - b_96[i])), 12));
 
 }), parts_9));
-return joined_28(x, g, (squint_core.nth(in_voice, squint_core.get(g, "voice")) * quiet_87(g) * (sweet_95 + 1) * (((shape_id(g) === counter_11)) ? (3) : (1))));
+return joined_28(x, g, (squint_core.nth(in_voice, squint_core.get(g, "voice")) * quiet_87(g) * (sweet_97 + 1) * (((shape_id(g) === counter_11)) ? (3) : (1))));
 };
 
-}), all))));
-const sums_96 = squint_core.reduce((function (acc, y) {
-const k_97 = squint_core.get(squint_core.get(y, "with"), "rhythm");
-(acc[k_97] = ((() => {
-const or_98_99 = acc[k_97];
-if (squint_core.truth_(or_98_99)) {
-return or_98_99} else {
+}), all_90))));
+const sums_98 = squint_core.reduce((function (acc, y) {
+const k_99 = squint_core.get(squint_core.get(y, "with"), "rhythm");
+(acc[k_99] = ((() => {
+const or_100_101 = acc[k_99];
+if (squint_core.truth_(or_100_101)) {
+return or_100_101} else {
 return 0};
 
 })() + squint_core.get(y, "weight")));
 return acc;
 
-}), ({}), two_89);
-const two_100 = squint_core.mapv((function (y) {
-const k_101 = squint_core.get(squint_core.get(y, "with"), "rhythm");
-return squint_core.assoc(y, "weight", ((rhythm_with(squint_core.get(x, "rhythm"), k_101) * squint_core.get(squint_core.get(manner_6, "rhythms"), k_101) * squint_core.get(y, "weight")) / sums_96[k_101]));
+}), ({}), two_91);
+const two_102 = squint_core.mapv((function (y) {
+const k_103 = squint_core.get(squint_core.get(y, "with"), "rhythm");
+return squint_core.assoc(y, "weight", ((rhythm_with(squint_core.get(x, "rhythm"), k_103) * squint_core.get(squint_core.get(manner_6, "rhythms"), k_103) * squint_core.get(y, "weight")) / sums_98[k_103]));
 
-}), two_89);
-const one_102 = ((((squint_core.empty_QMARK_(squint_core.get(x, "hits"))) && (squint_core.not((() => {
-const and_103_104 = squint_core.get(x, "late");
-if (squint_core.truth_(and_103_104)) {
+}), two_91);
+const one_104 = ((((squint_core.empty_QMARK_(squint_core.get(x, "hits"))) && (squint_core.not((() => {
+const and_105_106 = squint_core.get(x, "late");
+if (squint_core.truth_(and_105_106)) {
 return squint_core.not(heard_on_QMARK_(r, q, squint_core.get(x, "voice")))} else {
-return and_103_104};
+return and_105_106};
 
 })())))) ? ([squint_core.assoc(x, "weight", 1, "told", told_26(x, null))]) : ([]));
-return heard_together_74(q, ((squint_core.empty_QMARK_(two_100)) ? (one_102) : (((squint_core.empty_QMARK_(one_102)) ? (scaled_to_72(two_100, 1)) : (scaled_to_72(two_100, squint_core.get(answered, "beats")).concat(scaled_to_72(one_102, (1 - squint_core.get(answered, "beats")))))))));
+return heard_together_74(q, ((squint_core.empty_QMARK_(two_102)) ? (one_104) : (((squint_core.empty_QMARK_(one_104)) ? (scaled_to_72(two_102, 1)) : (scaled_to_72(two_102, squint_core.get(answered, "beats")).concat(scaled_to_72(one_104, (1 - squint_core.get(answered, "beats")))))))));
 
 });
-const pinned_105 = (function (q, pin) {
+const pinned_107 = (function (q, pin) {
 if ((pin === "none")) {
 return none_25(q, 1)} else {
-const vec___106_109 = pin.split("+");
-const a_110 = squint_core.nth(vec___106_109, 0, null);
-const b_111 = squint_core.nth(vec___106_109, 1, null);
-const get_it_112 = (function (id) {
+const vec___108_111 = pin.split("+");
+const a_112 = squint_core.nth(vec___108_111, 0, null);
+const b_113 = squint_core.nth(vec___108_111, 1, null);
+const get_it_114 = (function (id) {
 return squint_core.some((function (f) {
 if ((squint_core.get(f, "id") === id)) {
 return f;
@@ -1691,175 +1701,180 @@ return f;
 }), squint_core.nth(all_of_20, q));
 
 });
-const f_113 = get_it_112(a_110);
-const g_114 = ((squint_core.truth_(b_111)) ? (get_it_112(b_111)) : (null));
-if (squint_core.truth_(((squint_core.truth_(f_113)) ? (((squint_core.truth_(g_114)) ? (pair_QMARK_(f_113, g_114)) : (g_114))) : (f_113)))) {
-return joined_28(f_113, g_114, 1)} else {
-if (squint_core.truth_(((squint_core.truth_(f_113)) ? (((squint_core.not(b_111)) && (squint_core.empty_QMARK_(squint_core.get(f_113, "hits"))))) : (f_113)))) {
-return squint_core.assoc(f_113, "weight", 1, "told", told_26(f_113, null))} else {
+const f_115 = get_it_114(a_112);
+const g_116 = ((squint_core.truth_(b_113)) ? (get_it_114(b_113)) : (null));
+if (squint_core.truth_(((squint_core.truth_(f_115)) ? (((squint_core.truth_(g_116)) ? (pair_QMARK_(f_115, g_116)) : (g_116))) : (f_115)))) {
+return joined_28(f_115, g_116, 1)} else {
+if (squint_core.truth_(((squint_core.truth_(f_115)) ? (((squint_core.not(b_113)) && (squint_core.empty_QMARK_(squint_core.get(f_115, "hits"))))) : (f_115)))) {
+return squint_core.assoc(f_115, "weight", 1, "told", told_26(f_115, null))} else {
 return null}};
 };
 
 });
-const options_115 = (function (q, all) {
-const figs_116 = ((squint_core.truth_(squint_core.seq(used_3))) ? (fit(Ms_1, used_3, all)) : ([]));
-const one_117 = shared_29(squint_core.filterv((function (f) {
+const options_117 = (function (q, all) {
+const figs_118 = ((squint_core.truth_(squint_core.seq(used_3))) ? (fit(Ms_1, used_3, all)) : ([]));
+const one_119 = shared_29(squint_core.filterv((function (f) {
 if (squint_core.empty_QMARK_(squint_core.get(f, "hits"))) {
 return squint_core.not(squint_core.get(f, "late"))} else {
 return false};
 
-}), figs_116));
-const of_motives_118 = ((squint_core.truth_(counter_11)) ? (pairs_of_34(figs_116, squint_core.filterv((function (g) {
+}), figs_118));
+const of_motives_120 = ((squint_core.truth_(counter_11)) ? (pairs_of_34(figs_118, squint_core.filterv((function (g) {
 if ((shape_id(g) === counter_11)) {
 return squint_core.not(["free", "figure"].includes(squint_core.get(g, "kind")))} else {
 return false};
 
 }), all))) : ([]));
-const free_119 = ((squint_core.truth_(((squint_core.truth_(counter_11)) ? ((linked_13 > 0)) : (counter_11)))) ? (links_of_49(all)) : ([]));
-const two_120 = ((squint_core.empty_QMARK_(free_119)) ? (of_motives_118) : (((squint_core.empty_QMARK_(of_motives_118)) ? (free_119) : (scaled_to_72(of_motives_118, (1 - linked_13)).concat(scaled_to_72(free_119, linked_13))))));
-const figs_121 = ((squint_core.empty_QMARK_(two_120)) ? (((squint_core.truth_(squint_core.seq(one_117))) ? (scaled_to_72(one_117, 1)) : ([]))) : (((squint_core.empty_QMARK_(one_117)) ? (scaled_to_72(two_120, 1)) : (scaled_to_72(two_120, squint_core.get(answered, "beats")).concat(scaled_to_72(one_117, (1 - squint_core.get(answered, "beats"))))))));
-const figs_122 = heard_together_74(q, figs_121);
-return figs_122;
+const free_121 = ((squint_core.truth_(((squint_core.truth_(counter_11)) ? ((linked_13 > 0)) : (counter_11)))) ? (links_of_49(all)) : ([]));
+const two_122 = ((squint_core.empty_QMARK_(free_121)) ? (of_motives_120) : (((squint_core.empty_QMARK_(of_motives_120)) ? (free_121) : (scaled_to_72(of_motives_120, (1 - linked_13)).concat(scaled_to_72(free_121, linked_13))))));
+const figs_123 = ((squint_core.empty_QMARK_(two_122)) ? (((squint_core.truth_(squint_core.seq(one_119))) ? (scaled_to_72(one_119, 1)) : ([]))) : (((squint_core.empty_QMARK_(one_119)) ? (scaled_to_72(two_122, 1)) : (scaled_to_72(two_122, squint_core.get(answered, "beats")).concat(scaled_to_72(one_119, (1 - squint_core.get(answered, "beats"))))))));
+const figs_124 = heard_together_74(q, figs_123);
+return figs_124;
 
 });
-const graced_123 = (function (figs, all) {
-const by_124 = ({});
-const times_125 = squint_core.get(grace_amounts, amount_16);
-for (let G__126 of squint_core.iterable(figs)) {
-const f_127 = G__126;
-const temp__23171__auto___128 = grace_of(f_127);
-if (squint_core.truth_(temp__23171__auto___128)) {
-const g_129 = temp__23171__auto___128;
-const k_130 = `${(((squint_core.get(g_129, "voice") === 3)) ? ("bass") : ("inner"))??''}${" "}${squint_core.get(squint_core.nth(squint_core.get(g_129, "graces"), 0), "kind")??''}`;
+const graced_125 = (function (figs, all) {
+const by_126 = ({});
+const times_127 = squint_core.get(grace_amounts, amount_16);
+for (let G__128 of squint_core.iterable(figs)) {
+const f_129 = G__128;
+const temp__23171__auto___130 = grace_of(f_129);
+if (squint_core.truth_(temp__23171__auto___130)) {
+const g_131 = temp__23171__auto___130;
+const k_132 = `${(((squint_core.get(g_131, "voice") === 3)) ? ("bass") : ("inner"))??''}${" "}${squint_core.get(squint_core.nth(squint_core.get(g_131, "graces"), 0), "kind")??''}`;
 (() => {
-const or_131_132 = by_124[k_130];
-if (squint_core.truth_(or_131_132)) {
-return or_131_132} else {
-return (by_124[k_130] = [])};
+const or_133_134 = by_126[k_132];
+if (squint_core.truth_(or_133_134)) {
+return or_133_134} else {
+return (by_126[k_132] = [])};
 
-})().push(f_127)}
+})().push(f_129)}
 };
 return squint_core.vec(squint_core.mapcat((function (p__23) {
-const vec___133_136 = p__23;
-const k_137 = squint_core.nth(vec___133_136, 0, null);
-const fs_138 = squint_core.nth(vec___133_136, 1, null);
-const vec___139_142 = k_137.split(" ");
-const part_143 = squint_core.nth(vec___139_142, 0, null);
-const kind_144 = squint_core.nth(vec___139_142, 1, null);
-return scaled_to_72(fs_138, (all * times_125 * squint_core.get(squint_core.get(graces, part_143), kind_144) * squint_core.apply(squint_core.max, squint_core.mapv((function (f) {
+const vec___135_138 = p__23;
+const k_139 = squint_core.nth(vec___135_138, 0, null);
+const fs_140 = squint_core.nth(vec___135_138, 1, null);
+const vec___141_144 = k_139.split(" ");
+const part_145 = squint_core.nth(vec___141_144, 0, null);
+const kind_146 = squint_core.nth(vec___141_144, 1, null);
+return scaled_to_72(fs_140, (all * times_127 * squint_core.get(squint_core.get(graces, part_145), kind_146) * squint_core.apply(squint_core.max, squint_core.mapv((function (f) {
 return squint_core.min(1, led_24(grace_of(f)));
 
-}), fs_138))));
+}), fs_140))));
 
-}), Object.entries(by_124)));
+}), Object.entries(by_126)));
 
 });
-const beats_145 = squint_core.mapv((function (q) {
-const pin_146 = pins_2[q];
-const fixed_147 = ((squint_core.truth_(pin_146)) ? (pinned_105(q, pin_146)) : (null));
-if (squint_core.truth_(fixed_147)) {
-return [fixed_147]} else {
-const plain_ones_148 = options_115(q, ((with_graces_19) ? (squint_core.filterv((function (f) {
+const beats_147 = squint_core.mapv((function (q) {
+const pin_148 = pins_2[q];
+const fixed_149 = ((squint_core.truth_(pin_148)) ? (pinned_107(q, pin_148)) : (null));
+if (squint_core.truth_(fixed_149)) {
+return [fixed_149]} else {
+const plain_ones_150 = options_117(q, ((with_graces_19) ? (squint_core.filterv((function (f) {
 return squint_core.empty_QMARK_(squint_core.get(f, "graces"));
 
 }), squint_core.nth(S_23, q))) : (squint_core.nth(S_23, q))));
-const x_149 = squint_core.some((function (f) {
+const x_151 = squint_core.some((function (f) {
 if ((squint_core.get(f, "kind") === "figure")) {
 return f;
 };
 
 }), squint_core.nth(all_of_20, q));
-const lead_150 = ((squint_core.truth_(x_149)) ? (led_by_86(q, x_149, squint_core.nth(S_23, q))) : ([]));
-const figs_151 = ((with_graces_19) ? (plain_ones_148.concat(graced_123(options_115(q, squint_core.nth(S_23, q)), ((squint_core.truth_(squint_core.seq(plain_ones_148))) ? (1) : (0.0001))))) : (plain_ones_148));
-const s_152 = ((squint_core.truth_(squint_core.seq(lead_150))) ? (0.000001) : (squint_core.get(manner_6, "still")));
-const figs_153 = ((squint_core.truth_(squint_core.seq(lead_150))) ? (lead_150.concat(((squint_core.truth_(squint_core.seq(figs_151))) ? (scaled_to_72(figs_151, 0.000001)) : ([])))) : (figs_151));
-return figs_153.concat([none_25(q, ((squint_core.truth_(squint_core.seq(figs_153))) ? (squint_core.max(((squint_core.truth_(squint_core.seq(lead_150))) ? (0.000001) : (0.0001)), (s_152 / (1 - s_152)))) : (1)))]);
+const lead_152 = ((squint_core.truth_(x_151)) ? (led_by_86(q, x_151, squint_core.nth(S_23, q))) : ([]));
+const figs_153 = ((with_graces_19) ? (plain_ones_150.concat(graced_125(options_117(q, squint_core.nth(S_23, q)), ((squint_core.truth_(squint_core.seq(plain_ones_150))) ? (1) : (0.0001))))) : (plain_ones_150));
+const s_154 = ((squint_core.truth_(squint_core.seq(lead_152))) ? (0.000001) : (squint_core.get(manner_6, "still")));
+const figs_155 = ((squint_core.truth_(squint_core.seq(lead_152))) ? (lead_152.concat(((squint_core.truth_(squint_core.seq(figs_153))) ? (scaled_to_72(figs_153, 0.000001)) : ([])))) : (figs_153));
+const weighs_156 = pass.weigher(P, r, q, squint_core.get(how, "passing"), squint_core.get(how, "passes"));
+const figs_157 = ((squint_core.truth_(weighs_156)) ? (squint_core.mapv((function (f) {
+return squint_core.assoc(f, "weight", (weighs_156(f) * squint_core.get(f, "weight")));
+
+}), figs_155)) : (figs_155));
+return figs_157.concat([none_25(q, ((squint_core.truth_(squint_core.seq(figs_157))) ? (squint_core.max(((squint_core.truth_(squint_core.seq(lead_152))) ? (0.000001) : (0.0001)), (s_154 / (1 - s_154)))) : (1)))]);
 };
 
 }), squint_core.range(squint_core.get(P, "T")));
-const keeps_154 = squint_core.get(manner_6, "keeps");
-const again_155 = (function (much, a, b, share) {
+const keeps_158 = squint_core.get(manner_6, "keeps");
+const again_159 = (function (much, a, b, share) {
 return ((1 - much) + (((a === b)) ? ((much / share(b))) : (0)));
 
 });
-const turn_156 = (function (x, y) {
+const turn_160 = (function (x, y) {
 if ((((squint_core.get(x, "voice") === 0)) || ((squint_core.get(y, "voice") === 0)))) {
 return 1} else {
 return ((((squint_core.get(x, "says") === squint_core.get(y, "says"))) ? (again_the_same) : (1)) * (((((squint_core.get(x, "late") > 0)) && ((squint_core.get(x, "late") === squint_core.get(y, "late"))))) ? (late_again) : (1)) * ((squint_core.truth_((() => {
-const or_157_158 = squint_core.get(x, "free");
-if (squint_core.truth_(or_157_158)) {
-return or_157_158} else {
+const or_161_162 = squint_core.get(x, "free");
+if (squint_core.truth_(or_161_162)) {
+return or_161_162} else {
 return squint_core.get(y, "free")};
 
 })())) ? (0.6) : ((() => {
-const v_159 = squint_core.get(x, "voice");
-const w_160 = squint_core.get(x, "with");
-const v2_161 = squint_core.get(y, "voice");
-const w2_162 = squint_core.get(y, "with");
-return (again_155((((((w_160 > 0)) && ((w2_162 > 0)))) ? (both_go_on) : (goes_on)), v_159, v2_161, (function (v) {
+const v_163 = squint_core.get(x, "voice");
+const w_164 = squint_core.get(x, "with");
+const v2_165 = squint_core.get(y, "voice");
+const w2_166 = squint_core.get(y, "with");
+return (again_159((((((w_164 > 0)) && ((w2_166 > 0)))) ? (both_go_on) : (goes_on)), v_163, v2_165, (function (v) {
 return squint_core.nth(in_voice, v);
 
-})) * again_155(keeps_154, squint_core.get(x, "rhythm"), squint_core.get(y, "rhythm"), (function (rh) {
-const or_163_164 = squint_core.get(squint_core.get(manner_6, "rhythms"), rh);
-if (squint_core.truth_(or_163_164)) {
-return or_163_164} else {
+})) * again_159(keeps_158, squint_core.get(x, "rhythm"), squint_core.get(y, "rhythm"), (function (rh) {
+const or_167_168 = squint_core.get(squint_core.get(manner_6, "rhythms"), rh);
+if (squint_core.truth_(or_167_168)) {
+return or_167_168} else {
 return 1};
 
-})) * (((((w_160 === 0)) || ((w2_162 === 0)))) ? (1) : ((((v_159 === v2_161)) ? ((((w_160 === w2_162)) ? (1.7) : (0.3))) : ((((v2_161 === w_160)) ? ((((w2_162 === v_159)) ? (3) : (0.3))) : (0.5)))))));
+})) * (((((w_164 === 0)) || ((w2_166 === 0)))) ? (1) : ((((v_163 === v2_165)) ? ((((w_164 === w2_166)) ? (1.7) : (0.3))) : ((((v2_165 === w_164)) ? ((((w2_166 === v_163)) ? (3) : (0.3))) : (0.5)))))));
 
 })())))};
 
 });
-const groups_165 = squint_core.mapv((function (fs) {
-const by_166 = (new Map());
-for (let G__167 of squint_core.iterable(fs)) {
-const f_168 = G__167;
-const k_169 = squint_core.get(squint_core.get(f_168, "told"), "says");
-const g_170 = by_166.get(k_169);
-if (squint_core.truth_(g_170)) {
-(g_170["weight"] = (squint_core.get(g_170, "weight") + squint_core.get(f_168, "weight")));
-squint_core.get(g_170, "figures").push(f_168)} else {
-by_166.set(k_169, ({"told": squint_core.get(f_168, "told"), "weight": squint_core.get(f_168, "weight"), "figures": [f_168]}))}
+const groups_169 = squint_core.mapv((function (fs) {
+const by_170 = (new Map());
+for (let G__171 of squint_core.iterable(fs)) {
+const f_172 = G__171;
+const k_173 = squint_core.get(squint_core.get(f_172, "told"), "says");
+const g_174 = by_170.get(k_173);
+if (squint_core.truth_(g_174)) {
+(g_174["weight"] = (squint_core.get(g_174, "weight") + squint_core.get(f_172, "weight")));
+squint_core.get(g_174, "figures").push(f_172)} else {
+by_170.set(k_173, ({"told": squint_core.get(f_172, "told"), "weight": squint_core.get(f_172, "weight"), "figures": [f_172]}))}
 };
-return squint_core.vec(by_166.values());
+return squint_core.vec(by_170.values());
 
-}), beats_145);
-const n_171 = squint_core.count(beats_145);
-const scaled_172 = (function (xs) {
-const s_173 = squint_core.reduce(squint_core._PLUS_, 0, xs);
+}), beats_147);
+const n_175 = squint_core.count(beats_147);
+const scaled_176 = (function (xs) {
+const s_177 = squint_core.reduce(squint_core._PLUS_, 0, xs);
 return squint_core.mapv((function (x) {
-return (x / s_173);
+return (x / s_177);
 
 }), xs);
 
 });
-const ones_174 = (function (gs) {
+const ones_178 = (function (gs) {
 return squint_core.mapv((function (_) {
 return 1;
 
 }), gs);
 
 });
-const facing_175 = squint_core.mapv((function (q) {
+const facing_179 = squint_core.mapv((function (q) {
 return squint_core.mapv((function (a) {
 return squint_core.mapv((function (b) {
-return turn_156(squint_core.get(a, "told"), squint_core.get(b, "told"));
+return turn_160(squint_core.get(a, "told"), squint_core.get(b, "told"));
 
-}), squint_core.nth(groups_165, (q + 1)));
+}), squint_core.nth(groups_169, (q + 1)));
 
-}), squint_core.nth(groups_165, q));
+}), squint_core.nth(groups_169, q));
 
-}), squint_core.range((n_171 - 1)));
-const sum_over_176 = (function (k, f) {
-let i_177 = 0;
-let s_178 = 0;
+}), squint_core.range((n_175 - 1)));
+const sum_over_180 = (function (k, f) {
+let i_181 = 0;
+let s_182 = 0;
 while(true){
-if ((i_177 === k)) {
-return s_178} else {
-let G__179 = (i_177 + 1);
-let G__180 = (s_178 + f(i_177));
-i_177 = G__179;
-s_178 = G__180;
+if ((i_181 === k)) {
+return s_182} else {
+let G__183 = (i_181 + 1);
+let G__184 = (s_182 + f(i_181));
+i_181 = G__183;
+s_182 = G__184;
 continue;
 };
 ;break;
@@ -1867,81 +1882,81 @@ continue;
 ;
 
 });
-const after_181 = (() => {
-let q_182 = (n_171 - 2);
-let acc_183 = [ones_174(squint_core.nth(groups_165, (n_171 - 1)))];
+const after_185 = (() => {
+let q_186 = (n_175 - 2);
+let acc_187 = [ones_178(squint_core.nth(groups_169, (n_175 - 1)))];
 while(true){
-if ((q_182 < 0)) {
-return acc_183} else {
-const next_184 = squint_core.nth(groups_165, (q_182 + 1));
-const then_185 = squint_core.nth(acc_183, 0);
-const k_186 = squint_core.count(next_184);
-let G__187 = (q_182 - 1);
-let G__188 = squint_core.into([scaled_172(squint_core.mapv((function (row) {
-return sum_over_176(k_186, (function (i) {
-return (row[i] * squint_core.get(next_184[i], "weight") * then_185[i]);
+if ((q_186 < 0)) {
+return acc_187} else {
+const next_188 = squint_core.nth(groups_169, (q_186 + 1));
+const then_189 = squint_core.nth(acc_187, 0);
+const k_190 = squint_core.count(next_188);
+let G__191 = (q_186 - 1);
+let G__192 = squint_core.into([scaled_176(squint_core.mapv((function (row) {
+return sum_over_180(k_190, (function (i) {
+return (row[i] * squint_core.get(next_188[i], "weight") * then_189[i]);
 
 }));
 
-}), squint_core.nth(facing_175, q_182)))], acc_183);
-q_182 = G__187;
-acc_183 = G__188;
+}), squint_core.nth(facing_179, q_186)))], acc_187);
+q_186 = G__191;
+acc_187 = G__192;
 continue;
 };
 ;break;
 }
 
 })();
-const before_189 = (() => {
-let q_190 = 1;
-let acc_191 = [ones_174(squint_core.nth(groups_165, 0))];
+const before_193 = (() => {
+let q_194 = 1;
+let acc_195 = [ones_178(squint_core.nth(groups_169, 0))];
 while(true){
-if ((q_190 === n_171)) {
-return acc_191} else {
-const past_192 = squint_core.nth(groups_165, (q_190 - 1));
-const then_193 = squint_core.nth(acc_191, (q_190 - 1));
-const rows_194 = squint_core.nth(facing_175, (q_190 - 1));
-const k_195 = squint_core.count(past_192);
-let G__196 = (q_190 + 1);
-let G__197 = squint_core.conj(acc_191, scaled_172(squint_core.mapv((function (j) {
-return sum_over_176(k_195, (function (i) {
-return (rows_194[i][j] * squint_core.get(past_192[i], "weight") * then_193[i]);
+if ((q_194 === n_175)) {
+return acc_195} else {
+const past_196 = squint_core.nth(groups_169, (q_194 - 1));
+const then_197 = squint_core.nth(acc_195, (q_194 - 1));
+const rows_198 = squint_core.nth(facing_179, (q_194 - 1));
+const k_199 = squint_core.count(past_196);
+let G__200 = (q_194 + 1);
+let G__201 = squint_core.conj(acc_195, scaled_176(squint_core.mapv((function (j) {
+return sum_over_180(k_199, (function (i) {
+return (rows_198[i][j] * squint_core.get(past_196[i], "weight") * then_197[i]);
 
 }));
 
-}), squint_core.range(squint_core.count(squint_core.nth(groups_165, q_190))))));
-q_190 = G__196;
-acc_191 = G__197;
+}), squint_core.range(squint_core.count(squint_core.nth(groups_169, q_194))))));
+q_194 = G__200;
+acc_195 = G__201;
 continue;
 };
 ;break;
 }
 
 })();
-return ({"motives": Ms_1, "used": used_3, "beats": beats_145, "groups": groups_165, "facing": facing_175, "after": after_181, "count": squint_core.reduce((function (a, fs) {
+return ({"motives": Ms_1, "used": used_3, "beats": beats_147, "groups": groups_169, "facing": facing_179, "after": after_185, "count": squint_core.reduce((function (a, fs) {
 return (a * squint_core.max(1, (squint_core.count(fs) - (((squint_core.get(manner_6, "still") > 0)) ? (0) : (1)))));
 
-}), 1, beats_145), "through": squint_core.mapv((function (q) {
-const xs_198 = squint_core.vec(squint_core.mapcat((function (g, a, b) {
+}), 1, beats_147), "through": squint_core.mapv((function (q) {
+const xs_202 = squint_core.vec(squint_core.mapcat((function (g, a, b) {
 return squint_core.mapv((function (f) {
 return squint_core.assoc(f, "mass", (squint_core.get(f, "weight") * a * b));
 
 }), squint_core.get(g, "figures"));
 
-}), squint_core.nth(groups_165, q), squint_core.nth(before_189, q), squint_core.nth(after_181, q)));
-const all_199 = squint_core.reduce((function (a, x) {
+}), squint_core.nth(groups_169, q), squint_core.nth(before_193, q), squint_core.nth(after_185, q)));
+const all_203 = squint_core.reduce((function (a, x) {
 return (a + squint_core.get(x, "mass"));
 
-}), 0, xs_198);
+}), 0, xs_202);
 return squint_core.vec(squint_core.sort_by((function (f) {
 return (-(squint_core.get(f, "mass")));
 
 }), squint_core.mapv((function (x) {
-return squint_core.assoc(x, "mass", (squint_core.get(x, "mass") / all_199));
+return squint_core.assoc(x, "mass", (squint_core.get(x, "mass") / all_203));
 
-}), xs_198)));
+}), xs_202)));
 
-}), squint_core.range(n_171))});
+}), squint_core.range(n_175))});
 
 };
 var draw = function (W, rnd) {

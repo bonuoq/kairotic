@@ -465,6 +465,31 @@ So the page also offers the ones that are among the four commonest of two prelud
 What is not right yet: a voice still comes back to its note three times as often as Bach's, on the beats that no figure leads; in Bach two voices have one of the four at once on 10 % of the beats, and here never; the bass, whose notes stand, has them less than Bach's (10 % of them, and 15);
 something begins on 93 % of the sixteenths (89 before, and 87 in Bach); and with six figures or few beats a part can fall short. A figure changed anywhere is a new way through the whole piece, so other beats can change too. The tables above were made with no figure that leads; with none, what is drawn is note for note what it was.
 
+### Chords that pass inside a beat
+
+The last of the nuances: between a beat and the next the voices say together another chord, over the same melody, chords and basses. The count said first that **they were there already**. Bach has one on 24.1 of every 100 beats (35 preludes, 2080 beats); before the leaps, the graces and the figures the engine had 10, by another count, and now, with nobody asking, 19.9.
+What was not right was where and which. So no layer was added to put them there: the figures that make them weigh more or less (`engine/passing.cljc`), and each has its name.
+
+It is one when the three notes of another triad sound, with its 7th or not, and one of the beat's own three is gone: a 7th or a neighbour added to the whole chord is not. The beat's own chord and its bass are heard first, on the beat. Every 100 beats, on 23 chorales that the weights were not set on, three draws each (`node tools/passing.mjs 3/12`, `6/12`, `9/12` and `12/12`):
+
+| | *Bach* | by themselves | as many as in Bach |
+|---|---|---|---|
+| beats with one | *24.1* | 19.9 | 22.4 |
+| halfway through the beat | *11.3* | 6.6 | 10.1 |
+| … a 4th above the beat's: I–IV–I, often over a bass that stays | *3.3* | 1.0 | 3.3 |
+| … a 3rd below: I–vi | *4.0* | 3.5 | 3.8 |
+| … a 4th below: I–V | *1.4* | 1.1 | 1.6 |
+| … another | *2.6* | 0.9 | 1.5 |
+| on the second sixteenth or the last | *12.8* | 13.3 | 12.2 |
+| … a 3rd below | *3.4* | 7.0 | 3.0 |
+
+What it costs could not be found: something begins on as many sixteenths (92.8 %), the figures lead as many beats, and a few less leap to the next beat (25.7 %, and 26.2).
+
+On the page a beat that has one is marked ›, and the score says it in brackets where it sounds, by its degree and its bass, *(IV⁶₄)*, or by its notes where the key does not have it. A beat clicked says which chord each of its figures would make. They can be none, as many as in Bach, or more, and one that is fixed stays.
+With none, the few that are left are made by the melody's eighths alone. It serves *nothing without its why* and *show what is possible*.
+
+The analyses of Bach that it is counted against write a chord or two a beat, so some of these are his analyst's choice as much as his. In three and in six the weights are those of four, not counted. The page of one phrase has none of this.
+
 ### The beat in three, four or six, and patterns of your own
 
 A motive is moves, a step up or a 3rd down, and not a rhythm; so the same motives can go in triplets or in sextuplets, over the same closes, chords and basses (`engine/pulse.cljc`). On the page of the whole chorale each beat is in three, four or six,
@@ -476,7 +501,7 @@ and the patterns of its voices are data that can be written: `x` where a note be
 | in four | `x-x-` 38, `xxxx` 28, `x-xx` 14, `-xxx` 12, `xxx-` 4, `x--x` 4 |
 | in six | `x-x-x-` 24, `xxxxxx` 16, `x-x-xx` 14, `x--x--` 12, `x-xxxx` 12, `-xxxxx` 12, `x--xx-` 10 |
 
-*x--xx- 3, x--x-- 1*, for instance, is a siciliana. With patterns written by hand only those are heard, in the motive, the countermotive and the free links; the nuances keep their own. What can not be read is said, and the rest goes on.
+*x--xx- 3, x--x-- 1*, for instance, is a siciliana. With patterns written by hand only those are heard, in the motive, the countermotive and the free links; the nuances, and the figures that lead, keep their own. What can not be read is said, and the rest goes on.
 
 **Only the patterns in four are counted in Bach.** Those in three and in six, how often each comes, and what a late voice does there, are a proposal to be changed by ear. In four, what is drawn is note for note what it was.
 
@@ -485,16 +510,14 @@ All the voices have the same division: three against four is not here. In six th
 
 ## Not here yet
 
-Of the nuances that the motives make: the chord that passes inside a beat.
-
 The melody's eighths in the page of one phrase, which still reads a note a quarter; a countermotive of two beats; harmony in the response, as a dominant before each note; interludes that say the phrase to come, as in the preludes with the chorale in long notes; the quick line in the bass;
 ternary metres; the church modes; a likeness that hears the plan of the keys.
 
 ## Files
 
 `engine/harmony.cljc` (the chords, the ways, the draw), `engine/bass.cljc` (the bass), `engine/line.cljc` (the line and its rules), `engine/prelude.cljc`
-(the map, the likenesses, the voices, the trace), `engine/motive.cljc` (the motive), `engine/chorale.cljc` (the plan and the whole chorale), `engine/key.cljc` (the keys a melody can be read in), `engine/nuance.cljc` (the voices that are late), `engine/pulse.cljc` (in how many the beat is divided, and its patterns), `engine/figure.cljc` (the figures that lead the alto and the tenor), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`).
-`tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs`, `tools/nuance.mjs`, `tools/graces.mjs` and `tools/figures.mjs` make the tables above.
+(the map, the likenesses, the voices, the trace), `engine/motive.cljc` (the motive), `engine/chorale.cljc` (the plan and the whole chorale), `engine/key.cljc` (the keys a melody can be read in), `engine/nuance.cljc` (the voices that are late), `engine/pulse.cljc` (in how many the beat is divided, and its patterns), `engine/figure.cljc` (the figures that lead the alto and the tenor), `engine/passing.cljc` (the chords that pass inside a beat), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`).
+`tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs`, `tools/nuance.mjs`, `tools/graces.mjs`, `tools/figures.mjs` and `tools/passing.mjs` make the tables above.
 `steps.edn`: the counts, made by `node tools/steps.mjs`; `plan.edn`: the closes', by `node tools/plan.mjs`; `keys.edn`: the degrees of the melodies, by `node tools/keys.mjs`; `bass.edn`: the
 bass's, by `node tools/bass.mjs`, from the chorales and from a copy of the
 [Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), which is not kept here; what

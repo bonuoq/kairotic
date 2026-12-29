@@ -121,14 +121,14 @@ return ({"patterns": out_1, "wrong": wrong_2});
 
 };
 var written = function (patterns) {
-return squint_core.mapv((function (p__33) {
-const vec___1_4 = p__33;
+return squint_core.mapv((function (p__34) {
+const vec___1_4 = p__34;
 const p_5 = squint_core.nth(vec___1_4, 0, null);
 const w_6 = squint_core.nth(vec___1_4, 1, null);
 return `${p_5??''}${" "}${Math.round((100 * w_6))??''}`;
 
-}), squint_core.sort_by((function (p__34) {
-const vec___7_10 = p__34;
+}), squint_core.sort_by((function (p__35) {
+const vec___7_10 = p__35;
 const p_11 = squint_core.nth(vec___7_10, 0, null);
 const w_12 = squint_core.nth(vec___7_10, 1, null);
 return (-(w_12));
