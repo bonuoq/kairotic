@@ -1,0 +1,166 @@
+; SPDX-License-Identifier: MPL-2.0
+; The lesson "A figured chorale, two ways", as a notebook over a patch (chorale.work.edn): Vater unser im Himmelreich, first
+; by layers, a phrase at a time, a cac box for each decision; then at once, with cac prelude; and the two compared on the
+; same phrase. It goes on from "From a tune to a prelude". The number of the phrase is the same on every page.
+{:plan/id :chorale
+ :title {:en "A figured chorale, two ways" :es "Un coral figurado, por dos caminos"}
+ :about {:en "Vater unser im Himmelreich, dressed twice: a layer at a time, where you decide everything, and at once, where you correct what is proposed. It goes on from From a tune to a prelude."
+         :es "Vater unser im Himmelreich, vestido dos veces: capa a capa, donde lo decides todo, y de una vez, donde corriges lo que se te propone. Continúa De una melodía a un preludio."}
+ :limits [[["@main" :phrase 0] 1 6]]
+ :initial :phrase
+ :states
+ {:phrase
+  {:title {:en "A phrase" :es "Una frase"}
+   :text {:en ["The chorale has six phrases, and we begin with one: number {[@main :phrase 0]}. Hear it: the tune above, and under it three voices that move with its own motives."
+               "Drag the number to choose another. The whole of it is written again, from the ending to the last sixteenth, in some five or ten seconds."]
+          :es ["El coral tiene seis frases y empezamos por una: la número {[@main :phrase 0]}. Escúchala: arriba la melodía y, debajo, tres voces que se mueven con sus propios motivos."
+               "Arrastra el número para elegir otra. Se vuelve a escribir entera, desde el final hasta la última semicorchea, en unos cinco o diez segundos."]}
+   :lines ["@main"]
+   :boxes [:phrase-score :motives-score]
+   :hear :hear-motives
+   :on [{:when {:event :value/changed :of "@main"} :by :hand :to :ending
+         :why {:en "you have your phrase: now see how it is made, a layer at a time" :es "ya tienes tu frase: ahora, mira cómo se hace, capa a capa"}}
+        {:when {:event :sound/end :of "@main"} :by :hand :to :ending
+         :why {:en "now see how it is made, a layer at a time" :es "ahora, mira cómo se hace, capa a capa"}}
+        {:id :straight :when {:event :sound/end :of "@main"} :by :hand :to :whole
+         :why {:en "or go straight to the whole chorale, made at once" :es "o ve directamente al coral entero, hecho de una vez"}}]}
+
+  :ending
+  {:title {:en "Where it goes" :es "Adónde va"}
+   :text {:en ["First, how the phrase ends. Phrase {[@main :phrase 0]} is heard in the key of the tune, D minor, and `cac cadence` gives the endings that fit under its last notes."
+               "Press one and hear it. Everything under it, on the pages to come, will go towards it."]
+          :es ["Lo primero, cómo acaba la frase. La frase {[@main :phrase 0]} se oye en la tonalidad de la melodía, re menor, y `cac cadence` da los finales que caben bajo sus últimas notas."
+               "Pulsa uno y escúchalo. Todo lo que hay debajo, en las páginas siguientes, irá hacia él."]}
+   :lines ["@main"]
+   :boxes [:phrase-score :ending]
+   :hear :hear-ending
+   :on [{:when {:event :sound/end :of "@main"} :by :hand :to :bass
+         :why {:en "the ending is chosen: now the bass that leads to it" :es "el final ya está elegido: ahora, el bajo que lleva hasta él"}}]}
+
+  :bass
+  {:title {:en "A strong line below" :es "Una línea fuerte abajo"}
+   :text {:en ["The bass is the other tune of a chorale. `cac bass` writes several; sing each one alone before you choose. The figures under it are the harmony, and the voices will play what they say."
+               "Look at what each row admits: *chorale* has room for an alto and a tenor; *continuo* only for a right hand. For what follows, choose one that says *chorale*."]
+          :es ["El bajo es la otra melodía de un coral. `cac bass` escribe varios; canta cada uno solo antes de elegir. Las cifras son la armonía, y las voces tocarán lo que digan."
+               "Mira qué admite cada fila: *chorale* deja sitio a una contralto y un tenor; *continuo*, solo a una mano derecha. Para lo que sigue, elige una que diga *chorale*."]}
+   :lines ["@main"]
+   :boxes [:basses :bass]
+   :hear :hear-bass
+   :on [{:when {:event :sound/end :of "@main"} :by :hand :to :voices
+         :why {:en "the frame is there, tune and bass: now fill it" :es "ya está el marco, melodía y bajo: ahora, rellénalo"}}]}
+
+  :voices
+  {:title {:en "The chorale, plain" :es "El coral, sin adornos"}
+   :text {:en ["`cac inner` writes the alto and the tenor. This is the chorale as a choir would sing it: a chord a quarter, and nothing runs yet."
+               "What comes next changes none of these notes: it puts others between them."]
+          :es ["`cac inner` escribe la contralto y el tenor. Este es el coral como lo cantaría un coro: un acorde por negra, y todavía nada corre."
+               "Lo que viene ahora no cambia ninguna de estas notas: pone otras entre ellas."]}
+   :lines ["@main"]
+   :boxes [:inner :voices]
+   :hear :hear-voices
+   :on [{:when {:event :sound/end :of "@main"} :by :hand :to :levels
+         :why {:en "the chords are there: make them move, by how much" :es "los acordes ya están: haz que se muevan, según cuánto"}}]}
+
+  :levels
+  {:title {:en "By how much it moves" :es "Según cuánto se mueve"}
+   :text {:en ["The simplest way to figure it is to say how much. Level {[@main :levels 0]} of 5: at 0 the chorale is as it was, at 2 it moves as much as Bach's chorales, at 5 there are sixteenths."
+               "The notes that come are the usual ones, a 3rd filled or a neighbour. They join the chords well, and they do not talk about the tune."]
+          :es ["La manera más sencilla de figurarlo es decir cuánto. Nivel {[@main :levels 0]} de 5: en 0 el coral queda como estaba, en 2 se mueve tanto como los corales de Bach, en 5 hay semicorcheas."
+               "Las notas que llegan son las habituales, una tercera rellenada o una bordadura. Unen bien los acordes, pero no hablan de la melodía."]}
+   :lines ["@main"]
+   :boxes [:levels :levels-score]
+   :hear :hear-levels
+   :on [{:when {:event :value/changed :of "@main"} :by :hand :to :motives
+         :why {:en "it moves: now let it say something" :es "ya se mueve: ahora, que diga algo"}}
+        {:when {:event :sound/end :of "@main"} :by :hand :to :motives
+         :why {:en "it moves: now let it say something" :es "ya se mueve: ahora, que diga algo"}}]}
+
+  :motives
+  {:title {:en "By what it says" :es "Según lo que dice"}
+   :text {:en ["The same chords, figured in another manner: `cac figuration motive` takes the motives of the tune, makes them quicker, and gives them to the voices under it, also upside down."
+               "Each row is a motive, with the beats where it is said. Press one and it is left out; press it again and it is back. *another drawing* gives another way of sharing them out."
+               "This is the end of the first way: four decisions, one under another, and all of them yours."]
+          :es ["Los mismos acordes, figurados de otra manera: `cac figuration motive` toma los motivos de la melodía, los hace más rápidos y se los da a las voces de debajo, también invertidos."
+               "Cada fila es un motivo, con los pulsos en que se dice. Pulsa uno y se quita; vuelve a pulsarlo y vuelve. *another drawing* los reparte de otra forma."
+               "Aquí acaba el primer camino: cuatro decisiones, una debajo de otra, y todas tuyas."]}
+   :lines ["@main"]
+   :boxes [:motives :motives-score]
+   :hear :hear-motives
+   :on [{:when {:event :sound/end :of "@main"} :by :hand :to :both
+         :why {:en "now the other way, on the same phrase" :es "ahora, el otro camino, con la misma frase"}}]}
+
+  :both
+  {:title {:en "The same phrase, at once" :es "La misma frase, de una vez"}
+   :text {:en ["`cac prelude` takes phrase {[@main :phrase 0]} and nothing else: not your ending, nor your bass. It chooses its own. Hear the two one after the other: yours first, then this one."
+               "They differ for a reason. In both, the chords and the bass are decided before anything runs. But in yours the alto and the tenor were a chorale already, and the motives had to fit between their notes. Here a few figures lead those two voices: they go where the figure can be said, and one may arrive late, holding a note of the chord before."
+               "Press the figures in the box, or how much is late, and hear yours beside it again."]
+          :es ["`cac prelude` recibe la frase {[@main :phrase 0]} y nada más: ni tu final ni tu bajo. Elige los suyos. Escucha las dos seguidas: primero la tuya, después esta."
+               "Hay una razón para que sean distintas. En las dos, los acordes y el bajo se deciden antes de que nada corra. Pero en la tuya la contralto y el tenor ya eran un coral, y los motivos tenían que caber entre sus notas. Aquí unas pocas figuras guían a esas dos voces: van adonde la figura se puede decir, y una puede llegar tarde, con una nota del acorde anterior."
+               "Pulsa las figuras de la caja, o cuánto se retrasan las voces, y vuelve a oírla al lado de la tuya."]}
+   :lines ["@main"]
+   :boxes [:once :both-score]
+   :hear :hear-both
+   :on [{:when {:event :sound/end :of "@main"} :by :hand :to :key
+         :why {:en "there is another difference: the key each one hears" :es "hay otra diferencia: la tonalidad que oye cada una"}}
+        {:id :chorale :when {:event :sound/end :of "@main"} :by :hand :to :whole
+         :why {:en "one phrase is little for it: give it the whole chorale" :es "una frase es poco para ella: dale el coral entero"}}]}
+
+  :key
+  {:title {:en "A phrase that ends on F" :es "Una frase que acaba en fa"}
+   :text {:en ["Go to the fifth phrase: put {[@main :phrase 0]} at 5. It ends on F. By layers it still closes in D minor, for `cac cadence` hears every phrase in the key of the tune. `cac prelude` closes it in F major."
+               "Neither is wrong. If you want F, ask for it: the message with *F major* asks `cac cadence` for an ending in that key, and the bass, the voices and the figures are written again for it."
+               "What you ask for stays asked. Before going to a phrase that ends on another note, press the one with *D minor*."]
+          :es ["Ve a la quinta frase: pon {[@main :phrase 0]} en 5. Acaba en fa. Capa a capa sigue cerrando en re menor, porque `cac cadence` oye todas las frases en la tonalidad de la melodía. `cac prelude` la cierra en fa mayor."
+               "Ninguna está mal. Si quieres fa, pídelo: el mensaje con *F major* le pide a `cac cadence` un final en esa tonalidad, y el bajo, las voces y las figuras se escriben de nuevo para él."
+               "Lo que pides queda pedido. Antes de ir a una frase que acabe en otra nota, pulsa el que dice *D minor*."]}
+   :lines ["@main"]
+   :boxes [:in-f :in-d :ending :both-score]
+   :hear :hear-both
+   :on [{:when {:event :value/changed :of "@main"} :by :hand :to :whole
+         :why {:en "each phrase has its place: now all six" :es "cada frase tiene su sitio: ahora, las seis"}}
+        {:when {:event :sound/end :of "@main"} :by :hand :to :whole
+         :why {:en "each phrase has its place: now all six" :es "cada frase tiene su sitio: ahora, las seis"}}]}
+
+  :whole
+  {:title {:en "The whole chorale" :es "El coral entero"}
+   :text {:en ["Now the six phrases together, in `cac prelude`. It finds where each one ends by its breath, and the row of closes is its plan: where the music goes, phrase by phrase."
+               "Press a close and it gives you the next one it knows, with another way to it. ⌥+press leaves it to the engine again."
+               "And listen to the breaths: the tune stops and the voices go on. By layers, each phrase ended and the next began anew."]
+          :es ["Ahora, las seis frases juntas, en `cac prelude`. Encuentra dónde acaba cada una por su respiración, y la fila de cierres es su plan: adónde va la música, frase a frase."
+               "Pulsa un cierre y te da el siguiente que conoce, con otro camino hasta él. ⌥+pulsar se lo deja otra vez al motor."
+               "Y escucha las respiraciones: la melodía se detiene y las voces siguen. Capa a capa, cada frase acababa y la siguiente empezaba de nuevo."]}
+   :lines ["@main"]
+   :boxes [:whole :whole-roll]
+   :hear :hear-whole
+   :on [{:when {:event :sound/end :of "@main"} :by :hand :to :figures
+         :why {:en "the plan is there: now what the voices say over it" :es "el plan ya está: ahora, lo que dicen las voces sobre él"}}]}
+
+  :figures
+  {:title {:en "One idea for all of it" :es "Una idea para todo"}
+   :text {:en ["In a prelude of the *Orgelbüchlein* a few figures go through the whole piece. Here they are the four rows, each with its shape and on how many beats it leads."
+               "Press one to change it for another; ⌥+press takes it out. With *figures* at *none* the voices go free: hear what is lost, and what is gained. Then try the beat in three."
+               "*another drawing* keeps the chords and shares the figures out again. *other chords* keeps the plan. *another plan* keeps only your tune."]
+          :es ["En un preludio del *Orgelbüchlein*, unas pocas figuras recorren toda la pieza. Aquí son las cuatro filas, cada una con su dibujo y en cuántos pulsos guía."
+               "Pulsa una para cambiarla por otra; ⌥+pulsar la quita. Con *figures* en *none*, las voces van libres: escucha qué se pierde y qué se gana. Después prueba el pulso en tres."
+               "*another drawing* conserva los acordes y vuelve a repartir las figuras. *other chords* conserva el plan. *another plan* solo conserva tu melodía."]}
+   :lines ["@main"]
+   :boxes [:whole :whole-roll]
+   :hear :hear-whole
+   :on [{:when {:event :sound/end :of "@main"} :by :hand :to :yours
+         :why {:en "you know both ways: now with a tune of your own" :es "ya conoces los dos caminos: ahora, con una melodía tuya"}}]}
+
+  :yours
+  {:title {:en "Which way, and yours" :es "Qué camino, y el tuyo"}
+   :text {:en ["By layers, when you want to decide: a bass you have sung, a chord you will not give up, a phrase to study. At once, when you want the whole of it soon, and a plan that goes from one phrase to the next. And one can teach the other: hear a close you like in `cac prelude`, and ask `cac cadence` for it."
+               "Now the tune. Click a note and move it with ↑ and ↓. Both ways hear it: phrase {[@main :phrase 0]} by layers, and all six at once. *All its boxes* shows the patch, with the two ways side by side."]
+          :es ["Capa a capa, cuando quieras decidir: un bajo que has cantado, un acorde al que no renuncias, una frase para estudiar. De una vez, cuando quieras tenerlo entero pronto, y un plan que vaya de una frase a la siguiente. Y un camino puede enseñar al otro: si oyes en `cac prelude` un cierre que te gusta, pídeselo a `cac cadence`."
+               "Ahora, la melodía. Pulsa una nota y muévela con ↑ y ↓. Los dos caminos la oyen: la frase {[@main :phrase 0]}, capa a capa, y las seis de una vez. *Todas sus cajas* enseña el patch, con los dos caminos lado a lado."]}
+   :lines ["@main"]
+   :boxes [:tune :whole-roll]
+   :hear :hear-whole
+   :on [{:when {:event :value/changed :of "@main"} :by :hand :to :ending
+         :why {:en "another tune: go down its layers again" :es "otra melodía: vuelve a recorrer sus capas"}}]}}
+
+ :tests
+ [{:id :a-phrase-then-its-layers :moments [[1 {:event :value/changed :of "@main"}]] :expect [:phrase] :offers [:ending]}
+  {:id :or-straight-to-the-chorale :moments [[1 {:event :sound/end :of "@main"}]] :expect [:phrase] :offers [:ending :straight]}]}

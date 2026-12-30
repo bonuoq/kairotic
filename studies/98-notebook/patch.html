@@ -163,7 +163,7 @@ window.addEventListener("DOMContentLoaded", function () {
   (some->> (.-exercise (aget (.-states PAGES) (.-page @BOOK))) (aget (.-exercises K))))
 (defn phase "Its phase now, as the exercise writes it, or nil." []
   (when (exercise) (aget (.-states (here)) (.-phase @BOOK))))
-(def NOTEBOOKS "The notebooks over a patch, and their titles." {"canon" {:en "A melody that follows itself" :es "Una melodía que se sigue a sí misma"} "prelude" {:en "From a tune to a prelude" :es "De una melodía a un preludio"}
+(def NOTEBOOKS "The notebooks over a patch, and their titles." {"canon" {:en "A melody that follows itself" :es "Una melodía que se sigue a sí misma"} "prelude" {:en "From a tune to a prelude" :es "De una melodía a un preludio"} "chorale" {:en "A figured chorale, two ways" :es "Un coral figurado, por dos caminos"}
    "patterns" {:en "A pattern of your own" :es "Un pattern tuyo"}})
 (defn on-screen [] (.-on (.state WIN)))
 

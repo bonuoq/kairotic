@@ -86,6 +86,20 @@ next.
 - **Stop is silence, not ■**: the players are told to stop and the patch goes on, for ■ starts every box anew and
   what was chosen would be looked for again.
 
+### The next lesson: *A figured chorale, two ways*
+
+[`patch.html?notebook=chorale`](patch.html?notebook=chorale) dresses *Vater unser im Himmelreich* twice (eleven pages). First by
+layers, a phrase at a time: how it ends (`cac cadence`), its bass, its alto and tenor, and then its figures, by levels and by
+motives (`cac figuration`). Then at once: the same phrase, and the six of them, in `cac prelude`. The two are heard one after
+the other, and the text says why they differ and when each serves better.
+
+- **One number chooses the phrase** (`get % 1`), and all the layers under it are written again.
+- **By layers it goes phrase by phrase**: `cac inner` finds no alto and tenor for the 48 notes of the tune taken as one phrase.
+  `cac prelude` finds the phrases by their breaths and plans their closes.
+- **The two hear a key in their own way**: the fifth phrase, which ends on F, closes in D minor by layers and in F major at once.
+  The reader can ask `cac cadence` for F major with a message.
+- **Each phrase begins with a rest**, for it begins on an upbeat: so its last notes fall where a cadence wants them.
+
 ### A tutorial made a notebook: *A pattern of your own*
 
 [`patch.html?notebook=patterns`](patch.html?notebook=patterns) is the app's tutorial *Patterns: play them, draw them* as a
@@ -130,6 +144,7 @@ What it showed of the app, to be decided there:
 - `cac judge` with four voices says the first rule broken, and no more; its help promises the tree with a why on each note.
   It also asks two rules of a tune that is given (how it leaps, how it ends) that `cac inner` does not: here a style sets
   them aside.
+- `score` writes no key signature for a tree without measures, though the tree says its key: the accidentals go by the notes.
 - In a frame, a press on the patch does not take the keyboard's focus; the page gives it.
 
 ## What it changed elsewhere

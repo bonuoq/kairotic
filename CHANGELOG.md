@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Study 98: a second lesson as a notebook, *A figured chorale, two ways*** (#650, #323, #342). *Vater unser im Himmelreich* is dressed by layers,
+  a phrase at a time (`cac cadence`, `bass`, `inner`, `figuration` by levels and by motives), and at once with `cac prelude`. The two are heard one after
+  the other, with why they differ and when each serves better.
 - **Study 103, workshop: a work taken apart to be studied** (#650, #613). Bars 26 to 34 of the Allegro of Beethoven's op. 5 no. 2 as three
   exercises, each made by a recipe written as data: the bars at four levels, from their frame to the page; their leap alone, in five sizes and twelve
   keys; and the phrase, weighed by three numbers that are heard on the other pages too. It is a notebook of Study 98, for the cellist or the pianist, and

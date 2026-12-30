@@ -110,6 +110,15 @@ export async function run() {
     is("its paragraphs, the same in both languages", Object.values(prelude.states).every((x) => N.paragraphs(x, "en").length === N.paragraphs(x, "es").length));
   }
 
+  // ── a chorale two ways: by layers, a phrase at a time, and at once ──
+  {
+    const chorale = readEdn(await at("../notebooks/chorale.edn")), patch = N.readPatches(await at("../notebooks/chorale.work.edn"));
+    is(`chorale: no problems (${N.problems(chorale, patch).join("; ")})`, N.problems(chorale, patch).length === 0);
+    for (const t of chorale.tests) { const r = P.runTest(chorale, t); is(`chorale's own test :${t.id}: ${r.paths.join()} · offers ${r.offers.join(" ")}`, r.ok); }
+    is("the number of the phrase, one of six", N.within(chorale, ["@main", "phrase", 0], "9") === "6" && N.within(chorale, ["@main", "phrase", 0], "0") === "1");
+    is("its paragraphs, the same in both languages", Object.values(chorale.states).every((x) => N.paragraphs(x, "en").length === N.paragraphs(x, "es").length));
+  }
+
   // ── the work and its history ──
   {
     const W = N.openWork(texts);
