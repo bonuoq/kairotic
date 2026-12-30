@@ -102,6 +102,26 @@ seguidas, y el texto dice por qué son distintas y cuándo conviene cada una.
   una vez. El lector puede pedirle fa mayor a `cac cadence` con un mensaje.
 - **Cada frase empieza con un silencio**, porque empieza en anacrusa: así sus últimas notas caen donde las quiere una cadencia.
 
+### Acústica de oído: *Dos sonidos que baten*
+
+[`patch.html?notebook=beating`](patch.html?notebook=beating) empieza en dos senoides casi iguales y acaba en una afinación hecha
+a partir de un timbre (diez páginas): el batido, afinar parándolo, la aspereza, el mismo intervalo en el grave, los parciales,
+dónde descansa un timbre, la quinta de un piano, los parciales estirados y una melodía sobre los descansos del timbre del
+lector. Los dos sonidos son los mismos en todas las páginas, así que lo que se hace con ellos sigue.
+
+- **Una página puede dibujar una figura sobre el patch**, calculada con números de la obra: `:figure {:kind :roughness :freq
+  ["@main" :freq 0] …}`. También los escribe: al recorrer la curva se mueve el segundo sonido, y un valle pulsado lo lleva allí. La
+  curva es la de Plomp y Levelt (1965) según el ajuste de Sethares (1993), calculada mientras se mueven los números
+  (`kairotic/beating.mjs`): un modelo de muchos oyentes, como dice la página.
+- **Un ejercicio sin números**: `:tune {:at … :to 1}`. La página pone el segundo sonido a entre 25 y 45 cents y no dice cuánto;
+  una banda lo mueve; el lector dice cuándo está, y se le cuenta lo que falta, en cents y en batidos.
+- **`:sets`** son botones que dan un valor a un número (una quinta pura, la de un piano). Un `:puts` puede escribir lo que la
+  página ha calculado: `:as "{valleys}"` es la escala de los descansos del timbre, y `"{piano}"`, las teclas más cercanas.
+- **Un número que está en un mensaje se oye mientras se arrastra**: la página manda el mensaje cada vez que cambia.
+- **Su texto puede enlazar una obra.** La página 3 toma sus tramos de los *Timbre Solfége Exercises* de Andrea Szigetvári (2016).
+  La página 4, siete sonidos tan cercanos que su batido es un ritmo, parte de *Tonecycle Base 30 Hz, 2:3:7*, de Jung Hee Choi,
+  con otras frecuencias y otros tiempos, y manda al lector a oírla.
+
 ### Un tutorial hecho cuaderno: *Un pattern tuyo*
 
 [`patch.html?notebook=patterns`](patch.html?notebook=patterns) es el tutorial de la app *Patterns: tocarlos, dibujarlos*

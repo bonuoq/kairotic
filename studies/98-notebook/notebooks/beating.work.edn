@@ -1,0 +1,85 @@
+; SPDX-License-Identifier: MPL-2.0
+; The work of the notebook beating: two tones that do not stop (:pair), seven that part and meet again (:seven), and the
+; timbre of the pair on a tuning (:tuned, played by a pattern). Their numbers are messages, which the text of the pages
+; holds: one changed there is sent, so it is heard while it is dragged. loadbang sends them all when the patch starts.
+{"@main"
+ [(box :freq "msg [:freq 220]" 40 40)
+  (box :ratio "msg [:ratio 1.02]" 40 80)
+  (box :partials "msg [:partials 1]" 40 120)
+  (box :stretch "msg [:stretch 1.00]" 40 160)
+  (box :rise "msg [:rise 30]" 40 200)
+  (box :apart "msg [:apart 2]" 40 240)
+  (box :begin "loadbang" 240 40)
+  ; two tones, each of one to six partials
+  (box :hear-pair "msg [:gate 1]" 400 40)
+  (box :pair "faust~" 400 90)
+  (code :pair "// two tones and their partials
+import(\"stdfaust.lib\");
+freq = hslider(\"freq\", 220, 40, 1000, 0.001) : si.smoo;
+ratio = hslider(\"ratio\", 1.02, 0.5, 2.5, 0.00001) : si.smoo;
+partials = hslider(\"partials\", 1, 1, 6, 1);
+stretch = hslider(\"stretch\", 1, 0.9, 1.1, 0.0001) : si.smoo;
+gate = hslider(\"gate\", 0, 0, 1, 1) : si.smoo;
+tone(f) = sum(k, 6, os.osc(f * pow(k + 1, stretch)) * pow(0.7, k) * ((k < partials) : si.smoo));
+process = (tone(freq) + tone(freq * ratio)) * gate * 0.12;")
+  ; seven sines from one frequency: the distance between neighbours grows for so many seconds, and shrinks again
+  (box :hear-seven "msg [:gate 1]" 760 40)
+  (box :seven "faust~" 760 90)
+  (code :seven "// seven sines that part and meet again
+import(\"stdfaust.lib\");
+freq = hslider(\"freq\", 220, 40, 1000, 0.001) : si.smoo;
+rise = hslider(\"rise\", 30, 1, 1000, 0.1);
+apart = hslider(\"apart\", 2, 0, 10, 0.001) : si.smoo;
+gate = hslider(\"gate\", 0, 0, 1, 1);
+count = + (1) ~ * (gate > 0);
+place = ma.frac(count / (ma.SR * 2 * rise));
+distance = apart * (1 - abs(2 * place - 1));
+process = sum(k, 7, os.osc(freq + k * distance)) * (gate : si.smoo) * 0.05;")
+  ; the same timbre, struck, on the tuning written in :scale
+  (box :tune "pbind 1 loop" 1120 40)
+  (code :tune "{:degree [0 2 4 5 4 2 1 0]\n :dur 0.5\n :root 9\n :octave 4\n :scale [0 3 4 5 7 9 12]}")
+  (box :hear-tune "msg :start" 1120 170)
+  (box :player "player 80" 1120 210)
+  (box :struck "faust~" 1120 260)
+  (code :struck "// the timbre of the pair, struck and left to ring
+import(\"stdfaust.lib\");
+declare options \"[nvoices:12]\";
+freq = hslider(\"freq\", 220, 40, 2000, 0.001);
+gain = hslider(\"gain\", 0.5, 0, 1, 0.01);
+gate = button(\"gate\");
+partials = hslider(\"partials\", 1, 1, 6, 1);
+stretch = hslider(\"stretch\", 1, 0.9, 1.1, 0.0001);
+tone(f) = sum(k, 6, os.osc(f * pow(k + 1, stretch)) * pow(0.7, k) * (k < partials));
+process = tone(freq) * gain * en.adsr(0.005, 1.5, 0.3, 2.5, gate) * 0.2;")
+  (box :gain "gain~ 0.8" 400 420)
+  (box :out "dac~" 400 480)
+  (box :scope "scope~ 1000" 40 420)
+  (box :spectrum "spectrum~ 100 3000" 40 540)
+  (connect :begin 0 :freq 0)
+  (connect :begin 0 :ratio 0)
+  (connect :begin 0 :partials 0)
+  (connect :begin 0 :stretch 0)
+  (connect :begin 0 :rise 0)
+  (connect :begin 0 :apart 0)
+  (connect :freq 0 :pair 0)
+  (connect :ratio 0 :pair 0)
+  (connect :partials 0 :pair 0)
+  (connect :stretch 0 :pair 0)
+  (connect :hear-pair 0 :pair 0)
+  (connect :freq 0 :seven 0)
+  (connect :rise 0 :seven 0)
+  (connect :apart 0 :seven 0)
+  (connect :hear-seven 0 :seven 0)
+  (connect :partials 0 :struck 0)
+  (connect :stretch 0 :struck 0)
+  (connect :tune 0 :player 1)
+  (connect :hear-tune 0 :player 0)
+  (connect :player 0 :struck 0)
+  (connect :player 1 :struck 1)
+  (connect :pair 0 :gain 0)
+  (connect :seven 0 :gain 0)
+  (connect :struck 0 :gain 0)
+  (connect :gain 0 :out 0)
+  (connect :gain 0 :out 1)
+  (connect :gain 0 :scope 0)
+  (connect :gain 0 :spectrum 0)]}

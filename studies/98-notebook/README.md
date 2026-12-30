@@ -100,6 +100,26 @@ the other, and the text says why they differ and when each serves better.
   The reader can ask `cac cadence` for F major with a message.
 - **Each phrase begins with a rest**, for it begins on an upbeat: so its last notes fall where a cadence wants them.
 
+### Acoustics by ear: *Two tones that beat*
+
+[`patch.html?notebook=beating`](patch.html?notebook=beating) starts from two sines almost alike and ends in a tuning made from a
+timbre (ten pages): the beat, tuning by stopping it, roughness, the same interval in the bass, partials, where a timbre
+rests, the fifth of a piano, partials stretched, and a tune on the rests of the reader's own timbre. The two tones are the
+same on every page, so what is done to them goes on.
+
+- **A page can draw a figure over the patch**, worked out from numbers of the work: `:figure {:kind :roughness :freq ["@main"
+  :freq 0] …}`. It writes them too: gone along, the curve moves the second tone, and a valley pressed takes it there. The curve is
+  Plomp and Levelt's (1965) as Sethares fits it (1993), calculated as the numbers move (`kairotic/beating.mjs`): a model of
+  many listeners, as the page says.
+- **An exercise with no numbers**: `:tune {:at … :to 1}`. The page puts the second tone 25 to 45 cents away and does not say how
+  far; a strip moves it; the reader says when it is there and is told what is left, in cents and in beats.
+- **`:sets`** are buttons that give a number a value (a pure fifth, a piano's). A `:puts` can write what the page has worked out:
+  `:as "{valleys}"` is the scale of the timbre's rests, `"{piano}"` the nearest keys.
+- **A number held by a message is heard while it is dragged**: the page sends the message each time it changes.
+- **Its text can link to a work.** Page 3 takes its steps from Andrea Szigetvári's *Timbre Solfége Exercises* (2016). Page 4, seven
+  tones so near that their beat is a rhythm, starts from Jung Hee Choi's *Tonecycle Base 30 Hz, 2:3:7*, with other frequencies
+  and times, and sends the reader to hear it.
+
 ### A tutorial made a notebook: *A pattern of your own*
 
 [`patch.html?notebook=patterns`](patch.html?notebook=patterns) is the app's tutorial *Patterns: play them, draw them* as a

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Study 98: a notebook of acoustics by ear, *Two tones that beat*** (#650). From a beat that can be counted to roughness, to the intervals where a
+  timbre rests, to a scale made of them. The second tone is tuned by ear on a strip with no numbers; the curve of roughness is worked out as the
+  numbers move, and is gone along while it sounds. One page starts from Jung Hee Choi's *Tonecycle*.
 - **Zoom, one more way of moving through a patch** (#650). ⌘/Ctrl+wheel or a pinch brings the patch closer or takes it away around the pointer, and
   stops at 100 %; from there, over a `tree`, it goes on opening the tree's time, and away it takes the same steps back. ⇧⌘0 (Ctrl+Shift+0) shows the
   whole patch and, again, goes back to where you were; ⌘0 is 100 % around the pointer. The buttons in the corner of the patch do the same. Boxes are

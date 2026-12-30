@@ -8,6 +8,7 @@ import * as L from "../../_shared/live.mjs";
 import * as N from "../kairotic/notebook.mjs";
 import * as R from "../kairotic/runs.mjs";
 import * as X from "../kairotic/practice.mjs";
+import * as B from "../kairotic/beating.mjs";
 import * as E from "../../81-exercises/kairotic/exercise.mjs";
 import { perform } from "../../81-exercises/kairotic/rubric.mjs";
 
@@ -117,6 +118,35 @@ export async function run() {
     for (const t of chorale.tests) { const r = P.runTest(chorale, t); is(`chorale's own test :${t.id}: ${r.paths.join()} · offers ${r.offers.join(" ")}`, r.ok); }
     is("the number of the phrase, one of six", N.within(chorale, ["@main", "phrase", 0], "9") === "6" && N.within(chorale, ["@main", "phrase", 0], "0") === "1");
     is("its paragraphs, the same in both languages", Object.values(chorale.states).every((x) => N.paragraphs(x, "en").length === N.paragraphs(x, "es").length));
+  }
+
+  // ── two tones that beat: what its text says is what is calculated ──
+  {
+    const beating = readEdn(await at("../notebooks/beating.edn")), patch = N.readPatches(await at("../notebooks/beating.work.edn")), near = (a, b, by) => Math.abs(a - b) <= by;
+    is(`beating: no problems (${N.problems(beating, patch).join("; ")})`, N.problems(beating, patch).length === 0);
+    for (const t of beating.tests) { const r = P.runTest(beating, t); is(`beating's own test :${t.id}: ${r.paths.join()} · offers ${r.offers.join(" ") || "nothing"}`, r.ok); }
+    is("its paragraphs and holes, the same in both languages", Object.values(beating.states).every((x) => N.paragraphs(x, "en").length === N.paragraphs(x, "es").length &&
+      J(N.paragraphs(x, "en").flatMap((p) => L.pieces(p).filter((h) => h.src).map((h) => h.src)).sort()) === J(N.paragraphs(x, "es").flatMap((p) => L.pieces(p).filter((h) => h.src).map((h) => h.src)).sort())));
+    is("every value a page asks for or sets is within its limits", Object.values(beating.states).every((x) => (x.sets || []).every((v) => +N.within(beating, v.at, String(v.to)) === v.to)) && N.within(beating, ["@main", "apart", 0], "0.09") === "0.09" && N.within(beating, ["@main", "rise", 0], "960") === "960");
+    is("220 and 1.02 times 220: 4.4 beats a second", near(B.beats(220, 1.02), 4.4, 1e-9));
+    is("a piano's fifth: 2 cents short, three beats in four seconds; its third: 14 wide, almost nine a second", near(B.cents(1.5) - 700, 1.955, 0.01) && near(B.beats(220, 2 ** (7 / 12), [3, 2]), 0.75, 0.02) && near(400 - B.cents(1.25), 13.69, 0.01) && near(B.beats(220, 2 ** (4 / 12), [5, 4]), 8.73, 0.01));
+    const six = { partials: 6, stretch: 1 }, vs = B.valleys(B.curve(220, six)), wide = B.valleys(B.curve(220, { partials: 6, stretch: 1.05 }));
+    is(`six partials: the valleys are the simple ratios (${vs.map((c) => B.named(c))})`, J(vs.map((c) => B.named(c))) === J(["1/1", "6/5", "5/4", "4/3", "3/2", "5/3", "2/1"]));
+    is("…one: a hill and no valley but the unison", J(B.valleys(B.curve(220, { partials: 1 }))) === "[0]");
+    is(`stretched 1.05: the last rest is 1260 cents, and the octave is rougher than it (${wide})`, wide.at(-1) === 1260 && !wide.includes(1200) && B.roughness(220, 2, { partials: 6, stretch: 1.05 }) > 5 * B.roughness(220, B.ratio(1260), { partials: 6, stretch: 1.05 }));
+    is("a major third is rougher at 82.5 Hz than at 220, and there than at 440", B.roughness(82.5, 1.25, {}) > B.roughness(220, 1.25, {}) && B.roughness(220, 1.25, {}) > B.roughness(440, 1.25, {}));
+    is("the valleys as a scale, and the nearest keys", B.scale(vs) === "[0 3.16 3.86 4.98 7.02 8.84 12]" && B.scale(vs, { piano: true }) === "[0 3 4 5 7 9 12]");
+    const slow = { rise: 960, apart: 0.09 };
+    is("seven tones, 960 s and 0.09 Hz: at the far end a pulse every eleven seconds", near(B.distance(960, slow), 0.09, 1e-9) && near(1 / B.distance(960, slow), 11.1, 0.1) && B.distance(1920, slow) === 0);
+    is("…all seven meet at the start, and whenever two neighbours have gained a whole turn", B.swell(0, { rise: 30, apart: 2 }) === 1 && (() => { let t = 0; while (B.turns(t, { rise: 30, apart: 2 }) < 1) t += 0.001; return B.swell(t, { rise: 30, apart: 2 }) > 0.99 && B.swell(t / 2, { rise: 30, apart: 2 }) < 0.3; })());
+    is("the figures: as many valleys to press, the second tone below the first at its distance, no number that is not one", (() => {
+      const draw = (r) => B.drawRoughness({ freq: 220, r, partials: 6, stretch: 1 }, { label: "", valley: "" }), here = (s) => /<circle class="here" cx="([\d.]+)"/.exec(s)[1], seven = B.drawSeven({ rise: 960, apart: 2 }, 5, { label: "" });
+      return draw(1.5).split("data-valley").length - 1 === vs.length && near(+here(draw(1 / 1.01)), +here(draw(1.01)), 0.01) && !/NaN|undefined/.test(draw(1.5) + seven);
+    })());
+    is("a place of the curve and its cents, there and back", near(B.centsAt(B.xOf(702)), 702, 1e-9) && B.centsAt(-50) === 0 && B.centsAt(5000) === B.TOP);
+    const bad = (f) => { const x = structuredClone(beating); f(x.states); return N.problems(x, patch).join(" | "); };
+    is("said: a figure, a tuning or a button that names no number", bad((s) => { s.rests.figure.ratio = ["@main", "ratios", 0]; }).includes(":figure :ratio names no number") && bad((s) => { s.rests.figure.kind = "pie"; }).includes(":figure :pie is not one of")
+      && bad((s) => { s.tune.tune.at = ["@main", "nobody", 0]; }).includes(":tune :at names no number") && bad((s) => { s.low.sets[0].to = "a third"; }).includes(":sets [@main ratio 0] needs"));
   }
 
   // ── the work and its history ──

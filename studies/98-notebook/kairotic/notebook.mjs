@@ -19,6 +19,8 @@ import { readEdn } from "../../75-voice/kairotic/edn.mjs";
 
 /** What a page may :run, and what each reads of the work. */
 export const RUNS = { choice: "one note of the line is moved: which? (:answer/given)", follower: "the line is played and judged (:rubric/judged)" };
+/** The figures a page may draw over the patch, worked out from numbers of the work (beating.mjs). */
+export const FIGURES = { roughness: "how rough every interval is with this timbre (:freq :ratio :partials :stretch)", seven: "seven tones that part and meet again (:rise :apart)" };
 /** The values whose limits are known (those the sound and the exercises read): dragging or changing one stays within. */
 export const RANGES = { tempo: [20, 300], step: [1, 7], partials: [1, 32], fall: [0, 4] };
 const isLine = (x) => typeof x === "string" && /^@[A-Za-z0-9_-]+$/.test(x);
@@ -169,13 +171,15 @@ function inside(as, text) {
   const [a, b] = as.split(IT), m = new RegExp(`^${any(a)}${b === undefined ? "" : `\\s*([\\s\\S]+?)\\s*${any(b)}`}$`).exec(text.trim());
   return m && (m[1] ?? "");
 }
+/** Whether a :put is what is written there. With :exact (a value worked out, not one to be dragged), number by number. */
+const holds = (p, text) => (p.exact ? p.as.trim() === text.trim() : inside(p.as, text) !== null);
 /** Whether :as can go round a value: inside a vector, round one value; after a tag, round a vector with no tag. */
 const fits = (as, it) => !as.includes(IT) || (it !== null && (as.trim()[0] === "[" ? !/^[[#{(]/.test(it) : it[0] === "["));
 /** The :puts of a page as they stand: [{on, can}]. was: {"@main pattern dur": text}, what a :put with no {it} replaced. */
 export function puts(page, texts) {
   const all = page.puts || [], at = (p) => locate(texts, p.at);
   return all.map((p) => {
-    const v = at(p), on = !!v && inside(p.as, v.text) !== null;
+    const v = at(p), on = !!v && holds(p, v.text);
     return { on, can: on || fits(p.as, bare(all, p, v)) };
   });
 }
@@ -191,7 +195,7 @@ export function put(page, texts, k, was = {}) {
   const { on, can } = puts(page, texts)[k];
   if (!can) return null;
   const write = (text) => (text === null ? dropKey(code, path[0]) : v ? setAt(code, path, text) : addKey(code, path[0], text));
-  const it = bare(all, p, v), alone = v && all.some((o) => String(o.at) === String(p.at) && !o.as.includes(IT) && inside(o.as, v.text) !== null);
+  const it = bare(all, p, v), alone = v && all.some((o) => String(o.at) === String(p.at) && !o.as.includes(IT) && holds(o, v.text));
   if (on) return p.as.includes(IT) ? { of, text: write(it), was } : { of, text: write(was[key] ?? null), was: { ...was, [key]: null } };
   return { of, text: write(p.as.replace(IT, it)), was: p.as.includes(IT) || alone ? was : { ...was, [key]: it } };
 }
@@ -223,6 +227,10 @@ export function problems(nb, texts) {
       if (!box || typeof box.code !== "string" || p.at.length !== 3) out.push(`${at}: :puts [${p.at.join(" ")}] is not a key of the code of a box`);
       if (!p.as || !p.say) out.push(`${at}: :puts [${p.at.join(" ")}] needs what it writes (:as) and its words (:say)`);
     }
+    for (const [what, x] of [["figure", page.figure], ["tune", page.tune]]) for (const [k, p] of Object.entries(x || {}))
+      if (Array.isArray(p) && isLine(p[0]) && typeof valueAt(texts, { path: p }) !== "number") out.push(`${at}: :${what} :${k} names no number of the work`);
+    for (const x of page.sets || []) if (typeof valueAt(texts, { path: x.at }) !== "number" || typeof x.to !== "number" || !x.say) out.push(`${at}: :sets [${x.at.join(" ")}] needs a number of the work (:at), its value (:to) and its words (:say)`);
+    if (page.figure && !FIGURES[page.figure.kind]) out.push(`${at}: :figure :${page.figure.kind} is not one of ${Object.keys(FIGURES).map((k) => ":" + k).join(" ")}`);
     const seen = new Set();
     for (const lang of ["en", "es"]) for (const p of paragraphs(page, lang)) for (const h of pieces(p))
       if (typeof h !== "string" && !seen.has(h.src) && valueAt(texts, h) === undefined) { seen.add(h.src); out.push(`${at}: ${h.src} names nothing of the work`); }

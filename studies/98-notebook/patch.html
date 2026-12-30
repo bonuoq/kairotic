@@ -33,7 +33,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); ga
 #doc p { margin: 0 0 10px; max-width: 66ch; }
 .live { font-family: var(--f-code); font-variant-numeric: tabular-nums; font-weight: 600; cursor: ew-resize; user-select: none; -webkit-user-select: none; touch-action: none; padding: 0 2px; border-radius: 3px; }
 .alt .live, .live.dragged { background: var(--ghost-soft); color: var(--ghost); }
-#others a { color: var(--accent); }
+#others a, #text a { color: var(--accent); }
 .ref { font-family: var(--f-code); font-size: 0.92em; color: var(--accent); text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; }
 code { font-family: var(--f-code); font-size: 0.92em; }
 code.code { display: block; white-space: pre-wrap; margin: 2px 0; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 6px; background: var(--box); }
@@ -55,6 +55,13 @@ code.code { display: block; white-space: pre-wrap; margin: 2px 0; padding: 10px 
 #patch { border: 1px solid var(--rule); border-radius: 6px; background: var(--sheet); overflow: hidden; }
 #patch .bar { padding: 6px 10px; border-bottom: 1px solid var(--rule); }
 #patch iframe { display: block; width: 100%; height: min(62vh, 560px); border: 0; }
+#figure { padding: 8px 10px 0; border-bottom: 1px solid var(--rule); } #figure[hidden] { display: none; } #figure:not([hidden]) ~ iframe { height: 260px; }
+#figure svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; } #figure svg[data-curve], #figure .strip { touch-action: none; cursor: ew-resize; }
+#figure .curve { fill: none; stroke: var(--ink); stroke-width: 1.5; } #figure .key-mark { stroke: var(--ink-soft); } #figure text { font: 12px var(--f-code); fill: var(--ink-soft); text-anchor: middle; }
+#figure .here { stroke: var(--kairos); stroke-width: 1.5; } #figure circle.here { fill: var(--kairos); }
+.valley { cursor: pointer; } .valley rect { fill: transparent; } .valley circle { fill: var(--sheet); stroke: var(--accent); stroke-width: 2; } .valley:hover circle, .valley:focus-visible circle { fill: var(--accent); }
+#figure .strip { height: 56px; border: 1px solid var(--ink-soft); border-radius: 7px; background: repeating-linear-gradient(90deg, var(--rule) 0 1px, var(--box) 1px 14px); }
+#figure p { margin: 8px 0; }
 #wrong { color: var(--error); font: 13px/1.45 var(--f-code); white-space: pre-wrap; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 880px) { main { grid-template-columns: minmax(0, 1fr); padding: 0 10px 40px; } #doc { padding: 14px 16px 18px; } #patch iframe { height: 420px; } }
@@ -69,7 +76,7 @@ code.code { display: block; white-space: pre-wrap; margin: 2px 0; padding: 10px 
 </header>
 <main>
   <section id="doc" aria-live="polite"><h2 id="page-title"></h2><div id="text"></div><div id="puts" class="bar"></div><div id="hear" class="bar"></div><div id="exercise" hidden></div><div id="offers"></div></section>
-  <section id="patch" aria-label="patch"><div class="bar" id="window"></div></section>
+  <section id="patch" aria-label="patch"><div class="bar" id="window"></div><div id="figure" hidden></div></section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
@@ -103,13 +110,13 @@ window.addEventListener("DOMContentLoaded", function () {
   Promise.all([import("./kairotic/notebook.mjs"), import("../_shared/live.mjs"), import("../75-voice/kairotic/edn.mjs"),
                text("./notebooks/" + name + ".edn"), text("./notebooks/" + name + ".work.edn"), text("./kairotic/window.cljs"), base.then(app),
                import("./kairotic/practice.mjs"), import("./kairotic/sound.mjs"), text("./exercises/second-voice.edn"),
-               base.then(function (b) { return text(b + "kairotic/tutorials.edn"); })]).then(function (ms) {
+               base.then(function (b) { return text(b + "kairotic/tutorials.edn"); }), import("./kairotic/beating.mjs")]).then(function (ms) {
     var w = ms[6];
     // the page has its own Hear: the frame shows the patch alone
     var st = w.document.createElement("style"); st.textContent = ".pane-head { display: none !important; }"; w.document.head.appendChild(st);
     w.scittle.core.eval_string("(in-ns 'user)\n" + ms[5]);
     window.kairoticNotebook = { name, N: { ...ms[0] }, L: { ...ms[1] }, readEdn: ms[2].readEdn, notebook: ms[3], work: ms[4], win: w.kairoticWindow, app: w,
-                                P: { ...ms[7] }, sound: ms[8].sound(), exercises: { "second-voice": ms[2].readEdn(ms[9]) }, catalog: ms[10] };
+                                P: { ...ms[7] }, sound: ms[8].sound(), exercises: { "second-voice": ms[2].readEdn(ms[9]) }, catalog: ms[10], B: { ...ms[11] } };
     scittle.core.eval_string(document.getElementById("page-cljs").textContent);
   }).catch(show);
 });
@@ -123,7 +130,7 @@ window.addEventListener("DOMContentLoaded", function () {
 ;; which line is on screen.
 
 (def K (.-kairoticNotebook js/window))
-(def N (.-N K)) (def L (.-L K)) (def WIN (.-win K)) (def P (.-P K)) (def SOUND (.-sound K))
+(def N (.-N K)) (def L (.-L K)) (def WIN (.-win K)) (def P (.-P K)) (def SOUND (.-sound K)) (def B (.-B K))
 (defn $ [id] (js/document.getElementById id))
 (defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;") (str/replace "\"" "&quot;") (str/replace "'" "&#39;")))
 (defn html! [el s] (when-not (= s (.-__html el)) (set! (.-innerHTML el) s) (set! (.-__html el) s)))
@@ -135,6 +142,8 @@ window.addEventListener("DOMContentLoaded", function () {
             "ready" {"en" "I am ready" "es" "Ya estoy"} "start" {"en" "Start" "es" "Empezar"} "over" {"en" "I have finished" "es" "He terminado"}
             "again" {"en" "Once more" "es" "Otra vez"} "keys" {"en" "Computer keys" "es" "Teclas del ordenador"} "midi" {"en" "MIDI keyboard" "es" "Teclado MIDI"}
             "look" {"en" "Look at it" "es" "Míralo"} "count" {"en" "Counting in…" "es" "Entrada…"} "play" {"en" "Play" "es" "Toca"}
+            "away" {"en" "Put it out of tune" "es" "Desafínala"} "there" {"en" "It is in tune" "es" "Ya está afinada"} "strip" {"en" "the second tone: drag left or right" "es" "el segundo sonido: arrastra a izquierda o derecha"}
+            "curve" {"en" "roughness of every interval" "es" "aspereza de cada intervalo"} "valley" {"en" "rest at" "es" "descanso en"} "seven" {"en" "how loud the seven are together, on their way out and back" "es" "cómo suenan de fuerte las siete juntas, en su ida y su vuelta"}
             "whole" {"en" "All its boxes" "es" "Todas sus cajas"} "anew" {"en" "Start over" "es" "Empezar de nuevo"} "others" {"en" "Another notebook: " "es" "Otro cuaderno: "}})
 (defn tr [k] (get-in WORDS [k @lang] k))
 (defn in-lang [x] (.inLanguage N x @lang))
@@ -164,7 +173,7 @@ window.addEventListener("DOMContentLoaded", function () {
 (defn phase "Its phase now, as the exercise writes it, or nil." []
   (when (exercise) (aget (.-states (here)) (.-phase @BOOK))))
 (def NOTEBOOKS "The notebooks over a patch, and their titles." {"canon" {:en "A melody that follows itself" :es "Una melodía que se sigue a sí misma"} "prelude" {:en "From a tune to a prelude" :es "De una melodía a un preludio"} "chorale" {:en "A figured chorale, two ways" :es "Un coral figurado, por dos caminos"}
-   "patterns" {:en "A pattern of your own" :es "Un pattern tuyo"}})
+   "patterns" {:en "A pattern of your own" :es "Un pattern tuyo"} "beating" {:en "Two tones that beat" :es "Dos sonidos que baten"}})
 (defn on-screen [] (.-on (.state WIN)))
 
 ;; ── drawn ──
@@ -180,15 +189,45 @@ window.addEventListener("DOMContentLoaded", function () {
           (nil? at) (str "<span title='" (esc (.-src h)) "'>…</span>")   ; (the reader took that box away)
           (= 2 (count path)) (str "<code class='code'>" (str/join (for [x (array-seq (.codePieces L (.-text at)))] (if (string? x) (esc x) (value-html (.concat path (.-path x)) (.-text x))))) "</code>")
           :else (value-html path (.-text at)))))))
-(defn words-html [s] (-> (esc s) (str/replace #"`([^`]+)`" "<code>$1</code>") (str/replace #"\*([^*]+)\*" "<em>$1</em>")))
+(defn words-html [s] (-> (esc s) (str/replace #"`([^`]+)`" "<code>$1</code>") (str/replace #"\*([^*]+)\*" "<em>$1</em>") (str/replace #"\[([^\]]+)\]\((https://[^)\s]+)\)" "<a href='$2' target='_blank' rel='noopener'>$1</a>")))
 (defn paragraph [p] (str "<p>" (str/join (map #(if (string? %) (words-html %) (hole-html %)) (array-seq (.pieces L p)))) "</p>"))
 (defn button [act k & [attrs]] (str "<button data-act='" act "' " attrs ">" (esc k) "</button>"))
+;; ── a page's figure and its tuning: worked out from numbers of the work, which they write too (beating.mjs) ──
+(defn number-at [path] (.valueAt N (texts) #js {:path path}))
+(defn figure-of "The numbers its page's figure is drawn from, by their names." []
+  (when-let [f (.-figure (here))] (into {:kind (.-kind f)} (for [[k p] (array-seq (js/Object.entries f)) :when (array? p)] [(keyword k) (number-at p)]))))
+(defn timbre [] (let [{:keys [freq partials stretch]} (figure-of)] [freq #js {:partials partials :stretch stretch}]))
+(defn page-now "The page, the scales its :puts write ({valleys} {piano}) read off its figure." []
+  (let [p (here)]
+    (if-not (and (.-puts p) (= "roughness" (some-> (.-figure p) .-kind))) p
+      (let [[f t] (timbre) vs (.valleys B (.curve B f t)) said {"{valleys}" (.scale B vs) "{piano}" (.scale B vs #js {:piano true})}]
+        (js/Object.assign #js {} p #js {:puts (.map (.-puts p) (fn [x] (if-let [s (said (.-as x))] (js/Object.assign #js {} x #js {:as s :exact true}) x)))})))))
+(defn tuned-words [cents every]
+  (let [c (.toFixed (js/Math.abs cents) 1) es (= @lang "es") c (if es (str/replace c "." ",") c)]
+    (str (if es (str "Te has quedado a " c " cents. ") (str "You stopped " c " cents away. "))
+         (if (> every 60) (if es "Ya no se oye batir." "It cannot be heard to beat.")
+             (let [n (js/Math.round (if (< every 0.67) (/ 1 every) every))]
+               (if (< every 0.67) (if es (str "Aún bate unas " n " veces por segundo.") (str "It still beats some " n " times a second."))
+                   (if es (str "Aún bate una vez cada " n " s.") (str "It still beats once every " n " s."))))))))
+(defn figure-html []
+  (let [{:keys [kind freq ratio partials stretch rise apart]} (figure-of) h (:heard @S)]
+    (str (case kind
+           "roughness" (.drawRoughness B #js {:freq freq :r ratio :partials partials :stretch stretch} #js {:label (tr "curve") :valley (tr "valley")})
+           "seven" (.drawSeven B #js {:rise rise :apart apart} (when (and h (= (:struck h) (.-hear (here)))) (- (now) (:t h))) #js {:label (tr "seven")})
+           "")
+         (when (.-tune (here))
+           (str "<div class='strip' data-strip role='slider' tabindex='0' aria-valuetext='?' aria-label='" (esc (tr "strip")) "'></div>"
+                "<div class='bar'>" (button "away" (tr "away")) (button "there" (tr "there")) "</div>"
+                "<p role='status'>" (esc (if-let [{:keys [cents every]} (:tuned @S)] (tuned-words cents every) "")) "</p>")))))
 ;; what the page can write in the reader's code: pressed while it is there
 (defn puts-html []
-  (let [p (here)]
-    (when (.-puts p)
+  (let [p (page-now)]
+    (str
+     ;; (:sets: numbers of the work it can set at once)
+     (str/join (map-indexed (fn [i x] (str "<button data-act='set' data-set='" i "' aria-pressed='" (= (.-to x) (number-at (.-at x))) "'>" (words-html (in-lang (.-say x))) "</button>")) (array-seq (or (.-sets p) #js []))))
+     (when (.-puts p)
       (str/join (map-indexed (fn [i st] (str "<button data-act='put' data-put='" i "' aria-pressed='" (.-on st) "'" (when-not (.-can st) " disabled") ">" (words-html (in-lang (.-say (aget (.-puts p) i)))) "</button>"))
-                             (array-seq (.puts N p (texts))))))))
+                             (array-seq (.puts N p (texts)))))))))
 (defn told-words "What happened, in words: no mark." [j]
   (let [es (= @lang "es") n (.-wrong j) bars (fn [xs] (str/join ", " (array-seq xs)))]
     (str (if es (str "Han sonado " (.-heard j) " de " (.-of j) " notas") (str (.-heard j) " of " (.-of j) " notes sounded"))
@@ -211,7 +250,7 @@ window.addEventListener("DOMContentLoaded", function () {
   (let [st (.state WIN) on (.-on st) how (aget (.-lines st) on) os (array-seq (.offers @BOOK (now))) p (here) read (set (array-seq (.-pages @BOOK)))
         focus js/document.activeElement
         again (when-let [d (some-> focus .-dataset)] (cond (.-path d) (str "[data-path='" (.-path d) "']") (.-ref d) (str "[data-ref='" (.-ref d) "']")
-                                                          (.-put d) (str "[data-put='" (.-put d) "']") (.-act d) (str "[data-act='" (.-act d) "']") (.-go d) (str "nav [data-go='" (.-go d) "']")))]
+                                                          (.-put d) (str "[data-put='" (.-put d) "']") (.-set d) (str "[data-set='" (.-set d) "']") (.-act d) (str "[data-act='" (.-act d) "']") (some? (.-strip d)) "[data-strip]" (.-valley d) (str "[data-valley='" (.-valley d) "']") (.-go d) (str "nav [data-go='" (.-go d) "']")))]
     (set! (.-lang js/document.documentElement) @lang)
     (set! (.-textContent ($ "title")) (in-lang (.-title nb)))
     (set! (.-textContent ($ "about")) (in-lang (.-about nb)))
@@ -226,6 +265,8 @@ window.addEventListener("DOMContentLoaded", function () {
     (set! (.-hidden ($ "over")) (not (or (seq (array-seq (.-walk @BOOK))) (some #(= "reader" %) (array-seq (js/Object.values (.-lines st)))))))
     (set! (.-textContent ($ "over")) (tr "anew"))
     (html! ($ "hear") (if (and (.-playing st) (not (:take @S))) (button "stop" (tr "stop") "class='sounds'") (button "hear" (tr "hear"))))
+    (set! (.-hidden ($ "figure")) (not (or (.-figure p) (.-tune p))))
+    (html! ($ "figure") (figure-html))
     (set! (.-hidden ($ "exercise")) (nil? (exercise)))
     (when (exercise) (html! ($ "exercise") (exercise-html)))
     ;; the window: the line on screen, as it stands, and all of it if what is shown is a part
@@ -278,7 +319,7 @@ window.addEventListener("DOMContentLoaded", function () {
 (defn quiet! [] (.stop WIN) (stopped!))
 (defn open-page! "The page the reader is on now: silence, and its first line on screen." []
   (when (:take @S) (.stop SOUND) (.stop WIN))
-  (swap! S assoc :take nil :played [] :judged nil :why nil :said nil)
+  (swap! S assoc :take nil :played [] :judged nil :why nil :said nil :tuned nil)
   (let [struck (.-hear (here))]
     (if (and struck (= struck (:struck (:heard @S))) (.-playing (.state WIN)))
       (swap! S update :heard assoc :of (aget (.-lines (here)) 0) :t (now))   ; (this page strikes what already sounds: it goes on)
@@ -292,7 +333,7 @@ window.addEventListener("DOMContentLoaded", function () {
     (swap! S assoc :heard {:of line :t (now) :struck struck})
     (render!)))
 (defn put! [i]
-  (when-let [w (.put N (here) (texts) i (clj->js (:was @S {})))]
+  (when-let [w (.put N (page-now) (texts) i (clj->js (:was @S {})))]
     (swap! S assoc :was (js->clj (.-was w)))
     (.write WIN (aget (.-of w) 0) (aget (.-of w) 1) (.-text w) true true)
     (look!)))
@@ -384,6 +425,35 @@ window.addEventListener("DOMContentLoaded", function () {
             (when-let [up ({"ArrowUp" 1 "ArrowRight" 1 "ArrowDown" -1 "ArrowLeft" -1} (.-key e))]
               (.preventDefault e)
               (write! (path-of el) (.nudge L (.-textContent el) up #js {:fine (.-shiftKey e)}) true) (look!)))))
+;; ── on the figure: a valley pressed, the curve gone along, the second tone tuned by ear ──
+(defonce HAND (atom nil))
+(defn ratio-to! [path cents keep?] (write! path (.toFixed (.ratio B cents) 5) keep?))
+(defn along [e] (let [r (.getBoundingClientRect (js/document.querySelector "#figure svg"))] (.centsAt B (* 660 (/ (- (.-clientX e) (.-left r)) (.-width r))))))
+(defn handled [e]
+  (let [{:keys [kind path x from]} @HAND] (if (= kind :curve) (along e) (+ from (* (- (.-clientX e) x) (if (.-shiftKey e) 0.04 0.2))))))
+(defn valley! [el] (ratio-to! (.. (here) -figure -ratio) (js/parseFloat (.. el -dataset -valley)) true) (look!))
+(.addEventListener ($ "figure") "pointerdown"
+  (fn [e] (let [t (.-target e) v (.closest t "[data-valley]")]
+            (cond v (do (.preventDefault e) (valley! v))
+                  (.closest t "[data-curve]") (let [p (.. (here) -figure -ratio)] (.preventDefault e) (reset! HAND {:kind :curve :path p :was (number-at p) :to (along e)}) (ratio-to! p (along e) false) (render!))
+                  (.closest t "[data-strip]") (let [p (.. (here) -tune -at)] (.preventDefault e) (.focus (.closest t "[data-strip]")) (swap! S assoc :tuned nil)
+                                                (reset! HAND {:kind :strip :path p :was (number-at p) :x (.-clientX e) :from (.cents B (number-at p))}))))))
+(.addEventListener js/window "pointermove" (fn [e] (when @HAND (let [c (handled e)] (swap! HAND assoc :to c) (ratio-to! (:path @HAND) c false) (render!)))))
+(defn let-go! [keep?] (when-let [{:keys [path to was]} @HAND] (reset! HAND nil) (when to (if keep? (ratio-to! path to true) (write! path (str was) true))) (look!)))
+(.addEventListener js/window "pointerup" (fn [_] (let-go! true)))
+(.addEventListener js/window "pointercancel" (fn [_] (let-go! false)))
+(.addEventListener ($ "figure") "keydown"
+  (fn [e] (let [t (.-target e) by ({"ArrowUp" 1 "ArrowRight" 1 "ArrowDown" -1 "ArrowLeft" -1} (.-key e))]
+            (cond (and (.closest t "[data-valley]") (#{"Enter" " "} (.-key e))) (do (.preventDefault e) (valley! (.closest t "[data-valley]")))
+                  (and by (.closest t "[data-strip]")) (let [p (.. (here) -tune -at)] (.preventDefault e) (swap! S assoc :tuned nil) (ratio-to! p (+ (.cents B (number-at p)) (* by (if (.-shiftKey e) 0.2 1))) true) (look!))))))
+(defn away! "The second tone put 25 to 45 cents from where it should be, above or below: by how much is not said." []
+  (let [t (.-tune (here))] (swap! S assoc :tuned nil)
+    (ratio-to! (.-at t) (+ (.cents B (.-to t)) (* (if (< (js/Math.random) 0.5) -1 1) (+ 25 (* 20 (js/Math.random))))) true) (look!)))
+(defn there! "How near the reader has come, told to the plan." []
+  (let [t (.-tune (here)) r (number-at (.-at t)) cents (- (.cents B r) (.cents B (.-to t))) hz (.beats B (number-at (.-freq t)) r (.-partials t))]
+    (swap! S assoc :tuned {:cents cents :every (/ 1 (max hz 1e-6))})
+    (happened! {:event "tuned" :of (aget (.-lines (here)) 0) :near (< (js/Math.abs cents) 3)}) (render!)))
+
 (doseq [k ["keydown" "keyup"]] (.addEventListener js/window k (fn [e] (.toggle (.-classList js/document.body) "alt" (.-altKey e)))))
 (.addEventListener js/window "blur" (fn [_] (.remove (.-classList js/document.body) "alt")))
 (.addEventListener js/document "click"
@@ -400,6 +470,8 @@ window.addEventListener("DOMContentLoaded", function () {
                   "ready" (do (.end @BOOK "read" (now)) (render!)) "start" (when-not (:take @S) (start!)) "over" (over!)
                   "again" (do (.jump @BOOK (.-page @BOOK) (now)) (open-page!))
                   "hear" (when-not (:take @S) (hear!)) "stop" (do (quiet!) (render!))
+                  "set" (let [x (aget (.-sets (here)) (js/parseInt (.-set d) 10))] (write! (.-at x) (str (.-to x)) true) (look!))
+                  "away" (away!) "there" (there!)
                   "put" (put! (js/parseInt (.-put d) 10))
                   "whole" (do (swap! S update :whole not) (show! (on-screen)))
                   "author" (do (.author WIN (on-screen)) (save!) (render!)) "mine" (do (.mine WIN (on-screen)) (save!) (render!))
@@ -411,10 +483,10 @@ window.addEventListener("DOMContentLoaded", function () {
   (.time @BOOK (now))
   (.place WIN)
   (judge! false)
-  (when-not @DRAG
+  (when-not (or @DRAG @HAND)
     (doseq [n (array-seq (.changed WIN))] (happened! {:event "value/changed" :of n}))
     (when (and (:heard @S) (not (.-playing (.state WIN)))) (stopped!)))
-  (when (and @UNSAVED (not @DRAG)) (save!))
+  (when (and @UNSAVED (not (or @DRAG @HAND))) (save!))
   (render!))
 
 (let [wrong (.problems N nb (js/Object.assign #js {} (.readPatches N (.-work K)) (js/Object.fromEntries (.map (js/Object.entries (.-lines LENT)) (fn [e] #js [(aget e 0) (.boxes N (aget e 1))])))))]

@@ -79,13 +79,14 @@
 
 (defn nb-write!
   "The text of a box of a line, or its code (code?). Not kept, it is seen and heard while it is dragged (a ghost, on the line on screen);
-   kept, it is one point of the line's history."
+   kept, it is one point of the line's history. A message is sent as it changes, so that what its number moves is heard."
   [nm id text keep? code?]
-  (let [lid (nb-id nm)]
+  (let [lid (nb-id nm) sent (fn [] (when (and (= lid (active-line)) (eng/running?) (= "msg" (box-class text))) (send! (nb-box id) :bang)))]
     (if keep?
       (nb-on lid (fn [] (let [id (nb-box id) _ (discard! id) b (get-in (current) [:boxes id])]
                           (when-not (= text (if code? (get-in b [:data :source]) (:text b))) (if code? (code id text) (text! id text))))))
-      (when (= lid (active-line)) (preview! {(if code? :sources :texts) {(nb-box id) text}})))))
+      (when (= lid (active-line)) (preview! {(if code? :sources :texts) {(nb-box id) text}})))
+    (sent)))
 
 (defn nb-turn!
   "Writes patch p on a line, as one event (the components it carries stay): everything that uses the line follows it."
@@ -124,7 +125,7 @@
 (defn nb-fed "The boxes of the line on screen that a box is wired to." [id] (let [id (nb-box id)] (for [[from _ to] (:lines (current)) :when (= from id)] to)))
 
 (defn nb-hush!
-  "Silence: what the struck box started is told to stop, and the player that follows it (a ramp's). The patch goes on
+  "Silence: what the struck box started is told to stop (a faust~, by closing its gate), and the player that follows it (a ramp's). The patch goes on
    running, for stopping it would undo what the reader has chosen in its boxes (a row pressed is the box's state, and ■
    starts them anew). A line that plays on its own is stopped with ■, as a lesson is."
   []
@@ -135,7 +136,7 @@
         (stop)
         (nb-on main-line (fn [] (let [fed (nb-fed id) player? (fn [to] (= "player" (box-class (:text (get-in (current) [:boxes to])))))]
                                   (doseq [to (distinct (concat fed (filter player? (mapcat nb-fed fed))))]
-                                    (send! to :stop) (when speed (send! to [:speed 1])))))))))
+                                    (send! to (if (= "faust~" (box-class (:text (get-in (current) [:boxes to])))) [:gate 0] :stop)) (when speed (send! to [:speed 1])))))))))
   :ok)
 
 (defn nb-hear!

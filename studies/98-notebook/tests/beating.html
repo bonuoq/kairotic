@@ -1,0 +1,133 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 98 · the notebook of beats · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../patch.html?notebook=beating" style="width:1280px;height:900px;border:0"></iframe>
+<script type="module">
+// The notebook of two tones that beat read as a reader would, with the app in its frame (node site/build.mjs first): the
+// beats are counted in what sounds, the second tone tuned on the strip, the curve gone along and its valleys pressed, the
+// seven tones followed, the timbre changed, and its valleys written in the tune.
+localStorage.setItem("kairotic.lang", "en");
+const KEY = "kairotic.notebook.beating";
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+const rest = (ms) => new Promise((r) => setTimeout(r, ms));
+const wait = async (ok, ms = 10000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await rest(50); } return false; };
+let w, d, win, app;
+const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)];
+const opened = async () => {
+  frame.contentWindow.location.reload();
+  await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+  w = frame.contentWindow; d = frame.contentDocument;
+  w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+  if (!(await wait(() => w.kairoticReady || $("#status").textContent.startsWith("Error"), 90000)) || !w.kairoticReady) throw new Error($("#status").textContent);
+  ({ win, app } = w.kairoticNotebook);
+};
+const clj = (s) => app.scittle.core.eval_string(`(in-ns 'user) (pr-str (do ${s}))`);
+const go = (id) => $(`#map [data-go="${id}"]`).click(), press = (act) => $(`[data-act="${act}"]`).click();
+const put = (k) => $(`[data-put="${k}"]`).click(), set = (k) => $(`[data-set="${k}"]`).click(), pressed = (s) => $(s).getAttribute("aria-pressed") === "true";
+const offers = () => $$("#offers .offer b").map((b) => b.textContent).join();
+const point = (type, el, x, y) => el.dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+const text = (b) => { const x = win.texts()["@main"][b]; return typeof x === "string" ? x : x.text; };
+const num = (b) => parseFloat(text(b).split(" ").at(-1)), cents = () => 1200 * Math.log2(num("ratio"));
+const scale = () => win.texts()["@main"].tune.code.match(/:scale (\[[^\]]*\])/)[1];
+// what the scope~ of the patch last drew: the height of each of 160 slices of a second (some 35 points, a level of 1)
+const loud = () => { const p = JSON.parse(clj('(str/join " " (map second (:pts (second (last-shown (rid :scope))))))')).split(" ").map(Number); return p.length === 320 ? Array.from({ length: 160 }, (_, i) => Math.abs(p[2 * i + 1] - p[2 * i]) / 70) : []; };
+const most = () => Math.max(0, ...loud());
+// how many times it swells in that second: from under a third of the loudest to over two thirds
+const swells = () => { const l = loud(), top = Math.max(...l); let n = 0, low = false; for (const v of l) if (v < top / 3) low = true; else if (low && v > (2 * top) / 3) { n++; low = false; } return n; };
+const steady = () => { const l = loud(), top = Math.max(...l); return l.length === 160 && top > 0.05 && Math.min(...l) > 0.9 * top; };
+const silent = () => most() < 0.001;
+const curve = () => $("#figure svg[data-curve]"), valleys = () => $$("#figure .valley text").map((t) => t.textContent).join(" ");
+const at = (c) => { const b = curve().getBoundingClientRect(); return [b.left + ((12 + (636 * c) / 1300) / 660) * b.width, b.top + 30]; };
+const status = () => $('#figure [role="status"]').textContent;
+try {
+  await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+  localStorage.removeItem(KEY);
+  await opened();
+  const shown = clj("(mapv (fn [[id b]] (:name b)) (:boxes (scene-of (current))))");
+  is(`it opens on two tones, no problems in the notebook (${$("#wrong").textContent})`, $("#wrong").textContent === "" && $("#page-title").textContent === "Almost the same note" && shown === "[:scope]" && $("#figure").hidden);
+  press("hear");
+  is("220 Hz and 1.02 times 220, heard: four or five beats in a second", await wait(() => most() > 0.1 && [4, 5].includes(swells()), 30000));
+
+  // a number of the text dragged: heard while it moves
+  const el = $$("#text .live")[1], b = el.getBoundingClientRect(), x = b.left + 3, y = b.top + 8;
+  point("pointerdown", el, x, y); point("pointermove", w, x + 12, y); point("pointermove", w, x + 48, y);
+  const going = $$("#text .live")[1].textContent;
+  is(`dragged up (${going}) and not let go: it beats faster already`, +going > 1.03 && await wait(() => swells() > 6, 6000));
+  point("pointerup", w, x + 48, y);
+  is(`…let go, it is written (${num("ratio")}), and a way on offered (${offers()})`, num("ratio") === +going && offers() === "To tune is to stop the pulse");
+
+  // tuned by ear
+  go("tune");
+  is("the next page: the sound goes on, and there is a strip with no number", $('[data-act="stop"]') && $("[data-strip]") && !$$("#text .live").length);
+  press("away");
+  const off = cents();
+  is("put out of tune, 25 to 45 cents, and not told", Math.abs(off) >= 24.9 && Math.abs(off) <= 45.1 && !/\d/.test($("#figure").textContent));
+  press("there");
+  is(`said to be there when it is not: how far it is, and no way on (${status()})`, status().includes(Math.abs(off).toFixed(1)) && offers() === "");
+  const s = $("[data-strip]").getBoundingClientRect(), from = s.left + 300, to = from - off / 0.2;
+  point("pointerdown", $("[data-strip]"), from, s.top + 20); point("pointermove", w, to, s.top + 20); point("pointerup", w, to, s.top + 20);
+  is(`the strip dragged until the beat stops (${cents().toFixed(2)} cents)`, Math.abs(cents()) < 0.5 && await wait(steady, 8000));
+  press("there");
+  is(`…told, and two ways on (${status()} ${offers()})`, /You stopped 0\.\d cents away/.test(status()) && offers() === "From a pulse to roughness,So slow that it is a rhythm");
+
+  // the curve
+  go("rough");
+  is("one partial: a hill, and no valley but the unison", valleys() === "1/1" && $('[data-act="stop"]'));
+  point("pointerdown", curve(), ...at(100)); point("pointermove", w, ...at(300));
+  is("gone along: the place follows before it is let go", Math.abs($("#figure circle.here").getAttribute("cx") - (12 + (636 * 300) / 1300)) < 1);
+  point("pointerup", w, ...at(300));
+  is(`…and is written: ${cents().toFixed(1)} cents`, Math.abs(cents() - 300) < 2);
+
+  // seven tones
+  go("slow");
+  is("another sound: turning the page is silence", !$('[data-act="stop"]') && await wait(silent, 6000) && !$("#figure line.here"));
+  set(0);
+  is("the way out in 15 seconds, by a button", num("rise") === 15 && pressed('[data-set="0"]'));
+  press("hear");
+  const place = () => +$("#figure line.here").getAttribute("x1");
+  is("the seven sound, and the figure says where they are", await wait(() => most() > 0.05 && $("#figure line.here"), 8000));
+  const p0 = place();
+  is("…going on", await wait(() => place() > p0 + 10, 6000));
+  press("stop");
+  is("stopped: silence, and no place", await wait(() => silent() && !$("#figure line.here"), 6000));
+
+  // partials, and where they rest
+  go("rests"); set(0);
+  is(`six partials: six rests besides the unison, each a simple ratio (${valleys()})`, num("partials") === 6 && valleys() === "1/1 6/5 5/4 4/3 3/2 5/3 2/1");
+  press("hear");
+  point("pointerdown", $$("#figure .valley")[4], 0, 0);
+  is(`a valley pressed: the fifth (${num("ratio")}), and nothing beats`, Math.abs(num("ratio") - 1.5) < 0.0005 && await wait(steady, 8000));
+  go("piano"); set(3);
+  is("a piano's third beats", num("ratio") === 1.25992 && await wait(() => most() > 0.1 && !steady(), 6000));
+  go("stretch"); set(0);
+  is(`the partials stretched: the rests go with them (${valleys()})`, num("stretch") === 1.05 && valleys() === "1/1 332 406 523 737 929 1260");
+
+  // the tune, on the rests of the timbre
+  go("yours");
+  is("the last page: silence, a piano's keys in the tune", await wait(silent, 6000) && scale() === "[0 3 4 5 7 9 12]");
+  put(0);
+  is(`the valleys of the timbre written in it (${scale()})`, scale() === "[0 3.32 4.06 5.23 7.37 9.29 12.6]" && pressed('[data-put="0"]'));
+  press("hear");
+  is("the tune is heard", await wait(() => most() > 0.03, 10000));
+  put(1);
+  is(`the nearest keys of a piano instead (${scale()})`, scale() === "[0 3 4 5 7 9 13]" && !pressed('[data-put="0"]') && pressed('[data-put="1"]'));
+  press("stop");
+  is("stopped, and its last note let ring", await wait(silent, 12000));
+
+  // kept, and in Spanish
+  put(0);
+  await rest(600);
+  await opened();
+  is("loaded again: the page and what was changed are there", $("#page-title").textContent === "Your tuning" && scale() === "[0 3.32 4.06 5.23 7.37 9.29 12.6]" && num("stretch") === 1.05);
+  $("#lang").click();
+  is("in Spanish too", $("#title").textContent === "Dos sonidos que baten" && $('[data-put="1"]').textContent === "las teclas de piano más cercanas");
+} catch (e) { is("no error: " + (e.stack || e), false); }
+is("no page errors" + (errors.length ? ": " + errors.join(" · ") : ""), !errors.length);
+const failed = results.filter((r) => !r[1]).map((r) => r[0]);
+document.getElementById("out").textContent = results.map((r) => (r[1] ? "✓ " : "✗ ") + r[0]).join("\n");
+window.kairoticResults = { total: results.length, failed };
+</script>
