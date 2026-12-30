@@ -157,7 +157,7 @@ Notation components return musical trees ([musical trees](mt.md)).
 - 🔴 A figured bass under any melody — Study 94: four engines answer the same challenge through Study 91's contract, as a chorale or as a continuo, heard blind; how much moves is a level of the figuration
 - 🔴 Modulation — Study 95: the ways from one key to another after Max Reger's 100 examples, counted and offered in the order of his habits, and the ways through an enharmony after IJzerman; Study 96 finds the doors under a given melody
 - 🔴 Chorale preludes — Study 97 [#342](https://github.com/bonuoq/kairotic/discussions/342): a chorale's phrase in whole notes among its own melody; the bass a step of its own and the harmony by the figuration's beat, counted in Bach's preludes; a whole chorale with its plan of keys and one stock of motives
-- 🔴 A composition assistant — Study 101 [#650](https://github.com/bonuoq/kairotic/discussions/650): a tree wired to `cac judge` is judged while you write in its continuum, and shown what could come next; next, in the app, and four voices
+- 🔴 A composition assistant — Study 101 [#650](https://github.com/bonuoq/kairotic/discussions/650): a tree wired to `cac assist` and back: it marks what you write in its continuum, and shows what could come next; next, in the app, and four voices
 
 ## Claude in Kairotic (`assistant`, agents)
 

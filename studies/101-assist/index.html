@@ -1,10 +1,10 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 <meta charset="utf-8">
-<title>Kairotic Study 101 · judge</title>
+<title>Kairotic Study 101 · assist</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-/* Study 101 · judge: a tree wired to cac judge, which warns and offers while a voice is written. */
+/* Study 101 · assist: a tree wired to cac assist, which warns and offers while a voice is written. */
 :root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
         --accent: #2f55d4; --ghost: #7a52cc; --ghost-soft: rgba(122, 82, 204, 0.14); --kairos: #b4472e; --error: #b42318; --sel: #f5b301;
         --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
@@ -40,13 +40,16 @@ kbd { font: 12px var(--f-code); border: 1px solid var(--rule); border-radius: 3p
 .lines { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }
 .lines button { border: 1.5px dashed var(--ghost); text-align: left; padding: 6px 8px; font-size: 13px; }
 .lines svg { display: block; width: 100%; height: auto; } .lines .w { fill: var(--ink); } .lines .g { fill: var(--ghost); }
-/* the patch: a tree, its wires, its judges */
-.judges { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
-.judge { position: relative; border: 1.5px solid var(--ink-soft); border-radius: 4px; background: var(--box); padding: 10px 12px; margin-top: 34px; min-width: 0; }
-.judge.on { border-color: var(--accent); }
-.judge::before { content: ""; position: absolute; left: 22px; top: -36px; height: 35px; border-left: 4px double var(--ink); }
-.judge.off::before { display: none; } .judge.off .body { opacity: .5; }
-.wire { position: absolute; left: 36px; top: -33px; min-height: 26px; padding: 1px 9px; font-size: 13px; }
+/* the patch: a tree, its wires, its assistants */
+.assistants { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.assist { position: relative; border: 1.5px solid var(--ink-soft); border-radius: 4px; background: var(--box); padding: 10px 12px; margin-top: 34px; min-width: 0; }
+.assist.on { border-color: var(--accent); }
+.assist::before { content: ""; position: absolute; left: 22px; top: -36px; height: 35px; border-left: 4px double var(--ink); }
+.assist.off::before { display: none; } .assist.off .body { opacity: .5; }
+/* (the wire back closes a loop: the colour of a feedback loop, docs/interface.md) */
+.assist::after { content: ""; position: absolute; right: 22px; top: -36px; height: 35px; border-left: 4px double var(--kairos); }
+.assist.off::after, .assist.noback::after { display: none; }
+.wire { position: absolute; left: 36px; top: -33px; min-height: 26px; padding: 1px 9px; font-size: 13px; } .wire.back { left: auto; right: 36px; }
 .box-text { width: 100%; height: 58px; font: 13px/1.45 var(--f-code); background: var(--sheet); border: 1px solid var(--rule); border-radius: 4px; padding: 6px 8px; resize: vertical; }
 ul { list-style: none; margin: 0; padding: 0; } li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 4px 0; }
 li .w { border: 0; background: none; color: var(--error); text-align: left; padding: 0; min-height: 0; }
@@ -76,9 +79,9 @@ svg.ct { display: block; user-select: none; }
 .now { stroke: var(--kairos); stroke-width: 2; }
 </style>
 <header>
-  <h1>Kairotic Study 101 · judge: a wire to somebody who listens while you write</h1>
-  <p>A melody over a bass, written in the tree's continuum. A wire takes the tree to a <code>cac judge</code>, and the judge answers on the tree itself:
-  <b>it marks what breaks its rules, with the reason, and leaves it written</b>; asked with <kbd>⌥</kbd>, it shows what could come next. Take the wire away and nobody judges.</p>
+  <h1>Kairotic Study 101 · assist: someone who listens while you write, wired back to the tree</h1>
+  <p>A melody over a bass, written in the tree's continuum. One wire takes the tree to a <code>cac assist</code>, and another brings back what it has to say, on the tree itself:
+  <b>it marks what breaks its rules, with the reason, and leaves it written</b>; asked with <kbd>⌥</kbd>, it shows what could come next. Take the wire back away and it only speaks in its box; take both, and nobody listens.</p>
 </header>
 <main>
   <section>
@@ -102,8 +105,8 @@ svg.ct { display: block; user-select: none; }
       <div class="lines" id="lines"></div>
       <p class="key">Point at a line to see it on the staff; a click keeps it.</p>
     </div>
-    <div class="judges" id="judges"></div>
-    <div class="bar" style="margin:14px 0 0"><button id="another">Wire a second judge</button></div>
+    <div class="assistants" id="assistants"></div>
+    <div class="bar" style="margin:14px 0 0"><button id="another">Wire a second assistant</button></div>
   </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
@@ -122,10 +125,10 @@ window.kairoticVerovio.catch(function () {});
 window.addEventListener("DOMContentLoaded", async function () {
   try {
     const text = async (us) => { for (const u of us) { const r = await fetch(u, { cache: "no-cache" }).catch(() => null); if (r && r.ok) return r.text(); } throw new Error("could not read " + us[0]); };
-    const J = import("./kairotic/judge.mjs");
+    const J = import("./kairotic/assist.mjs");
     for (const f of ["score", "canvas", "spell", "mt", "tempo", "bits", "compress", "motif", "quantize", "optics", "lens", "mei", "continuum"])
       scittle.core.eval_string(await text(["../../core/kairotic/" + f + ".cljs", "../../kairotic/" + f + ".cljs"]));
-    window.kairoticJudge = { J: { ...(await J) }, pieces: await text(["kairotic/pieces.edn"]) };
+    window.kairoticAssist = { J: { ...(await J) }, pieces: await text(["kairotic/pieces.edn"]) };
     scittle.core.eval_string(await text(["kairotic/page.cljs"]));
   } catch (e) { const s = document.getElementById("status"); s.textContent = "Error: " + ((e && e.message) || e); s.className = "err"; console.error(e); }
 });

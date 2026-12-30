@@ -157,7 +157,7 @@ Los componentes de notación devuelven árboles musicales ([musical trees](mt.es
 - 🔴 Un bajo cifrado bajo cualquier melodía — Estudio 94: cuatro motores responden al mismo reto a través del contrato del Estudio 91, como coral o como continuo, escuchados a ciegas; cuánto se mueve es un nivel de la figuración
 - 🔴 Modulación — Estudio 95: los caminos de una tonalidad a otra según los 100 ejemplos de Max Reger, contados y ofrecidos en el orden de sus costumbres, y los caminos por una enarmonía según IJzerman; el Estudio 96 encuentra las puertas bajo una melodía dada
 - 🔴 Preludios corales — Estudio 97 [#342](https://github.com/bonuoq/kairotic/discussions/342): una frase de un coral en redondas entre su propia melodía; el bajo como paso propio y la armonía al pulso de la figuración, contados en los preludios de Bach; un coral entero con su plan tonal y una sola colección de motivos
-- 🔴 Un asistente de composición — Estudio 101 [#650](https://github.com/bonuoq/kairotic/discussions/650): un tree cableado a `cac judge` se juzga mientras escribes en su continuum, y enseña qué podría venir; después, en la app y a cuatro voces
+- 🔴 Un asistente de composición — Estudio 101 [#650](https://github.com/bonuoq/kairotic/discussions/650): un tree enlazado a `cac assist` y de vuelta: marca lo que escribes en su continuum, y enseña qué podría venir; después, en la app y a cuatro voces
 
 ## Claude en Kairotic (`assistant`, agentes)
 
