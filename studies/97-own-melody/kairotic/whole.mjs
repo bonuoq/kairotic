@@ -259,9 +259,9 @@ return squint_core.not(squint_core.get(x, "why"));
 return f.read_figure(x, per_37);
 
 }), figures_19))) : (usual_68))));
-const F_70 = [E_64, lead_38, lead_draw_34, squint_core.mapv("id", made_69), late_39, late_draw_35, squint_core.get(asked, "orders")];
+const F_70 = [E_64, lead_38, lead_draw_34, squint_core.mapv("id", made_69), late_39, late_draw_35, squint_core.get(asked, "order")];
 const r2_71 = step(store, "led", F_70, (function () {
-return nu.nuanced(P_63, f.led(P_63, r1_66, made_69, ({"amount": lead_38, "graces": true, "seed": lead_draw_34, "orders": squint_core.get(asked, "orders"), "bonus": 3})), ({"amount": late_39, "pins": ({}), "seed": late_draw_35}));
+return nu.nuanced(P_63, f.led(P_63, r1_66, made_69, ({"amount": lead_38, "graces": true, "seed": lead_draw_34, "order": squint_core.get(asked, "order")})), ({"amount": late_39, "pins": ({}), "seed": late_draw_35}));
 
 }));
 const still_72 = (kind_40 === "still");
@@ -269,9 +269,9 @@ const stock_73 = ((still_72) ? (null) : (step(store, "stock", F_70, (function ()
 return m.stock(P_63, r2_71, null, null, true);
 
 }))));
-const G_74 = [F_70, kind_40, links_24, asks_27, squint_core.get(asked, "same")];
+const G_74 = [F_70, kind_40, links_24, asks_27];
 const W_75 = ((still_72) ? (null) : (step(store, "world", G_74, (function () {
-const how_76 = ({"manner": kind_40, "motives": squint_core.vec(squint_core.range(squint_core.min(c.USED, squint_core.count(squint_core.get(P_63, "motives"))))), "links": ((!(links_24 == null)) ? (links_24) : (c.LINKS)), "graces": "bach", "passing": "bach", "home": !free_QMARK__65, "same": squint_core.get(asked, "same"), "stock": stock_73});
+const how_76 = ({"manner": kind_40, "motives": squint_core.vec(squint_core.range(squint_core.min(c.USED, squint_core.count(squint_core.get(P_63, "motives"))))), "links": ((!(links_24 == null)) ? (links_24) : (c.LINKS)), "graces": "bach", "passing": "bach", "home": !free_QMARK__65, "stock": stock_73});
 return m.world(P_63, r2_71, ((squint_core.truth_(asks_27)) ? (asks_27) : (({}))), ({...how_76,["counter"]:squint_core.get(squint_core.nth(m.counters(P_63, stock_73, how_76, r2_71), 0, null), "id")}));
 
 }))));
@@ -350,7 +350,7 @@ if (squint_core.truth_(or_94_95)) {
 return or_94_95} else {
 return []};
 
-})(), i, null), "on");
+})(), i, null), "all");
 if (squint_core.truth_(or_96_97)) {
 return or_96_97} else {
 return 0};
@@ -363,20 +363,20 @@ return "hand"};
 
 })()});
 
-}), made_69, squint_core.range(squint_core.count(made_69))),["orders"]:(() => {
-const or_100_101 = squint_core.get(r2_71, "orders");
+}), made_69, squint_core.range(squint_core.count(made_69))),["order"]:(() => {
+const or_100_101 = squint_core.get(r2_71, "order");
 if (squint_core.truth_(or_100_101)) {
 return or_100_101} else {
-return []};
+return null};
 
-})(),["in"]:(() => {
-const or_102_103 = squint_core.get(r2_71, "in");
+})(),["orders"]:(() => {
+const or_102_103 = squint_core.get(r2_71, "orders");
 if (squint_core.truth_(or_102_103)) {
 return or_102_103} else {
 return []};
 
-})(),["lead"]:(() => {
-const or_104_105 = squint_core.get(r2_71, "lead");
+})(),["phrased"]:(() => {
+const or_104_105 = squint_core.get(r2_71, "phrased");
 if (squint_core.truth_(or_104_105)) {
 return or_104_105} else {
 return []};

@@ -13,6 +13,9 @@
 ;; rhythm have the same intervals 14 times in 100 in one piece, and 3 in two pieces. The commonest is 19 % of a piece's figures, the next three
 ;; 12, 8 and 6; 54 % of the beats that have a figure have one of those four. A figure upside down is seldom another of them (5 pieces of 25), so none is
 ;; turned here unless it is asked for as a figure of its own. The same figure does not come on the next beat more than by its part.
+;;
+;;   a phrase   four of them in an order, [0 0 2 1], said by one voice without a stop, that comes again on other notes. In the Orgelbüchlein 26 % of the groups
+;;              of three beats of a voice come again in the same order and shape, and 5 % would by chance (35 preludes, 30 December 2026; README)
 
 (ns figure
   (:require ["./harmony.mjs" :as h]
@@ -194,15 +197,20 @@
               (recur (inc k))))
           (.push back [from came]) (recur (inc q) then))))))
 
-(defn kin-of "A figure as a phrase can have it where it does not go as it is: it leaves for another note, or one of its moves is a step longer or shorter, the same way." [f]
-  (let [ms (:moves f) n (count ms) out [] add (fn [xs] (when (not (some (fn [y] (== (:id y) (id-of (:pattern f) xs))) out)) (let [y (read-figure (id-of (:pattern f) xs) (count (:pattern f)))] (when (and (not (:why y)) (not (== (:id y) (:id f)))) (.push out y)))))]
+(defn kin-of "A figure as a phrase can have it where it does not go as it is: it leaves for another note, or one of its moves is a step longer or shorter, the same way; never so that it lands on the note it left." [f]
+  (let [ms (:moves f) n (count ms) out [] add (fn [xs] (when (not (some (fn [y] (== (:id y) (id-of (:pattern f) xs))) out)) (let [y (read-figure (id-of (:pattern f) xs) (count (:pattern f)))] (when (and (not (:why y)) (not (== (:id y) (:id f))) (not (home? y))) (.push out y)))))]
     (doseq [last [1 -1 2 -2 3 -3 4 -4]] (add (assoc ms (dec n) last)))
     (doseq [i (range (dec n)) d [1 -1]] (let [x (+ (nth ms i) d)] (when (> (* x (nth ms i)) 0) (add (assoc ms i x)))))
     out))
-(def LONG "How many beats a phrase of figures lasts." 4)
+(def LONG "How many beats a phrase of figures lasts, unless it is written by hand." 4)
+(def BONUS "What each beat of a phrase is worth more; set on seven chorales that are not in the measure (README)." 3)
+(def KIN "What it costs a phrase that one of its figures does not go as it is." 0.5)
+(def OFFERED "How many phrases are offered, those that go in the most places." 8)
+(defn- phrases-in "Where the phrases are: [{:from (a beat) :voice}]. in: the walk's state after each beat." [in lead]
+  (vec (keep (fn [q] (when (and (> (nth in q) 0) (or (== q 0) (== (nth in (dec q)) 0))) {:from q :voice (:voice (nth lead q))})) (range (count in)))))
 (defn orders-of
   "The phrases of figures there could be, those that go in the most places first: [{:order [a figure's place] :on (how many times it goes, one after another)}]. The first figure is in every one, and another; none
-   says twice running a figure that lands on the note it left."
+   says twice running a figure that lands on the note it left, nor one that begins late, nor a figure, another and the first again, which would come back to its notes."
   [goes figs end long]
   (let [n (count figs) late (mapv (fn [f] (p/late? (:pattern f))) figs) tos (mapv (fn [gs] (let [by {}] (doseq [[f xs] (map-indexed vector gs) g xs] (let [k (str f " " (:voice g) " " (:from g))] (.add (or (aget by k) (aset by k (js/Set.))) (:to g)))) by)) goes)
         froms (mapv (fn [gs] (let [by {}] (doseq [[f xs] (map-indexed vector gs) g xs] (let [k (str f " " (:voice g))] (.add (or (aget by k) (aset by k (js/Set.))) (:from g)))) by)) goes)
@@ -219,24 +227,27 @@
 
 (defn led
   "The result with an alto and a tenor that the figures lead. figures: [{:id :pattern :moves}], the first the piece's main one. how {:amount \"none\" | \"bach\" | \"more\" :graces (may they have double neighbours and
-   notes come to by leap?) :seed}. {… :lines :lead [a beat: {:figure (its place) :voice :rhythm :moves} or nil] :told [{:id :on (beats it leads) :asked}]}. As it was, where no way goes through."
+   notes come to by leap?) :seed :order (the phrase that they make: nil, the usual one; \"none\"; or [a figure's place …], by hand)}. {… :lines :lead [a beat: {:figure (its place) :kin (it does not go
+   as it is) :voice :rhythm :moves} or nil] :order (the phrase, or nil) :orders (`orders-of`, the first ones) :phrased [{:from :voice}] :told [{:id :on (beats it leads as it is) :all (those too where a phrase has changed one of its moves) :asked}]}. As it was, where no way goes through."
   [P r figures how]
   (let [{:keys [amount seed]} how graces? (not (== (:graces how) false)) figs (.slice (or figures []) 0 (count PARTS)) T (:T P)]
-    (if (or (empty? figs) (nil? (:voices (:setting r))) (== (get amounts (or amount "bach")) 0) (> (count (:lines r)) 4)) (assoc r :lead nil :told [])
-        (let [G (ground P r) end (:end G) n (count figs) kin (if (nil? (:kin how)) 0.5 (:kin how)) kins (if (:orders how) (mapv kin-of figs) [])
+    (if (or (empty? figs) (nil? (:voices (:setting r))) (== (get amounts (or amount "bach")) 0) (> (count (:lines r)) 4)) (assoc r :lead nil :order nil :orders [] :phrased [] :told [])
+        (let [G (ground P r) end (:end G) n (count figs) by-hand (js/Array.isArray (:order how)) phrased (if by-hand (and (> (count (:order how)) 1) (every? (fn [f] (and (js/Number.isInteger f) (>= f 0) (< f n))) (:order how))) (and (not (== (:order how) "none")) (> n 1)))
+              kins (if phrased (mapv kin-of figs) [])
               goes-of (mapv (fn [q] (if (< q end) (into (mapv (fn [f] (goings P r G f q graces?)) figs) (mapv (fn [ks] (vec (mapcat (fn [f] (goings P r G f q graces?)) ks))) kins)) [])) (range (dec T)))
               beats (mapv (fn [q] (crossings P r G q (nth goes-of q) (if (nil? (:stays how)) STAYS (:stays how)) (if (nil? (:returns how)) RETURNS (:returns how)))) (range (dec T)))
-              could (if (:orders how) (orders-of (mapv (fn [gs] (if (empty? gs) gs (mapv (fn [i] (into (vec (nth gs i)) (nth gs (+ n i)))) (range n)))) goes-of) figs end (or (:long how) LONG)) []) orders (mapv :order (.slice (vec (filterv (fn [x] (> (:on x) 1)) could)) 0 (or (:orders how) 0))) bonus (if (nil? (:bonus how)) 1 (:bonus how))
+              could (if phrased (.slice (vec (filterv (fn [x] (> (:on x) 1)) (orders-of (mapv (fn [gs] (if (empty? gs) gs (mapv (fn [i] (into (vec (nth gs i)) (nth gs (+ n i)))) (range n)))) goes-of) figs end LONG))) 0 OFFERED) [])
+              order (cond (not phrased) nil by-hand (vec (:order how)) :else (:order (nth could 0 nil))) orders (if order [order] []) bonus (if (nil? (:bonus how)) BONUS (:bonus how))
               asked (parts-of (count figs) end (or amount "bach")) firsts (mapv :cost (:places (nth (:beats G) 0)))
               ;; one way of all those there are: each figure is worth a little more or less on each beat, by chance
               luck (mapv (fn [q] (let [rnd (h/random (+ (* 7919 (or seed 1)) (* 613 (inc q))))] (mapv (fn [_] (- (js/Math.log (- (js/Math.log (max 1e-9 (rnd))))))) figs))) (range (dec T)))
               count-in (fn [way] (reduce (fn [out [q k]] (let [f (aget (:figure (nth beats q)) k)] (when (and (>= f 0) (< f n)) (aset out f (inc (nth out f)))) out)) (mapv (fn [_] 0) figs) (map-indexed vector way)))
               ;; and all of them so much that each leads on as many beats as is asked
               found (loop [i 0 much (mapv (fn [_] 1.5) figs) best nil]
-                      (let [way (walk beats firsts (fn [q] (mapv (fn [w x] (+ w (* 0.7 x))) much (nth luck q))) orders bonus kin) in (when way (:in way)) way (when way (:way way)) had (when way (count-in way)) miss (when way (reduce + 0 (mapv (fn [a b] (js/Math.abs (- a b))) had asked))) best (if (and way (or (nil? best) (< miss (:miss best)))) {:way way :in in :had had :miss miss} best)]
+                      (let [way (walk beats firsts (fn [q] (mapv (fn [w x] (+ w (* 0.7 x))) much (nth luck q))) orders bonus KIN) in (when way (:in way)) way (when way (:way way)) had (when way (count-in way)) miss (when way (reduce + 0 (mapv (fn [a b] (js/Math.abs (- a b))) had asked))) best (if (and way (or (nil? best) (< miss (:miss best)))) {:way way :in in :had had :miss miss} best)]
                         (if (or (nil? way) (== i 11) (< (:miss best) (* 0.5 (count figs)))) best
                             (recur (inc i) (mapv (fn [w a b] (max -8 (min 9 (+ w (* (if (< i 6) 1 0.5) (js/Math.log (/ (+ b 0.5) (+ a 0.5)))))))) much had asked) best))))]
-          (if (nil? found) (assoc r :lead nil :told [])
+          (if (nil? found) (assoc r :lead nil :order nil :orders [] :phrased [] :told [])
               (let [way (:way found) places-at (fn [q] (if (== q 0) (aget (:a (nth beats 0)) (nth way 0)) (aget (:b (nth beats (dec q))) (nth way (dec q)))))
                     lead (mapv (fn [q] (when (< q (dec T)) (let [X (nth beats q) k (nth way q) x (aget (:figure X) k) f (if (< x n) x (- x n)) g (aget (:go X) k)] (when (>= f 0) {:figure f :kin (>= x n) :voice (:voice g) :rhythm (:pattern (nth figs f)) :moves (:moves g) :rests (and (p/late? (:pattern (nth figs f))) (== (nth (:moves g) 0) 0))})))) (range T))
                     line-of (fn [v]
@@ -245,5 +256,5 @@
                                           (if (and had (== (:midi had) midi) (== (:chord had) k) (not (and L (== (:voice L) v) (:rests L)))) (do (aset had "len" (+ (:len had) l/BEAT)) out)
                                               (do (.push out {:midi midi :chord k :at (* l/BEAT q) :len l/BEAT :fifths (aget (:letters (:chord b)) (mod s 7)) :tie false}) out))))
                                       [] (range T)))]
-                (assoc r :lead lead :orders orders :in (:in found) :told (mapv (fn [f a b] {:id (:id f) :on a :asked b}) figs (:had found) asked)
+                (assoc r :lead lead :order order :orders could :phrased (phrases-in (:in found) lead) :told (mapv (fn [f a b i] {:id (:id f) :on a :asked b :all (count (filterv (fn [x] (and x (== (:figure x) i))) lead))}) figs (:had found) asked (range n))
                        :lines (vec (map-indexed (fn [v line] (if (or (== v 1) (== v 2)) (line-of v) line)) (:lines r))))))))))

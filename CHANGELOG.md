@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **`cac prelude`: figures that make phrases** (#342, #323; `@kairotic/cac` 0.29.0; Study 97). The figures that lead a prelude now come in an order: four of
+  them, one after another in one voice, that come again on other notes, as they do in the Orgelbüchlein. The box shows the phrase and frames where it
+  comes; a press gives another or none, and `[:order [0 0 2 1]]` writes one. The same melody and seed give another prelude than before;
+  `[:order :none]` leaves the figures without a phrase. There and in `cac figuration` by motives, a voice hardly ever says a motive twice running from the same note.
 - **Study 98: a second lesson as a notebook, *A figured chorale, two ways*** (#650, #323, #342). *Vater unser im Himmelreich* is dressed by layers,
   a phrase at a time (`cac cadence`, `bass`, `inner`, `figuration` by levels and by motives), and at once with `cac prelude`. The two are heard one after
   the other, with why they differ and when each serves better.

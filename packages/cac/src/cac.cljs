@@ -30,10 +30,10 @@
 ;; (Analysis).
 (let [origins ["npm:@kairotic/rules@0.48.0/dist/rules.mjs" "kairotic/packages/rules/rules.mjs"]
       canon-origins ["npm:@kairotic/rules@0.48.0/dist/canon.mjs" "kairotic/packages/rules/canon.mjs"]
-      inner-origins ["npm:@kairotic/cac@0.28.0/dist/inner.mjs" "kairotic/packages/cac/inner.mjs"]
-      continuo-origins ["npm:@kairotic/cac@0.28.0/dist/continuo.mjs" "kairotic/packages/cac/continuo.mjs"]
-      figures-origins ["npm:@kairotic/cac@0.28.0/dist/figures.mjs" "kairotic/packages/cac/figures.mjs"]
-      aside-origins ["npm:@kairotic/cac@0.28.0/dist/aside.mjs" "kairotic/packages/cac/aside.mjs"]
+      inner-origins ["npm:@kairotic/cac@0.29.0/dist/inner.mjs" "kairotic/packages/cac/inner.mjs"]
+      continuo-origins ["npm:@kairotic/cac@0.29.0/dist/continuo.mjs" "kairotic/packages/cac/continuo.mjs"]
+      figures-origins ["npm:@kairotic/cac@0.29.0/dist/figures.mjs" "kairotic/packages/cac/figures.mjs"]
+      aside-origins ["npm:@kairotic/cac@0.29.0/dist/aside.mjs" "kairotic/packages/cac/aside.mjs"]
       ;; how long the page may count, and search when it cannot (ms): past them the page would freeze (a long bass
       ;; without figures in four parts takes minutes to count), so the box gives up counting and finds a realization
       ;; by search, or says it found none in time
@@ -678,12 +678,12 @@
       prelude-kinds (into (vec kinds) [[:still "nothing moves"]])
       name-in (fn [xs k] (some (fn [[id nm]] (when (= id k) nm)) xs))
       ;; its parts, from the top: the melody with where its phrases end; the closes; who moves; the figures; what is asked of all
-      strip-x 44 strip-w 368 strip-h 44 closes-y (+ inner-top strip-h 4) moves-y (+ closes-y 34) figures-y (+ moves-y 52) made-rows 4 buttons-y (+ figures-y (* 4 21) 4) prelude-h (+ buttons-y 44)
+      strip-x 44 strip-w 368 strip-h 44 closes-y (+ inner-top strip-h 4) moves-y (+ closes-y 34) figures-y (+ moves-y 52) made-rows 4 order-y (+ figures-y (* 4 21)) buttons-y (+ order-y 21 4) prelude-h (+ buttons-y 44)
       ;; what is asked for this melody alone (the rest goes on with another one)
-      of-melody [:key :ends :upbeat :closes :plan :chords :figures :way]
+      of-melody [:key :ends :upbeat :closes :plan :chords :figures :order :way]
       prelude-press
       (fn [{:keys [hit shown alt]}]
-        (let [[k a] (when (vector? hit) hit) {:keys [set key keys phrases figures offered lead late kind per]} shown]
+        (let [[k a] (when (vector? hit) hit) {:keys [set key keys phrases figures offered order orders lead late kind per]} shown]
           (case k
             :key (when (next keys) [:key (after-of (mapv :name keys) key)])
             :end [:end a]
@@ -692,6 +692,8 @@
                       (cond (not alt) (when (next free) [:figures (assoc ids a (after-of free now))])
                             (next ids) [:figures (vec (concat (subvec ids 0 a) (subvec ids (inc a))))]))
             :usual [:figures nil]
+            ;; the phrase that the figures make: the next of those there could be, then none; ⌥, the engine's
+            :order [:order (when-not alt (after-of (conj (mapv (comp vec :order) orders) :none) (or order :none)))]
             :lead [:lead (after-of (mapv first amounts) lead)]
             :late [:late (after-of (mapv first amounts) late)]
             :kind [:kind (after-of (mapv first prelude-kinds) kind)]
@@ -721,7 +723,8 @@
                             (:plan set) (assoc :planSeed (:plan set))
                             (:chords set) (assoc :seeds (into {} (map (fn [i] [(str i) (:chords set)])) (range 64)))
                             (:style set) (assoc :style (name (:style set)))
-                            (seq (:figures set)) (assoc :figures (:figures set)))))
+                            (seq (:figures set)) (assoc :figures (:figures set))
+                            (:order set) (assoc :order (if (= :none (:order set)) "none" (:order set))))))
               ask (fn [st fresh?] (let [st (assoc st :turn (inc (:turn st 0)))]
                                     (cond-> {:state st :effects [[:prelude {:turn (:turn st) :fresh fresh? :spec (spec-of st)}]]}
                                       (or fresh? (nil? (:got st))) (assoc :show {:main title :sub "a plan, its chords and its voices, and the figures that go with them: a whole chorale takes some seconds…"}))))
@@ -734,20 +737,21 @@
                                 own (if (:was st) (if (= was (:was st)) (:set st) (apply dissoc (:set st) of-melody)) (kept was))]
                             (ask (assoc (dissoc st :got) :tree tree :notes notes :was was :set (or own {}) :by (if (seq own) :musician :engine)) true)))))
               face (fn [st]
-                     (let [{:keys [got set notes]} st u (unit-of (:set st) args) {:keys [phrases ends n from why passing figures]} got marked? (or (seq (:ends set)) (next ends))
+                     (let [{:keys [got set notes]} st u (unit-of (:set st) args) {:keys [phrases ends n from why passing figures order phrased]} got marked? (or (seq (:ends set)) (next ends))
                            long? (and (not marked?) (> (- (reduce max 0 ends) (or from 0)) (* 12 u)))]
-                       (merge (select-keys got [:keys :phrases :figures :offered :moving :n :key])
+                       (merge (select-keys got [:keys :phrases :figures :order :orders :phrased :offered :moving :n :key])
                               {:main title :set set :lead (lead st) :late (late st) :kind (kind st) :per (per st) :from (or from 0) :unit u :ends ends :late-at (:late got)
                                :notes (mapv (fn [e] [(:t e) (:dur e) (:pitch e)]) notes)
                                :sub (cond why (str "✗ " why)
                                           long? (str "one phrase of " n " quarters: press the last note of each phrase, above, to say where they end")
                                           :else (str (count phrases) (if (next phrases) " phrases" " phrase") ", " n " quarters · " (count (:late got)) " late, " (count passing) (if (= 1 (count passing)) " chord that passes" " chords that pass")
-                                                     (when (seq figures) (str " · the figures lead " (reduce + (map :on figures)) " beats"))))})))
+                                                     (when (seq figures) (str " · the figures lead " (reduce + (map :on figures)) " beats"
+                                                                               (when (seq phrased) (str ", their phrase comes " (count phrased) "×"))))))})))
               offer (fn [st by]
                       (let [{:keys [got tree]} st why (str "a prelude on the melody, " (if (= :none (lead st)) "free figuration" (str (count (:figures got)) " figures that lead it")) ", " (name-in prelude-kinds (kind st))) end (or (tree-end tree) 0)]
                         [[1 {:step :prelude :place {:id "prelude" :label "the whole prelude"} :by by :why why :key (:key got) :keys (:keys got)
                              :plan (mapv #(select-keys % [:from :close]) (:phrases got)) :alternatives (mapv (fn [p] (mapv #(select-keys % [:id :label :key :share]) (:closes p))) (:phrases got))
-                             :figures (:figures got) :lead (lead st) :late (:late got) :passing (:passing got) :chords (:chords got) :kind (kind st) :draw (get-in st [:set :draw] 1)}]
+                             :figures (:figures got) :order (:order got) :orders (:orders got) :phrased (:phrased got) :lead (lead st) :late (:late got) :passing (:passing got) :chords (:chords got) :kind (kind st) :draw (get-in st [:set :draw] 1)}]
                          [0 (with-meta (into [:piece {:key (:key got)}]
                                              (map (fn [{:keys [name notes]}]
                                                     (loop [ns notes t 0 v [:voice {:name name}]]
@@ -780,6 +784,9 @@
             (= k :style) (one-of :style [[:preludes "preludes"] [:chorales "chorales"]] a)
             (= k :close) (if (number? a) (let [m (get-in st [:set :closes] {})] (put :closes (not-empty (if (nil? b) (dissoc m a) (assoc m a b))))) {:state st})
             (#{:plan :chords :way} k) (put k (if (= a :another) (inc (get-in st [:set k] (if (= k :plan) 0 1))) a))
+            (= k :order) (cond (or (nil? a) (= a :none)) (put :order a)
+                               (and (sequential? a) (<= 2 (count a) 6) (every? #(and (integer? %) (<= 0 % 5)) a)) (put :order (vec a))
+                               :else (no "a phrase is two to six figures by their places, from 0, like [0 0 2 1], or :none"))
             (= k :figures) (put :figures (cond (nil? a) nil (string? a) (mapv str/trim (str/split a #",")) :else (vec a)))
             (= k :lead) (one-of :lead amounts a)
             (= k :late) (one-of :late amounts a)
@@ -790,7 +797,7 @@
             (and (= value :bang) (:got st)) (put :draw (inc (get-in st [:set :draw] 1)))
             :else {:state st})))
       prelude-draw
-      (fn [{:keys [main sub set key keys notes ends from unit phrases moving late-at figures offered n lead late kind per]}]
+      (fn [{:keys [main sub set key keys notes ends from unit phrases moving late-at figures order phrased offered n lead late kind per]}]
         (let [dx (/ strip-w (max 1 (or n 1))) x-of (fn [t] (+ strip-x (* dx (/ (- t from) unit)))) cut (fn [x m] (if (> (count x) m) (str (subs x 0 (dec m)) "…") x))
               button (fn [hit x y w label on] [:group {:hit hit} [[:rect {:x x :y y :w w :h 17 :r 3 :stroke (if on :accent :grid) :weight (if on 2 1) :fill :bg}] [:text {:x (+ x 6) :y (+ y 12) :size 8} label]]])]
           (concat
@@ -828,6 +835,10 @@
                                                  [:rect {:x (+ strip-x (* q dx) 0.5) :y y :w (max 1.5 (- dx 1)) :h 12 :r 1 :weight 1 :stroke (if late? :ink :grid)
                                                          :fill (cond (nil? m) :bg (str/starts-with? said "figure") :accent (= said "a free link") :grid :else :soft)}])) moving))))
                       [1 2 3] ["alto" "tenor" "bass"])
+              ;; round the beats of a voice where the figures make their phrase
+              (map (fn [{:keys [from voice]}]
+                     (let [y (+ moves-y (* 15 (dec voice)) -1) x (+ strip-x (* from dx)) to (+ x (* dx (count order)))]
+                       [:path {:points [[x y] [to y] [to (+ y 14)] [x (+ y 14)] [x y]] :stroke :ink :weight 1.5}])) phrased)
               ;; the figures that lead: each with its shape, on how many beats, and where it comes from
               (cond (nil? figures) []
                     (empty? figures)
@@ -842,6 +853,12 @@
                                           (map (fn [x nx h] [:rect {:x (+ 170 (* x (/ 60 k))) :y (+ y 3 (* 10 (/ (- hi h) (max 1 (- hi lo))))) :w (max 2 (- (* (- (or nx k) x) (/ 60 k)) 2)) :h 2.5 :r 1 :stroke nil :fill :ink}]) xs (rest xs) hs)
                                           [[:text {:x 406 :y (+ y 12) :anchor :end :size 8 :fill :soft} (str (case from "melody" "from the melody" "bach" "from Bach's preludes" "written by hand") " · leads " on)]])]))
                              (take made-rows figures)))
+              ;; the phrase that they make: the figures' numbers, in order, and how many times it comes
+              (when (seq figures)
+                [[:group {:hit [:order]}
+                  [[:rect {:x 2 :y order-y :w 412 :h 18 :r 4 :stroke (if (:order set) :accent :grid) :weight (if (:order set) 2 1) :fill :bg}]
+                   [:text {:x 8 :y (+ order-y 12) :size 9} (if (seq order) (str "their phrase  " (str/join " " (map inc order)) " ▸") "no phrase ▸")]
+                   [:text {:x 406 :y (+ order-y 12) :anchor :end :size 8 :fill :soft} (if (seq order) (str "one voice says them in this order · comes " (count phrased) "×") "")]]]])
               (let [y buttons-y z (+ y 21)]
                 [(button [:lead] 2 y 134 (str "figures: " (name-in amounts lead) " ▸") (:lead set))
                  (button [:late] 140 y 134 (str "late: " (name-in amounts late) " ▸") (:late set))

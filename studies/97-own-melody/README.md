@@ -484,6 +484,28 @@ A first setting came near Bach in the second line and went past him in the first
 What it costs: more 3rds from beat to beat than in Bach, and fewer chords that pass (19.8 in 100 beats, where they were 22.4 and Bach has 24.1). What is not right yet: where a chord comes twice the bass has its note again, as it is of the plan and stands; Bach changes it more.
 With no figure that leads, nothing of this is asked, and what is drawn is note for note what it was. The page of one phrase has none of it.
 
+### Phrases of figures, that come again in order
+
+Llorenç heard it: longer figured phrases that can be recognised, made of figures one after another in the same order, and no motive twice running on the same notes. Counted before it was built, in 35 preludes: of
+the groups of figures that follow each other in a voice, a share comes again elsewhere in the piece in the same order, with the same rhythm and shape. By chance, with the same figures in another order, far fewer do.
+The engine had the figures and not the order: nothing in it knew which one had come before. Set on 7 chorales; on 12 others, two draws each (`tools/phrases.mjs`; medians, by chance in brackets):
+
+| of the groups of figures in a voice, those that come again in the same order | *Bach* | before | now |
+|---|---|---|---|
+| two beats | *60.5 % (39.7)* | 14.3 % (11.1) | 32.4 % (11.3) |
+| three beats | *25.9 % (5.3)* | 0 | 12.7 % (0.5) |
+| four beats | *13.6 % (0.2)* | 0 | 0 |
+| a voice says the same notes again on the next beat | *0.92 %* | 0.40 % | 0.09 % |
+
+So the figures of the piece make a **phrase**: four of them in an order, ①①③④, that one voice says without a stop and that comes again on other notes, in that voice or in another. The way through the piece is chosen with it (`engine/figure.cljc`: `walk` knows where in the
+phrase it is), over the same melody, chords and basses. Where a figure does not go as it is, one of its moves may change: it leaves for another note, or a step is longer or shorter the same way. That is why four beats, the last move
+included, still hardly ever come again whole. A phrase never says twice running a figure that would come back to its note, nor one figure, another and the first again, which came out as the same notes two beats later.
+And a motive that a voice would say twice running from the same note weighs 0.05 (`SAME`, in `engine/motive.cljc`), here and in voices given from elsewhere.
+
+The page shows the phrase and the others there could be, with how many times each could go: a click has another, or none, and one of two to six figures can be written by its numbers. It serves *show what is possible* and *the musician decides*. With no phrase, the figures lead as they did.
+
+What it costs: the four commonest figures, with their exact intervals, are 36 % of a piece's where they were 40 (47 in Bach, by this count). Notes that stay, 3rds from beat to beat and leaps are no further from Bach than they were. The tables of the sections above were made with no phrase.
+
 ### Chords that pass inside a beat
 
 The last of the nuances: between a beat and the next the voices say together another chord, over the same melody, chords and basses. The count said first that **they were there already**. Bach has one on 24.1 of every 100 beats (35 preludes, 2080 beats); before the leaps, the graces and the figures the engine had 10, by another count, and now, with nobody asking, 19.9.
@@ -550,7 +572,7 @@ Interludes are left out on purpose: they belong to the preludes with the chorale
 
 `engine/harmony.cljc` (the chords, the ways, the draw), `engine/bass.cljc` (the bass), `engine/line.cljc` (the line and its rules), `engine/prelude.cljc`
 (the map, the likenesses, the voices, the trace), `engine/motive.cljc` (the motive), `engine/chorale.cljc` (the plan and the whole chorale), `engine/key.cljc` (the keys a melody can be read in), `engine/nuance.cljc` (the voices that are late), `engine/pulse.cljc` (in how many the beat is divided, and its patterns), `engine/whole.cljc` (all the steps together, from any melody), `engine/figure.cljc` (the figures that lead the alto and the tenor), `engine/passing.cljc` (the chords that pass inside a beat), `engine/given.cljc` (the motives in voices already written), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`).
-`tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs`, `tools/nuance.mjs`, `tools/graces.mjs`, `tools/figures.mjs` and `tools/passing.mjs` make the tables above.
+`tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs`, `tools/nuance.mjs`, `tools/graces.mjs`, `tools/figures.mjs`, `tools/phrases.mjs` and `tools/passing.mjs` make the tables above.
 `steps.edn`: the counts, made by `node tools/steps.mjs`; `plan.edn`: the closes', by `node tools/plan.mjs`; `keys.edn`: the degrees of the melodies, by `node tools/keys.mjs`; `bass.edn`: the
 bass's, by `node tools/bass.mjs`, from the chorales and from a copy of the
 [Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), which is not kept here; what
