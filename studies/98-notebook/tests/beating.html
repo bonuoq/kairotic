@@ -38,7 +38,8 @@ const loud = () => { const p = JSON.parse(clj('(str/join " " (map second (:pts (
 const most = () => Math.max(0, ...loud());
 // how many times it swells in that second: from under a third of the loudest to over two thirds
 const swells = () => { const l = loud(), top = Math.max(...l); let n = 0, low = false; for (const v of l) if (v < top / 3) low = true; else if (low && v > (2 * top) / 3) { n++; low = false; } return n; };
-const steady = () => { const l = loud(), top = Math.max(...l); return l.length === 160 && top > 0.05 && Math.min(...l) > 0.9 * top; };
+// the same from a twentieth of the second to the next, loud or soft: where two tones stop is chance
+const steady = () => { const l = loud(), w = Array.from({ length: 20 }, (_, i) => Math.max(...l.slice(8 * i, 8 * i + 8))), top = Math.max(...w); return l.length === 160 && top > 0.01 && Math.min(...w) > 0.95 * top; };
 const silent = () => most() < 0.001;
 const curve = () => $("#figure svg[data-curve]"), valleys = () => $$("#figure .valley text").map((t) => t.textContent).join(" ");
 const at = (c) => { const b = curve().getBoundingClientRect(); return [b.left + ((12 + (636 * c) / 1300) / 660) * b.width, b.top + 30]; };
@@ -94,6 +95,9 @@ try {
   is("…going on", await wait(() => place() > p0 + 10, 6000));
   press("stop");
   is("stopped: silence, and no place", await wait(() => silent() && !$("#figure line.here"), 6000));
+  press("hear");
+  is("heard again: the seven start together again, as loud as they go", await wait(() => most() > 0.25, 3400));
+  press("stop");
 
   // partials, and where they rest
   go("rests"); set(0);

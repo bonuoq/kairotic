@@ -16,12 +16,14 @@
   (code :pair "// two tones and their partials
 import(\"stdfaust.lib\");
 freq = hslider(\"freq\", 220, 40, 1000, 0.001) : si.smoo;
-ratio = hslider(\"ratio\", 1.02, 0.5, 2.5, 0.00001) : si.smoo;
+// (its distance from 1 is what is smoothed: so it gets to 1, and does not stop a hair away)
+ratio = 1 + (hslider(\"ratio\", 1.02, 0.5, 2.5, 0.00001) - 1 : si.smoo);
 partials = hslider(\"partials\", 1, 1, 6, 1);
 stretch = hslider(\"stretch\", 1, 0.9, 1.1, 0.0001) : si.smoo;
 gate = hslider(\"gate\", 0, 0, 1, 1) : si.smoo;
 tone(f) = sum(k, 6, os.osc(f * pow(k + 1, stretch)) * pow(0.7, k) * ((k < partials) : si.smoo));
-process = (tone(freq) + tone(freq * ratio)) * gate * 0.12;")
+// the second a little softer: tuned while they are opposed, the two would stay silent
+process = (tone(freq) + 0.8 * tone(freq * ratio)) * gate * 0.12;")
   ; seven sines from one frequency: the distance between neighbours grows for so many seconds, and shrinks again
   (box :hear-seven "msg [:gate 1]" 760 40)
   (box :seven "faust~" 760 90)
@@ -31,10 +33,13 @@ freq = hslider(\"freq\", 220, 40, 1000, 0.001) : si.smoo;
 rise = hslider(\"rise\", 30, 1, 1000, 0.1);
 apart = hslider(\"apart\", 2, 0, 10, 0.001) : si.smoo;
 gate = hslider(\"gate\", 0, 0, 1, 1);
-count = + (1) ~ * (gate > 0);
+start = gate > gate';
+count = (+(1) : *(1 - start)) ~ _;
 place = ma.frac(count / (ma.SR * 2 * rise));
 distance = apart * (1 - abs(2 * place - 1));
-process = sum(k, 7, os.osc(freq + k * distance)) * (gate : si.smoo) * 0.05;")
+// what each has gained on the one below, in turns: none when it starts, so the seven start together
+turns = (+(distance / ma.SR) : ma.frac : *(1 - start)) ~ _;
+process = sum(k, 7, sin(2 * ma.PI * (os.phasor(1, freq) + k * turns))) * (gate : si.smoo) * 0.05;")
   ; the same timbre, struck, on the tuning written in :scale
   (box :tune "pbind 1 loop" 1120 40)
   (code :tune "{:degree [0 2 4 5 4 2 1 0]\n :dur 0.5\n :root 9\n :octave 4\n :scale [0 3 4 5 7 9 12]}")
