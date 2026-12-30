@@ -5,10 +5,15 @@
 //                they are put, so that a note of any level is a note of the page
 //   the leap     a figure looked for in the bars, and a study made of it: what the figure is stays, its key and its leap change
 //   the phrase   how much each note weighs, worked out from what the note is in its figure and three numbers
+//   the silences where nobody sounds in some bars, how long it is written and who breaks it (silences.mjs)
+//   the door     the ways from one figure to a chord, a voice and a semitone at a time (door.mjs)
 //
-// Every one gives a score (score.mjs) to be drawn, heard and played, and what is expected of a player as Study 81's judge
+// Every one of the first three gives a score (score.mjs) to be drawn, heard and played, and what is expected of a player as Study 81's judge
 // takes it. Pure: no page, no clock, no sound.
 import { bars, sounding, midiOf, stepOf, transpose, num } from "./score.mjs";
+import { silences } from "./silences.mjs";
+import { door } from "./door.mjs";
+export { silences, door };
 import { holds } from "../../80-answer/kairotic/choose.mjs";
 import { expected as expectedOf } from "../../81-exercises/kairotic/exercise.mjs";
 
@@ -174,14 +179,18 @@ export function expected(ex, score, names) {
 }
 
 // ── what is wrong ──
-/** What is wrong with the recipes over a work, as sentences. */
-export function problems(recipes, work) {
-  const out = [], last = work.first + work.staves[0].bars.length - 1;
+/** What is wrong with the recipes over a work, and over the others they name (:work), as sentences. */
+export function problems(recipes, main, others = {}) {
+  const out = [];
   for (const [name, r] of Object.entries(recipes)) {
-    const at = `recipe :${name}`;
-    if (!["levels", "sequence", "weights"].includes(r.make)) { out.push(`${at}: :make :${r.make} (:levels :sequence :weights)`); continue; }
+    const at = `recipe :${name}`, work = r.work ? others[r.work] : main;
+    if (!["levels", "sequence", "weights", "silences", "door"].includes(r.make)) { out.push(`${at}: :make :${r.make} (:levels :sequence :weights :silences :door)`); continue; }
+    if (!work) { out.push(`${at}: :work "${r.work}" is not here (${Object.keys(others).join(" ")})`); continue; }
+    const last = work.first + work.staves[0].bars.length - 1;
     if (!Array.isArray(r.bars) || r.bars[0] < work.first || r.bars[1] > last || r.bars[0] > r.bars[1]) { out.push(`${at}: :bars [${r.bars}] are not in the work (${work.first} to ${last})`); continue; }
     if (r.make === "levels") r.levels.forEach((L, k) => { try { level(work, r, k); } catch (e) { out.push(`${at}: ${e.message}`); } if (!L.why) out.push(`${at}: level :${L.id} has no :why`); });
+    if (r.make === "silences" && !silences(work, r).silences.length) out.push(`${at}: nobody is silent in bars ${r.bars[0]} to ${r.bars[1]}`);
+    if (r.make === "door") try { const d = door(work, r); if (d.far(d.start) > d.steps) out.push(`${at}: its goal is ${d.far(d.start)} steps away and there are ${d.steps}`); } catch (e) { out.push(`${at}: ${e.message}`); }
     if (r.make === "sequence" && !find(work, r).length) out.push(`${at}: its figure is not in bars ${r.bars[0]} to ${r.bars[1]}`);
     if (r.make === "weights") for (const x of r.readings) for (const k of ["lean", "leap", "grow"]) if (!(x.set[k] >= 0 && x.set[k] <= 1)) out.push(`${at}: reading :${x.id}: :${k} is from 0 to 1`);
   }
