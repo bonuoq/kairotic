@@ -382,6 +382,7 @@
     (let [worth (fn [c] (* (min (:under c) (:over c)) (js/Math.sqrt (if counted (get (:rhythms answered) (:rhythm c)) (or (get (:rhythms manner) (:rhythm c)) 0.01)))))]
       (vec (sort-by (fn [c] (- (worth c))) (filterv (fn [c] (> (+ (:under c) (:over c)) 0)) (js/Object.values found)))))))
 
+(def SAME "What it weighs that a voice says on the next beat the same rhythm and shape from the same note: heard as a motive that is stuck." 0.05)
 (def HOME "What it weighs that a figure brings its voice back to the note it left, on the next beat, where that is asked." 0.15)
 (defn- home? [f] (and (> (count (:moves f)) 0) (== (reduce + 0 (:moves f)) 0)))
 (defn held "A stock without what a voice was asked not to do: asks {beat {voice \"holds\" | \"moves\" | a figure's id}}." [S asks]
@@ -486,6 +487,9 @@
         ;; each keeps so its share in the whole. The countermotive stays in its voice too, or the two are changed over
         ;; A link leaves the next beat free. What says all the same again weighs little
         keeps (:keeps manner) again (fn [much a b share] (+ (- 1 much) (if (== a b) (/ much (share b)) 0)))
+        ;; the voices whose note is the same on beat q and on the next
+        stands (mapv (fn [q] (mapv (fn [v] (let [a (note-at (nth (:lines r) v) (* l/BEAT q)) b (note-at (nth (:lines r) v) (* l/BEAT (inc q)))] (js/Boolean (and a b (some? (:midi a)) (== (:midi a) (:midi b)))))) [0 1 2 3])) (range (count beats)))
+        stuck-at (fn [q x y] (if (== (:same how) false) 1 (let [now (.split (:says x) " + ") then (.split (:says y) " + ")] (if (some (fn [s] (and (not (== s "")) (.includes then s) (nth (nth stands q) (js/Number (nth s 0))))) now) SAME 1))))
         turn (fn [x y] (if (or (== (:voice x) 0) (== (:voice y) 0)) 1
                            (* (if (== (:says x) (:says y)) again-the-same 1) (if (and (> (:late x) 0) (== (:late x) (:late y))) late-again 1)
                               (if (or (:free x) (:free y)) 0.6                    ; (as much as the others come to, so that links keep their share)
@@ -495,7 +499,7 @@
         ;; the figures of a beat that say the same to the next one, together: {:told :weight :figures}
         groups (mapv (fn [fs] (let [by (js/Map.)] (doseq [f fs] (let [k (:says (:told f)) g (.get by k)] (if g (do (aset g "weight" (+ (:weight g) (:weight f))) (.push (:figures g) f)) (.set by k {:told (:told f) :weight (:weight f) :figures [f]})))) (vec (.values by)))) beats)
         n (count beats) scaled (fn [xs] (let [s (reduce + 0 xs)] (mapv (fn [x] (/ x s)) xs))) ones (fn [gs] (mapv (fn [_] 1) gs))
-        facing (mapv (fn [q] (mapv (fn [a] (mapv (fn [b] (turn (:told a) (:told b))) (nth groups (inc q)))) (nth groups q))) (range (dec n)))
+        facing (mapv (fn [q] (mapv (fn [a] (mapv (fn [b] (* (stuck-at q (:told a) (:told b)) (turn (:told a) (:told b)))) (nth groups (inc q)))) (nth groups q))) (range (dec n)))
         sum-over (fn [k f] (loop [i 0 s 0] (if (== i k) s (recur (inc i) (+ s (f i))))))
         ;; what comes after each group of a beat, and what comes before, a constant apart
         after (loop [q (- n 2) acc [(ones (nth groups (dec n)))]]

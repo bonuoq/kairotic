@@ -86,12 +86,12 @@
                     (let [P (:piece r0) E [D per] free? (== lead "none") r1 (step store "beats" E (fn [] (p/onto r0 per nil)))
                           offered (step store "offered" E (fn [] (f/offered P per))) usual (if (or free? (seq figures)) [] (step store "usual" E (fn [] (f/usual P r1 true per))))
                           made (cond free? [] (seq figures) (filterv (fn [x] (not (:why x))) (mapv (fn [x] (f/read_figure x per)) figures)) :else usual)
-                          F [E lead lead-draw (mapv :id made) late late-draw]
-                          r2 (step store "led" F (fn [] (nu/nuanced P (f/led P r1 made {:amount lead :graces true :seed lead-draw}) {:amount late :pins {} :seed late-draw})))
+                          F [E lead lead-draw (mapv :id made) late late-draw (:orders asked)]
+                          r2 (step store "led" F (fn [] (nu/nuanced P (f/led P r1 made {:amount lead :graces true :seed lead-draw :orders (:orders asked) :bonus 3}) {:amount late :pins {} :seed late-draw})))
                           still (== kind "still")
                           stock (when-not still (step store "stock" F (fn [] (m/stock P r2 nil nil true))))
-                          G [F kind links asks]
-                          W (when-not still (step store "world" G (fn [] (let [how {:manner kind :motives (vec (range (min c/USED (count (:motives P))))) :links (if (some? links) links c/LINKS) :graces "bach" :passing "bach" :home (not free?) :stock stock}]
+                          G [F kind links asks (:same asked)]
+                          W (when-not still (step store "world" G (fn [] (let [how {:manner kind :motives (vec (range (min c/USED (count (:motives P))))) :links (if (some? links) links c/LINKS) :graces "bach" :passing "bach" :home (not free?) :same (:same asked) :stock stock}]
                                                                           (m/world P r2 (or asks {}) (assoc how :counter (:id (nth (m/counters P stock how r2) 0 nil))))))))
                           r (if still r2 (m/filled r2 (m/draw W (h/random (or draw 1))))) fill (or (:filling r) [])
                           plays (fn [q v] (let [g (nth fill q nil)] (some (fn [x] (when (and x (not (== (:id x) "none")) (== (:voice x) v)) x)) [g (when g (:with g))])))
@@ -107,6 +107,7 @@
                                           (.slice (:lines r) 0 4) (range 4))
                              :moving (mapv (fn [q] (vec (keep (fn [v] (when-let [g (plays q v)] {:voice v :id (m/own-id g) :said (said-of g (nth fill q))})) (range 4)))) (range (:T P)))
                              :figures (mapv (fn [x i] {:id (:id x) :on (or (:on (nth (or (:told r2) []) i nil)) 0) :from (or (:from x) "hand")}) made (range (count made)))
+                             :orders (or (:orders r2) []) :in (or (:in r2) []) :lead (or (:lead r2) [])
                              :offered (mapv (fn [x] {:id (:id x) :from (:from x) :times (or (:times x) nil)}) offered)
                              :late (mapv (fn [o] {:beat (:beat o) :id (:id o) :name (:name o) :voice (:voice o) :why (nu/why o)}) (or (:nuances r2) []))
                              :motives (count (:motives P)) :passing (mapv (fn [x] {:beat (:beat x) :name (:name x)}) (pass/told P r)))))))))))
