@@ -88,8 +88,25 @@
       (when (some link-keys ks) (.reload js/location)))))
 (def embed-mode (cond (.has url-params "present") :present (.has url-params "embed") :embed))
 
+(defonce line-zoom (atom {}))   ; line → the scale its patch is seen at (only in this tab, as its scroll: #650)
+(defn zoom-now "The scale the patch of the line on screen is seen at: 1 is its own size." [] (get @line-zoom (active-line) 1))
+
+(defn size-paper!
+  "The paper of the patch, which goes as far as [mx my]: at least the pane, with room to keep going, drawn at the zoom
+   of the line on screen. The canvas scrolls as always; only its viewBox and its size say the zoom."
+  [mx my]
+  (let [cv ($ "canvas") st (.-style cv) wrap ($ "canvas-wrap") z (zoom-now)
+        ;; at least as wide as the pane (wider with the panel on the right hidden: issue #40)
+        w (max 900 (/ (.-clientWidth wrap) z) (+ mx 160)) h (max 680 (+ my 200) (/ (.-clientHeight wrap) z))]
+    (.setAttribute cv "viewBox" (str "0 0 " w " " h))
+    (.setAttribute cv "preserveAspectRatio" "xMinYMin meet")
+    (set! (.-width st) (str (* w z) "px"))
+    (set! (.-height st) (str (* h z) "px"))
+    (.toggle (.-classList cv) "far" (< z 0.5))
+    (set! (.-textContent ($ "zoom-pct")) (str (js/Math.round (* 100 z)) " %"))))
+
 (defn wrap-px
-  "Where a point of the patch is inside the patch pane, in pixels (an embedded patch is shown scaled)."
+  "Where a point of the patch is inside the patch pane, in pixels (it may be zoomed, or an embed, shown scaled)."
   [x y]
   (let [cv ($ "canvas")]
     (if-not (.hasAttribute cv "viewBox")
@@ -240,9 +257,9 @@
 (defn port-near
   "The outlet (:out) or inlet (:in) of a box in patch p nearest to (x y), within reach: [id k], or nil.
    An outlet is reached from its edge of the box a little inside and a little more outside; an inlet
-   the same way from above."
+   the same way from above. Seen from far away, the reach grows with the distance, up to twice."
   [p kind x y]
-  (let [best (atom nil)]
+  (let [best (atom nil) reach (max reach (min (* 2 reach) (/ reach (zoom-now))))]
     (doseq [[id b] (:boxes p)]
       (let [[bx by] (box-pos id b) [w h] (box-dims id b) [ins outs] (io b)
             n (if (= kind :out) outs ins)
@@ -1376,10 +1393,7 @@
           (.setAttribute cv "preserveAspectRatio" (if fill? "xMidYMid meet" "xMinYMin meet"))
           (set! (.-width st) "100%")
           (set! (.-height st) "100%"))
-        (do (.removeAttribute cv "viewBox")
-            ;; at least as wide as the pane (wider with the panel on the right hidden: issue #40)
-            (set! (.-width st) (str (max 900 (or (some-> ($ "canvas-wrap") .-clientWidth) 0) (+ mx 160)) "px"))
-            (set! (.-height st) (str (max 680 (+ my 200)) "px")))))
+        (size-paper! mx my)))
     (render-crumbs!)
     ;; scores already drawn are put back in their box, with the chosen stroke marked
     (doseq [slot (array-seq (.querySelectorAll ($ "scene") ".score-slot"))]

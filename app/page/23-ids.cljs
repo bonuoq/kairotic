@@ -202,7 +202,7 @@
   "The middle of the part of the patch on screen, in patch coordinates."
   []
   (let [w ($ "canvas-wrap")]
-    [(+ (.-scrollLeft w) (* 0.3 (.-clientWidth w))) (+ (.-scrollTop w) (* 0.4 (.-clientHeight w)))]))
+    (mapv (fn [px] (/ px (zoom-now))) [(+ (.-scrollLeft w) (* 0.3 (.-clientWidth w))) (+ (.-scrollTop w) (* 0.4 (.-clientHeight w)))])))
 
 (defn open-repl-line!
   "Opens a line of the REPL on the patch, where the pointer is (or in the middle of what is on screen)."

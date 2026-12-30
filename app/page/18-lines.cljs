@@ -845,7 +845,7 @@
                     (let [bs (:boxes (current))]
                       (if (seq bs)
                         (let [ps (map (fn [[id b]] (box-pos id b)) bs)]
-                          [(max 0 (- (apply min (map first ps)) 20)) (max 0 (- (apply min (map second ps)) 20))])
+                          (mapv (fn [k] (* (zoom-now) (max 0 (- (apply min (map k ps)) 20)))) [first second]))
                         [0 0])))]
       (set! (.-scrollLeft w) l)
       (set! (.-scrollTop w) t))))

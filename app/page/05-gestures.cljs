@@ -17,6 +17,11 @@
     (let [q (.matrixTransform p (.inverse (.getScreenCTM svg)))]
       [(.-x q) (.-y q)])))
 
+(defn screen-px
+  "n pixels of the screen, in patch units: a press that shakes is not a drag, however far the patch is seen from (#650)."
+  [n]
+  (if embed-mode n (/ n (zoom-now))))
+
 (defn closest [e sel] (.closest (.-target e) sel))
 
 ;; on touch screens the pointer is captured: look at what is under the finger
@@ -695,7 +700,7 @@
 (defn ct-pan-move! [x y]
   (let [{:keys [box x0 y0 view moved] :as p} (:ctpan @ui)
         b (get-in (current) [:boxes box])
-        far (or moved (> (+ (js/Math.abs (- x x0)) (js/Math.abs (- y y0))) 3))]
+        far (or moved (> (+ (js/Math.abs (- x x0)) (js/Math.abs (- y y0))) (screen-px 3)))]
     (when (and b far)
       (swap! ui assoc :ctpan (assoc p :moved true))
       (when (ct/zoomed? view)
@@ -1237,7 +1242,7 @@
                    (gesture! (str "(mark " lid " " (next-mark-id) " " (pr-str {:kind :arrow :pts [(anchor-of a) (anchor-of b)]}) ")"))))
         :move (let [r1 (fn [v] (/ (js/Math.round (* 10 v)) 10)) dx (r1 (- x x0)) dy (r1 (- y y0))
                     p (current) m (get-in p [:marks id])]
-                (when (and m (> (+ (js/Math.abs dx) (js/Math.abs dy)) 2))
+                (when (and m (> (+ (js/Math.abs dx) (js/Math.abs dy)) (screen-px 2)))
                   (if (some? end)
                     ;; one end: anchored again where it was let go (to the box nearest it, or to the paper)
                     (let [[ex ey] (nth (mark-points p m) end)]
@@ -1702,7 +1707,7 @@
     (let [[x y] (pt e) {:keys [drag wire ldrag numdrag paramdrag ctldrag marquee resize adraw ctpan altparam]} @ui]
       (cond
         ;; ⌥ on a slider of a faust~ that moves more than 3 px: a drag of the slider after all, not its variants
-        (and altparam (> (+ (js/Math.abs (- x (:x altparam))) (js/Math.abs (- y (:y altparam)))) 3))
+        (and altparam (> (+ (js/Math.abs (- x (:x altparam))) (js/Math.abs (- y (:y altparam)))) (screen-px 3)))
         (let [{:keys [id label]} altparam b (get-in (current) [:boxes id]) p (when b (param-of b label))]
           (swap! ui assoc :altparam nil)
           (when p
@@ -1718,13 +1723,13 @@
                  (when (or (not= w (:w resize)) (not= h (:h resize)))
                    (swap! ui assoc :resize (assoc resize :w w :h h :moved true))
                    (render-scene (current))))
-        marquee (let [far (> (+ (js/Math.abs (- x (:x0 marquee))) (js/Math.abs (- y (:y0 marquee)))) 3)
+        marquee (let [far (> (+ (js/Math.abs (- x (:x0 marquee))) (js/Math.abs (- y (:y0 marquee)))) (screen-px 3))
                       m (assoc marquee :x x :y y :moved (or (:moved marquee) far))]
                   (swap! ui assoc :marquee m)
                   (when (:moved m) (draw-marquee! m)))
         (and drag (:ids drag))
         (let [[gx gy] (group-offset drag x y)]
-          (when (or (:moved drag) (> (+ (js/Math.abs gx) (js/Math.abs gy)) 2))
+          (when (or (:moved drag) (> (+ (js/Math.abs gx) (js/Math.abs gy)) (screen-px 2)))
             ;; what is being moved comes to the front, here (issue #166)
             (when-not (:moved drag) (to-front! (keys (:ids drag))))
             (swap! ui assoc :drag (assoc drag :gx gx :gy gy :moved true))))
@@ -1742,14 +1747,14 @@
                       (inject-local! (fid (:id numdrag)) 0 v)
                       (when-not was-on (transport-info!) (js/requestAnimationFrame (fn [_] (live!)))))
                     (render-overlay!)))
-        ldrag (let [far (> (+ (js/Math.abs (- x (:x0 ldrag))) (js/Math.abs (- y (:y0 ldrag)))) 3)]
+        ldrag (let [far (> (+ (js/Math.abs (- x (:x0 ldrag))) (js/Math.abs (- y (:y0 ldrag)))) (screen-px 3))]
                 (when (or (:moved ldrag) far)
                   (swap! ui assoc :ldrag
                          (if (= :move (:kind ldrag))
                            (move-ldrag ldrag x y)
                            (assoc (draw-ldrag ldrag x y) :moved true)))))
         drag (let [nx (max 0 (- x (:dx drag))) ny (max 0 (- y (:dy drag)))]
-               (when (or (:moved drag) (> (+ (js/Math.abs (- nx (:x drag))) (js/Math.abs (- ny (:y drag)))) 2))
+               (when (or (:moved drag) (> (+ (js/Math.abs (- nx (:x drag))) (js/Math.abs (- ny (:y drag)))) (screen-px 2)))
                  (when-not (:moved drag) (to-front! [(:id drag)]))
                  (swap! ui assoc :drag (assoc drag :x nx :y ny :moved true))))
         wire (swap! ui assoc :wire (assoc wire :x x :y y) :hover-in (drop-target e wire))
@@ -1844,8 +1849,9 @@
           (gesture! (str "(connect " (:from wire) " " (:out wire) " " to " " in ")")))))))
 
 (.addEventListener svg "pointerup" end-gesture!)
-;; ⌘/Ctrl+wheel (and a pinch, which comes as ctrl+wheel) over a continuum zooms its time; ⇧+wheel pans it (#650)
-(.addEventListener svg "wheel" ct-zoom! #js {:passive false})
+;; ⇧+wheel over a continuum moves it in time; ⌘/Ctrl+wheel (and a pinch, which comes as ctrl+wheel) is shared by the
+;; patch and the continuum (35-zoom.cljs), but in an embed, whose patch is always seen whole (#650)
+(.addEventListener svg "wheel" (fn [e] (when (or embed-mode (not (or (.-ctrlKey e) (.-metaKey e)))) (ct-zoom! e))) #js {:passive false})
 (.addEventListener svg "pointerleave" (fn [_] (when (:hover-out @ui) (hover-out! -1e6 -1e6)) (when (:hover-hit @ui) (swap! ui assoc :hover-hit nil) (render-overlay!)) (when (or (:adraw @ui) (:drag @ui) (:wire @ui) (:ldrag @ui) (:numdrag @ui) (:paramdrag @ui) (:ctldrag @ui) (:marquee @ui) (:resize @ui)) (end-gesture! nil))))
 
 (.addEventListener svg "dblclick"
