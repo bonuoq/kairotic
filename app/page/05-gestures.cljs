@@ -1102,10 +1102,13 @@
            :drag (when (contains? now id) (group-drag now x y)))))
 
 (defn group-offset
-  "The offset of a group being dragged, stopped so that no box goes past the top or the left edge."
+  "The offset of a group being dragged. The paper has no edge (#650); a presentation has: no box goes past its top or its
+   left, where the panel of a sub-patch would cut it."
   [{:keys [ids x0 y0]} x y]
-  [(max (- x x0) (- (apply min (map first (vals ids)))))
-   (max (- y y0) (- (apply min (map second (vals ids)))))])
+  (if (locked?)
+    [(max (- x x0) (- (apply min (map first (vals ids)))))
+     (max (- y y0) (- (apply min (map second (vals ids)))))]
+    [(- x x0) (- y y0)]))
 
 ;; the frame: drawn from an empty place of the paper, it selects every box it touches (⇧ adds to the selection)
 
@@ -1753,7 +1756,7 @@
                          (if (= :move (:kind ldrag))
                            (move-ldrag ldrag x y)
                            (assoc (draw-ldrag ldrag x y) :moved true)))))
-        drag (let [nx (max 0 (- x (:dx drag))) ny (max 0 (- y (:dy drag)))]
+        drag (let [[nx ny] (map (if (locked?) (partial max 0) identity) [(- x (:dx drag)) (- y (:dy drag))])]
                (when (or (:moved drag) (> (+ (js/Math.abs (- nx (:x drag))) (js/Math.abs (- ny (:y drag)))) (screen-px 2)))
                  (when-not (:moved drag) (to-front! [(:id drag)]))
                  (swap! ui assoc :drag (assoc drag :x nx :y ny :moved true))))

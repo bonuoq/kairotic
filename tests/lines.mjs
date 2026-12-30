@@ -573,14 +573,14 @@ export async function lines(page, check) {
   // main's scroll and looked empty)
   const far = await cljs(page, '(box "+ 1" 60 2400)');
   const sec = await cljs(page, '(let [g (box "patch @scrolled" 60 2440)] (enter-line g) (box "+ 2" 300 60) (back-line) g)');
-  await page.evaluate(() => { document.getElementById("canvas-wrap").scrollTop = 2200; });
+  // (the paper begins above and left of the boxes: what counts is the patch point at the corner of the pane)
+  const corner = () => cljs(page, "(second (view-corner))").then(Number);
+  await cljs(page, "(zoom-set! 1 [0 2200] [0 0])");
   await cljs(page, `(enter-line ${sec})`);
   await page.waitForTimeout(200);
-  check("a line entered for the first time opens on its boxes", await page.evaluate(() => document.getElementById("canvas-wrap").scrollTop < 100),
-        await page.evaluate(() => document.getElementById("canvas-wrap").scrollTop));
+  check("a line entered for the first time opens on its boxes", Math.abs(await corner()) < 100, await corner());
   await cljs(page, "(back-line)");
   await page.waitForTimeout(200);
-  check("... and coming back, main is where it was left", await page.evaluate(() => Math.abs(document.getElementById("canvas-wrap").scrollTop - 2200) < 2),
-        await page.evaluate(() => document.getElementById("canvas-wrap").scrollTop));
+  check("... and coming back, main is where it was left", Math.abs((await corner()) - 2200) < 2, await corner());
   await cljs(page, `(delete ${far} ${sec})`);
 }

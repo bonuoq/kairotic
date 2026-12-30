@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The paper of a patch has no size of its own** (#650). It grows with the boxes on its four sides, and there is always room around them, half of
+  what the pane shows: a box can be put above or to the left of the first ones, without moving the rest out of the way. What is on screen stays where
+  it is while the paper grows. Places above and left of where the patch began are written below 0. Presentations keep their corner.
+- **The zoom buttons are at half opacity** until the pointer is over them or the zoom changes (#650).
 - **Zoom, one more way of moving through a patch** (#650). ⌘/Ctrl+wheel or a pinch brings the patch closer or takes it away around the pointer, and
   stops at 100 %; from there, over a `tree`, it goes on opening the tree's time, and away it takes the same steps back. ⇧⌘0 (Ctrl+Shift+0) shows the
   whole patch and, again, goes back to where you were; ⌘0 is 100 % around the pointer. The buttons in the corner of the patch do the same. Boxes are

@@ -118,7 +118,10 @@ header .status b.off { color: var(--kairos); }
 /* zoom (#650): its buttons over the corner of the patch, and the text of a box too small to be read */
 .pane[aria-label="Patch"] { position: relative; }
 .zoom-ctl { position: absolute; right: 18px; bottom: 18px; z-index: 4; display: flex; border: 1px solid var(--rule); border-radius: 6px; background: var(--sheet); overflow: hidden; }
-.zoom-ctl.through { pointer-events: none; opacity: .45; }
+/* at half opacity it lets the patch be seen (its outline whole); solid under the pointer, with the focus, and while the zoom changes */
+.zoom-ctl:not(:hover, :focus-within, .on) { background: color-mix(in srgb, var(--sheet) 50%, transparent); }
+.zoom-ctl:not(:hover, :focus-within, .on) button { opacity: .5; }
+.zoom-ctl.through { pointer-events: none; }
 .zoom-ctl button { min-width: 34px; height: 32px; padding: 0 10px; border: 0; border-left: 1px solid var(--rule); background: none; color: var(--ink); font: 13px var(--f-ui); cursor: pointer; }
 .zoom-ctl button:first-child { border-left: 0; }
 .zoom-ctl button:hover { background: var(--accent-soft); }
