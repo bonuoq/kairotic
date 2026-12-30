@@ -174,9 +174,13 @@ export async function lines(page, check) {
   check("a click on its @name enters its line", (await until(page, "(go-line)", '"ref gain"')) === '"ref gain"');
   check("... and the crumbs show the way back", /ref piece/.test(await page.evaluate(() => document.getElementById("crumbs").textContent)),
     await page.evaluate(() => document.getElementById("crumbs").textContent));
+  const where = () => page.evaluate(() => { const a = document.activeElement; return `${a.tagName}#${a.id} "${a.value ?? ""}" at ${Date.now()}`; });
+  const heard = `${await where()} ${await cljs(page, "(pr-str (select-keys @ui [:sel :insp :nsel :tsel :ccur :calts]) (boolean (new-ghosts?)))")}`;
   await page.keyboard.press("Escape");
   check("Esc goes back up, the box selected", (await until(page, "(go-line)", '"ref piece"')) === '"ref piece"'
-    && (await cljs(page, "(:sel @ui)")) === "[:box :b2]", await cljs(page, "(:sel @ui)"));
+    && (await cljs(page, "(:sel @ui)")) === "[:box :b2]",
+    // (where Esc was heard, if it was not by the patch)
+    `${await cljs(page, "(pr-str (go-line) (select-keys @ui [:sel :insp :nsel :tsel :ccur :calts :last-box-click :box-opened]) (count @trail) (boolean (new-ghosts?)))")} before: ${heard} after: ${await where()}`);
   await page.keyboard.press("Control+ArrowDown");
   check("⌘/Ctrl+↓ enters the box selected", (await until(page, "(go-line)", '"ref gain"')) === '"ref gain"');
   await page.keyboard.press("Control+ArrowUp");
