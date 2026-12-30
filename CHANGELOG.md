@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Motives that land, and leaps that adapt** (#342, #323; `@kairotic/cac` 0.30.0; Study 97). In `cac prelude`, and in `cac figuration` by motives, a voice no longer
+  falls silent on a passing or an escaped note: it goes to the note of the next beat. In a phrase of figures the leaps may be of another size, the same way,
+  as they are in the Orgelbüchlein when a motive comes again. Phrases of three and four beats come again as often as Bach's. The same melody and seed give another prelude than before.
 - **`cac prelude`: figures that make phrases** (#342, #323; `@kairotic/cac` 0.29.0; Study 97). The figures that lead a prelude now come in an order: four of
   them, one after another in one voice, that come again on other notes, as they do in the Orgelbüchlein. The box shows the phrase and frames where it
   comes; a press gives another or none, and `[:order [0 0 2 1]]` writes one. The same melody and seed give another prelude than before;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-// Study 97 · do a piece's figures come again in the same order, and does a voice say a motive twice running from the same note? To be read beside what is
+// Study 97 · do a piece's figures come again in the same order, and does a voice say a motive twice running from the same note, and does it fall silent on a note foreign to its chord? To be read beside what is
 // counted in the Orgelbüchlein (README). On chorales kept out of the counts, a note a quarter, two draws each, with no phrase of figures and with the usual one.
 // A figure here: two to four notes that begin in a beat of the alto, the tenor or the bass, each with its rhythm and which way it goes, to the next beat too.
 //   node studies/97-own-melody/tools/phrases.mjs [part/of, 3/24]          JSON_OUT=file keeps the pieces, to be put together:
@@ -41,19 +41,22 @@ function again(voices, n) {
   const lucky = []; for (let z = 0; z < 30; z++) { const d = deal(runs.flat()); let i = 0; lucky.push(share(runs.map((r) => d.slice(i, (i += r.length))))); } return [share(runs), lucky[0] == null ? null : lucky.reduce((a, b) => a + b, 0) / 30];
 }
 const sets = { "no phrase": { order: "none", same: false }, "the usual one": {} }, got = Object.fromEntries(Object.keys(sets).map((k) => [k, []])), chosen = C.melodies(corpus()).filter((_, i) => parts.some(([p, of]) => i % of === p - 1)); let count = 0;
+/** The rests of a voice, and those that come after a note foreign to its chord. */
+const stops = Object.fromEntries(Object.keys(sets).map((k) => [k, { all: 0, cut: 0 }]));
+function silences(P, x, into) { for (const v of [1, 2, 3]) x.lines[v].forEach((n, i, line) => { const b = line[i - 1]; if (n.midi != null || b?.midi == null) return; into.all++; if (!P.chords.find((k) => k.id === x.ids[Math.floor((n.at - 0.01) / 2)]).pcs.includes(b.midi % 12)) into.cut++; }); }
 for (const m of chosen) {
   const c = C.chorale(m, 1), pl = C.plan(c, {}, null); if (pl.some((p) => !p)) continue; const r0 = C.compose(BH, c, pl, { seeds: pl.map(() => 1) }); if (!r0.setting?.voices) continue; count++;
   const P = r0.piece, made = F.usual(P, r0, true, 4);
   for (const [name, { order, same }] of Object.entries(sets)) {
     const r = N.nuanced(P, F.led(P, r0, made, { amount: "bach", seed: 1, order }), { amount: "bach", seed: 1 }), how = { manner: "varied", motives: P.motives.map((_, i) => i).slice(0, C.USED), stock: M.stock(P, r, undefined, undefined, true), links: C.LINKS, graces: "bach", passing: "bach", home: true, same };
     how.counter = M.counters(P, how.stock, how, r)[0]?.id; const W = M.world(P, r, {}, how);
-    for (const d of [1, 2]) got[name].push([1, 2, 3].map((v) => figures(M.filled(r, M.draw(W, H.random(d))).lines[v], c.T)));
+    for (const d of [1, 2]) { const x = M.filled(r, M.draw(W, H.random(d))); got[name].push([1, 2, 3].map((v) => figures(x.lines[v], c.T))); silences(P, x, stops[name]); }
   }
 }
-for (const x of read || []) { count += x.count; for (const k of Object.keys(got)) got[k].push(...x.got[k]); }
-if (process.env.JSON_OUT) writeFileSync(process.env.JSON_OUT, JSON.stringify({ count, got }));
+for (const x of read || []) { count += x.count; for (const k of Object.keys(got)) { got[k].push(...x.got[k]); stops[k].all += x.stops[k].all; stops[k].cut += x.stops[k].cut; } }
+if (process.env.JSON_OUT) writeFileSync(process.env.JSON_OUT, JSON.stringify({ count, got, stops }));
 console.log(`${count} chorales, two draws each`);
 for (const [name, pieces] of Object.entries(got)) {
   let pairs = 0, twice = 0; for (const p of pieces) for (const g of p) for (let q = 0; q + 1 < g.length; q++) if (g[q] && g[q + 1]) { pairs++; if (g[q].notes === g[q + 1].notes) twice++; }
-  console.log(`${name}: groups that come again, in 100 (medians; by chance): ${[2, 3, 4].map((n) => { const x = pieces.map((p) => again(p, n)); return `${n} beats ${med(x.map((y) => y[0])).toFixed(1)} (${med(x.map((y) => y[1])).toFixed(1)})`; }).join(" · ")}; the same notes on the next beat ${((100 * twice) / pairs).toFixed(2)}, of ${pairs}`);
+  console.log(`${name}: groups that come again, in 100 (medians; by chance): ${[2, 3, 4].map((n) => { const x = pieces.map((p) => again(p, n)); return `${n} beats ${med(x.map((y) => y[0])).toFixed(1)} (${med(x.map((y) => y[1])).toFixed(1)})`; }).join(" · ")}; the same notes on the next beat ${((100 * twice) / pairs).toFixed(2)}, of ${pairs}; silences after a note foreign to the chord ${stops[name].cut} of ${stops[name].all}`);
 }

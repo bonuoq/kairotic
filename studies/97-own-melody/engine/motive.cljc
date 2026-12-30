@@ -42,6 +42,8 @@
 (def shares "What each kind weighs where a voice can have it, and, of the same shape, the one with the same intervals. The first two are as counted; \"near\" weighs
    little, as it is nearly always possible and the others often are not: it still comes more than in Bach (README)." {:same 0.51 :turned 0.13 :near 0.03 :exact 0.57})
 (def late-again "What it weighs that a voice begins after the beat twice in a row: of 514 times in the Orgelbüchlein, once." 0.02)
+(def CUT "What it weighs that a voice falls silent on a note that is not of the chord. A figure that ends on one lands on the next beat: one that begins there late has then the note of the beat in place of its rest, and one that
+   would say that note twice does not follow. Of the silences of a voice in the Orgelbüchlein, 1.7 in 100 come after such a note (35 preludes)." 1e-9)
 (def manners
   "How often each rhythm comes, and how often a beat has nothing. \"varied\" is as counted: of a voice's moving beats, the ones that begin tied or
    after a rest with the rhythm they have after it. Bach has 1.9 dactyls (x-xx) for each anapest (xxx-), counting
@@ -196,10 +198,13 @@
                   (range 1 (inc k)))
       ns)))
 
+(defn- hanging? "Has voice v, as its line is, a note foreign to its chord just before beat q, that ends there?" [B]
+  (let [{:keys [r v q ids chords]} B x (when (> q 0) (note-at (nth (:lines r) v) (- (* l/BEAT q) 0.01))) chord (when x (some (fn [c] (when (== (:id c) (nth ids (dec q))) c)) chords))]
+    (js/Boolean (and x (some? (:midi x)) (== (p/ends x) (* l/BEAT q)) (nil? (aget (:letters chord) (h/letter (:fifths x))))))))
 (defn- figure-from "A figure from its steps and its moves, the last one to the note y it lands on, or nil if a rule is against it." [B y steps moves others grace?]
-  (let [{:keys [v q rhythm has root unit]} B hits [] gs (if grace? (graces-of (conj steps (l/step-of (:midi y) (:fifths y))) has root) []) ns (judged B steps y hits others) late (p/late? rhythm)]
-    (when (and ns (every? (fn [g] (or (not (== (:kind g) "turn")) (and (> (js/Math.abs (- (:midi (nth ns (:at g))) (:midi (nth ns (inc (:at g)))))) 2) (== (:midi (nth ns (dec (:at g)))) (:midi (nth ns (+ (:at g) 2) y)))))) gs))
-      {:graces gs :id (str v ":" rhythm ":" (.join moves " ")) :voice v :hits hits :late late :sounds (let [heard (sounds-of ns has (:midi y) unit)] (when late (aset (:struck heard) 0 false)) heard) :beat q :rhythm rhythm :moves moves :notes ns})))
+  (let [{:keys [v q rhythm has root unit]} B hits [] gs (if grace? (graces-of (conj steps (l/step-of (:midi y) (:fifths y))) has root) []) ns (judged B steps y hits others) late (p/late? rhythm) lands (and late (hanging? B))]
+    (when (and ns (not (and lands (== (nth moves 0) 0))) (every? (fn [g] (or (not (== (:kind g) "turn")) (and (> (js/Math.abs (- (:midi (nth ns (:at g))) (:midi (nth ns (inc (:at g)))))) 2) (== (:midi (nth ns (dec (:at g)))) (:midi (nth ns (+ (:at g) 2) y)))))) gs))
+      {:graces gs :id (str v ":" rhythm ":" (.join moves " ")) :voice v :hits hits :late late :lands lands :open (not (has (.at steps -1))) :sounds (let [heard (sounds-of ns has (:midi y) unit)] (when late (aset (:struck heard) 0 false)) heard) :beat q :rhythm rhythm :moves moves :notes ns})))
 
 (defn- figures-of
   "Every figure voice v can have on beat q in a rhythm, from any of the motives, or, with Ms nil, free: by step or by 3rd. No note is said again. :hits are the voices it can not go with while
@@ -491,6 +496,10 @@
         stands (mapv (fn [q] (mapv (fn [v] (let [a (note-at (nth (:lines r) v) (* l/BEAT q)) b (note-at (nth (:lines r) v) (* l/BEAT (inc q)))] (js/Boolean (and a b (some? (:midi a)) (== (:midi a) (:midi b)))))) [0 1 2 3])) (range (count beats)))
         stuck-at (fn [q x y] (if (== (:same how) false) 1 (let [bare (fn [t] (mapv (fn [s] (.slice s 0 (.lastIndexOf s " "))) (.split (:says t) " + "))) now (bare x) then (bare y)]   ; (without its last move, which goes to the next beat's note)
                          (if (some (fn [s] (and (not (== s "")) (.includes then s) (nth (nth stands q) (js/Number (nth s 0))))) now) SAME 1))))
+        ;; the voices of a figure that end on a note foreign to the chord, which the next beat has to answer
+        open-in (fn [f] (.join (mapv (fn [g] (:voice g)) (filterv (fn [g] (and g (:open g))) [f (:with f)])) ""))
+        again-in (fn [f] (.join (mapv (fn [g] (:voice g)) (filterv (fn [g] (and g (:late g) (== (nth (:moves g) 0) 0))) [f (:with f)])) ""))
+        cut-at (fn [x y] (if (some (fn [v] (.includes (:open x) v)) (.split (:again y) "")) CUT 1))
         turn (fn [x y] (if (or (== (:voice x) 0) (== (:voice y) 0)) 1
                            (* (if (== (:says x) (:says y)) again-the-same 1) (if (and (> (:late x) 0) (== (:late x) (:late y))) late-again 1)
                               (if (or (:free x) (:free y)) 0.6                    ; (as much as the others come to, so that links keep their share)
@@ -498,9 +507,9 @@
                                     (* (again (if (and (> w 0) (> w2 0)) both-go-on goes-on) v v2 (fn [v] (nth in-voice v))) (again keeps (:rhythm x) (:rhythm y) (fn [rh] (or (get (:rhythms manner) rh) 1)))
                                        (cond (or (== w 0) (== w2 0)) 1 (== v v2) (if (== w w2) 1.7 0.3) (== v2 w) (if (== w2 v) 3 0.3) :else 0.5)))))))
         ;; the figures of a beat that say the same to the next one, together: {:told :weight :figures}
-        groups (mapv (fn [fs] (let [by (js/Map.)] (doseq [f fs] (let [k (:says (:told f)) g (.get by k)] (if g (do (aset g "weight" (+ (:weight g) (:weight f))) (.push (:figures g) f)) (.set by k {:told (:told f) :weight (:weight f) :figures [f]})))) (vec (.values by)))) beats)
+        groups (mapv (fn [fs] (let [by (js/Map.)] (doseq [f fs] (let [o (open-in f) again (again-in f) k (.join [(:says (:told f)) o again] "|") g (.get by k)] (if g (do (aset g "weight" (+ (:weight g) (:weight f))) (.push (:figures g) f)) (.set by k {:told (:told f) :open o :again again :weight (:weight f) :figures [f]})))) (vec (.values by)))) beats)
         n (count beats) scaled (fn [xs] (let [s (reduce + 0 xs)] (mapv (fn [x] (/ x s)) xs))) ones (fn [gs] (mapv (fn [_] 1) gs))
-        facing (mapv (fn [q] (mapv (fn [a] (mapv (fn [b] (* (stuck-at q (:told a) (:told b)) (turn (:told a) (:told b)))) (nth groups (inc q)))) (nth groups q))) (range (dec n)))
+        facing (mapv (fn [q] (mapv (fn [a] (mapv (fn [b] (* (cut-at a b) (stuck-at q (:told a) (:told b)) (turn (:told a) (:told b)))) (nth groups (inc q)))) (nth groups q))) (range (dec n)))
         sum-over (fn [k f] (loop [i 0 s 0] (if (== i k) s (recur (inc i) (+ s (f i))))))
         ;; what comes after each group of a beat, and what comes before, a constant apart
         after (loop [q (- n 2) acc [(ones (nth groups (dec n)))]]
@@ -527,8 +536,10 @@
 
 (defn filled
   "The result with a filling written in its lines: {… :lines :filling}. A voice's own note gives its beat to the figure, and is struck
-   again after it if it goes on; held from a beat where the voice was still, it is tied to the figure. A figure that comes in late has a rest there, if it is not tied."
+   again after it if it goes on; held from a beat where the voice was still, it is tied to the figure. A figure that comes in late has a rest there, if it is not tied; but where
+   the voice's figure of the beat before ends on a note foreign to the chord, it lands first."
   [r filling]
+  (let [lands (fn [f] (some (fn [x] (and x (== (:beat x) (dec (:beat f))) (some (fn [g] (and g (== (:voice g) (:voice f)) (:open g))) [x (:with x)]))) filling))]
   (assoc r :filling filling
          :lines (vec (map-indexed
                       (fn [v line]
@@ -539,8 +550,8 @@
                                                        (let [a (:at n) b (p/ends n)]
                                                          (if (or (<= b from) (> a from)) [(if (and (== a to) (:tie n)) (assoc n :tie false) n)]
                                                              (vec (concat (if (< a from) [(assoc n :len (p/snap (- from a)))] [])
-                                                                          (map-indexed (fn [i x] (assoc n :at (:at x) :len (:len x) :midi (if (and (:late f) (== i 0) (== a from)) nil (:midi x)) :fifths (:fifths x) :tie (and (== i 0) (< a from) (== (:midi x) (:midi n)) (== (:fifths x) (:fifths n))) :kind (str part " beat-" (:beat f)))) (:notes f))
+                                                                          (map-indexed (fn [i x] (assoc n :at (:at x) :len (:len x) :midi (if (and (:late f) (== i 0) (== a from) (not (or (:lands f) (lands f)))) nil (:midi x)) :fifths (:fifths x) :tie (and (== i 0) (< a from) (== (:midi x) (:midi n)) (== (:fifths x) (:fifths n))) :kind (str part " beat-" (:beat f)))) (:notes f))
                                                                           (if (> b to) [(assoc n :at to :len (p/snap (- b to)) :tie false)] []))))))
                                                      acc)))))
                                 line (vec (mapcat (fn [f] (if (:with f) [[f "motive"] [(:with f) "motive counter"]] [[f "motive"]])) filling))))
-                      (:lines r)))))
+                      (:lines r))))))
