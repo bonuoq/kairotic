@@ -6,6 +6,10 @@
   what the pane shows: a box can be put above or to the left of the first ones, without moving the rest out of the way. What is on screen stays where
   it is while the paper grows. Places above and left of where the patch began are written below 0. Presentations keep their corner.
 - **The zoom buttons are at half opacity** until the pointer is over them or the zoom changes (#650).
+- **`cac prelude`: figures that make phrases** (#342, #323; `@kairotic/cac` 0.29.0; Study 97). The figures that lead a prelude now come in an order: four of
+  them, one after another in one voice, that come again on other notes, as they do in the Orgelbüchlein. The box shows the phrase and frames where it
+  comes; a press gives another or none, and `[:order [0 0 2 1]]` writes one. The same melody and seed give another prelude than before;
+  `[:order :none]` leaves the figures without a phrase. There and in `cac figuration` by motives, a voice hardly ever says a motive twice running from the same note.
 - **Zoom, one more way of moving through a patch** (#650). ⌘/Ctrl+wheel or a pinch brings the patch closer or takes it away around the pointer, and
   stops at 100 %; from there, over a `tree`, it goes on opening the tree's time, and away it takes the same steps back. ⇧⌘0 (Ctrl+Shift+0) shows the
   whole patch and, again, goes back to where you were; ⌘0 is 100 % around the pointer. The buttons in the corner of the patch do the same. Boxes are
@@ -22,6 +26,10 @@
   keys; and the phrase, weighed by three numbers that are heard on the other pages too. It is a notebook of Study 98, for the cellist or the pianist, and
   hears the keys, MIDI or the microphone. Counted first: Study 61's reduction does not find the levels, so they are written by hand. An exercise of
   Study 81 can take the bars of a work as its material (`:source :work`).
+- **Study 103: playing the silences, and the door home** (#650, #613). Two exercises from other places of the same sonata, each with its recipe.
+  At the end of the Adagio (bars 39 to 44) a gesture sounds while a button is held, and what is kept is how long each silence lasted, beside how
+  long it is written and who breaks it. In the Rondo (bars 158 to 168) a figure of four notes looks for the chord on which the theme returns, a
+  semitone at a time: each arrow says how many ways are left, Beethoven's is shown when asked for, and then it can be improvised over the pulse.
 - **`cac inner` and `cac partimento` play, in minor, the ⑥ and the ⑦ their figures say** (#323; `@kairotic/cac` 0.27.0 and 0.28.0, `@kairotic/rules`
   0.47.0 and 0.48.0), and so does a continuo's right hand. An E♭ chord in C minor could sound with a B♮ though its figures asked no accidental.
   ⑥ and ⑦ are raised in the dominant, in a leading tone's chord and where a figure says so (`5/♮3`); and, as the ascending melodic minor has
@@ -46,8 +54,8 @@
   contrasts, grows from), what each one seeks, and their order, fixed or open. A value worked out from another section says why, and follows it
   when it is dragged. In an open order every section comes once unless the form decides otherwise, with the rules of `paths`; the ways are counted
   exactly. The plan is performed with the engine of Study 90, or laid on a `timeline`, which says what it has no place for.
-- **Study 101, judge: a composition assistant that a wire turns on** (#650, #323). A tree wired to `cac judge` is judged while a melody
-  is written over its bass: every breach is marked with its reason and stays written; asked, the judge shows what could come next, each note with
+- **Study 101, assist: a composition assistant wired to a tree and back** (#650, #323). A tree goes to `cac assist`, which answers on the tree itself while a melody
+  is written over its bass: every breach is marked with its reason and stays written; asked, it shows what could come next, each note with
   how many ways to the end it leaves, and whole lines to the end along one criterion. Its rules and what it prefers are the text of its box.
 - **Study 98: the tutorial on patterns as a notebook** (#650). *A pattern of your own*: the reader has one pattern and each page
   adds something to it, while it goes on sounding. The text holds the box's code, its numbers dragged where they are read, and

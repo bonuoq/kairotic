@@ -3,10 +3,11 @@
 ; draws what the recipe makes. What to do next is offered with its why; the reader goes there, or anywhere else.
 {:plan/id :op5-2
  :title {:en "A workshop for the Sonata op. 5 no. 2" :es "Taller de la Sonata op. 5 n.º 2"}
- :about {:en "Beethoven, Allegro molto più tosto presto, bars 26 to 34, for cello and piano. Three exercises made of the same bars: read them, take their leap apart, and decide what they say."
-         :es "Beethoven, Allegro molto più tosto presto, compases 26 a 34, para violonchelo y piano. Tres ejercicios con los mismos compases: leerlos, desmontar su salto y decidir qué dicen."}
+ :about {:en "Beethoven, for cello and piano. Three exercises of the same nine bars of the Allegro: read them, take their leap apart, decide what they say. One of the end of the Adagio, where almost nothing sounds, and one of the Rondo, where the theme has to find its way home."
+         :es "Beethoven, para violonchelo y piano. Tres ejercicios con los mismos nueve compases del Allegro: leerlos, desmontar su salto, decidir qué dicen. Uno del final del Adagio, donde casi nada suena, y uno del Rondó, donde el tema tiene que encontrar el camino a casa."}
  :initial :ladder
- :limits [[["@ladder" :level] 0 3] [["@leap" :leap] 4 8] [["@leap" :key] 0 11] [["@phrase" :lean] 0 1] [["@phrase" :leap] 0 1] [["@phrase" :grow] 0 1]]
+ :limits [[["@ladder" :level] 0 3] [["@leap" :leap] 4 8] [["@leap" :key] 0 11] [["@phrase" :lean] 0 1] [["@phrase" :leap] 0 1] [["@phrase" :grow] 0 1]
+          [["@silences" :tempo] 28 66] [["@door" :tempo] 60 132]]
  :states
  {:ladder
   {:title {:en "The ladder" :es "La escalera"}
@@ -58,11 +59,36 @@
    :on [{:when {:event :value/changed :of "@phrase"} :by :hand :to :ladder
          :do {:set ["@ladder" :level 3]}
          :why {:en "the whole page, now with your weights" :es "la página entera, ahora con tus pesos"}}
+        {:when {:event :value/changed :of "@phrase"} :by :hand :to :silences
+         :why {:en "what does not sound weighs too" :es "lo que no suena también pesa"}}
         {:when {:event :sound/end :of "@phrase"} :by :hand :to :leap
-         :why {:en "is the leap free enough to say that?" :es "¿está el salto lo bastante libre para decir eso?"}}]}}
+         :why {:en "is the leap free enough to say that?" :es "¿está el salto lo bastante libre para decir eso?"}}]}
+
+  :silences
+  {:title {:en "Playing the silences" :es "Tocar los silencios"}
+   :text {:en ["Adagio, bars 39 to 44. Seven gestures are left, and between them there is waiting. Here you do not play the notes: you decide when each gesture begins, when it is let go, and how long the emptiness holds."
+               "Hold the button and it sounds; let go and it is silent. Inside a gesture a crotchet goes at {[@silences :tempo]}."]
+          :es ["Adagio, compases 39 a 44. Quedan siete gestos, y entre ellos hay espera. Aquí no tocas las notas: decides cuándo empieza cada gesto, cuándo se suelta y cuánto aguanta el vacío."
+               "Mantén pulsado el botón y suena; suelta y calla. Dentro de un gesto, la negra va a {[@silences :tempo]}."]}
+   :lines ["@silences"]
+   :on [{:when {:event :silences/played :of "@silences"} :by :hand :to :ladder
+         :why {:en "the Allegro has begun: read some of its bars" :es "el Allegro ha empezado: lee algunos de sus compases"}}
+        {:when {:event :sound/end :of "@silences"} :by :hand :to :door
+         :why {:en "another wait, in the Rondo: there the figure does not stop, it looks for a way out" :es "otra espera, en el Rondó: allí la figura no calla, busca una salida"}}]}
+
+  :door
+  {:title {:en "The door home" :es "La puerta de vuelta"}
+   :text {:en ["Rondo, bars 158 to 168. The theme comes in a semitone too high and is left with no ground under it. The right hand repeats a figure of four notes while it looks for the way out. In bar 166 comes the chord that opens it: F♯, A and C, over a D."
+               "Look for another way. At each half bar you move one note of the figure, by a semitone. You have seven. The number on an arrow is how many ways to the door are left if you go there. It goes at {[@door :tempo]} a minute."]
+          :es ["Rondó, compases 158 a 168. El tema asoma medio tono más arriba de lo que toca y se queda sin suelo. La mano derecha repite una figura de cuatro notas mientras busca la salida. En el compás 166 llega el acorde que la abre: fa♯, la y do, sobre un re."
+               "Busca otro camino. En cada medio compás mueves una nota de la figura, un semitono. Tienes siete. El número de una flecha dice cuántos caminos quedan hasta la puerta si vas por ahí. Va a {[@door :tempo]} por minuto."]}
+   :lines ["@door"]
+   :on [{:when {:event :sound/end :of "@door"} :by :hand :to :silences
+         :why {:en "here the wait was full of notes: at the end of the Adagio there are none" :es "aquí la espera estaba llena de notas: al final del Adagio no hay ninguna"}}]}}
 
  :tests
  [{:id :climbs :moments [[1 {:event :rubric/judged :of "@ladder" :total 0.9 :level 0}]] :expect [:ladder] :offers [:up]}
   {:id :comes-apart :moments [[1 {:event :rubric/judged :of "@ladder" :total 0.3 :level 1}]] :expect [:ladder] :offers [:down :slower]}
   {:id :at-the-page :moments [[1 {:event :rubric/judged :of "@ladder" :total 0.9 :level 3}]] :expect [:ladder] :offers [:leap]}
+  {:id :what-is-silent :moments [[1 {:event :user/go :state "ladder" :tr 1}] [2 {:event :silences/played :of "@silences"}]] :expect [:ladder] :offers []}
   {:id :leap-then-home :moments [[1 {:event :user/go :state "ladder" :tr 1}]] :expect [:ladder] :offers []}]}

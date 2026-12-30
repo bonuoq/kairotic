@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
-// Kairotic · Study 101 · judge: a voice judged while it is being written over a bass, and what may follow it
+// Kairotic · Study 101 · assist: a voice judged while it is being written over a bass, and what may follow it
 // (discussions #650, #323).
 //
 // @kairotic/rules decides everything: its rules, its costs and its exact count (overBass), in a style that is data.
-// This module changes none of it, and asks it three things that cac judge does not ask yet: every place where a voice,
+// This module changes none of it, and asks it three things that cac judge does not ask: every place where a voice,
 // finished or not, breaks a rule; what notes may come next, each with how many ways to the end it leaves; and whole
 // lines to the end, along one criterion. It answers in the form of docs/engines.md (claims, and a trace's entry).
 //
@@ -57,11 +57,11 @@ const INTERVALS = ["octave", "2nd", "3rd", "4th", "5th", "6th", "7th"];
 const counted = new Map();
 
 /**
- * A judge of a voice over a bass: spec {bass [{midi, name, units}] (as cac takes it), key ("dm", "G", {tonic, mode}…),
+ * An assistant of a voice over a bass: spec {bass [{midi, name, units}] (as cac takes it), key ("dm", "G", {tonic, mode}…),
  * style (a name, or a style as data)}. Its voice is a list of codes, one a unit; `read` makes them of notes. Throws,
  * saying why, when the bass or the style cannot be read.
  */
-export function judge({ bass, key, style }) {
+export function assist({ bass, key, style }) {
   const st = asStyle(style);
   if (R.partsOf(st) !== 2) throw new Error(`${st.style || JSON.stringify(st.extends)}: a style of ${R.partsOf(st)} parts; this study judges one voice over a bass`);
   const ob = R.fromNotes({ notes: bass, key, style: st, voices: 2 }), P = ob.P, w = P.world, n = P.n;
@@ -90,7 +90,7 @@ export function judge({ bass, key, style }) {
       const x = w.at(U.slice(0, t), t, c);
       for (const r of P.rules) {
         const why = r.check(x);
-        if (why) out.push({ claim: `judge/${r.id}`, rule: r.id, by, at: [["unit", t]], units: t ? [t - 1, t] : [t], note: P.name(c), refused: true, why });
+        if (why) out.push({ claim: `assist/${r.id}`, rule: r.id, by, at: [["unit", t]], units: t ? [t - 1, t] : [t], note: P.name(c), refused: true, why });
       }
     });
     return out;
@@ -138,12 +138,12 @@ export function judge({ bass, key, style }) {
     if (t >= n) return null;
     const fan = C.fan(U), good = open(U), near = (c) => !t || Math.abs(w.D(c) - w.D(U[t - 1])) <= 7;
     const alt = (x) => ({ id: x.name, label: x.name, code: x.note, midi: ob.midi(x.note), topos: null, cost: +x.cost.toFixed(2), futures: String(x.futures), why: does(U, x.note),
-      claims: Object.entries(x.parts).filter(([, v]) => v).map(([rule, v]) => ({ claim: `judge/${rule}`, rule, by, at: [["unit", t]], ...(v < 0 ? { odds: +Math.exp(-v).toFixed(2) } : { cost: +v.toFixed(2) }), why: rule })),
+      claims: Object.entries(x.parts).filter(([, v]) => v).map(([rule, v]) => ({ claim: `assist/${rule}`, rule, by, at: [["unit", t]], ...(v < 0 ? { odds: +Math.exp(-v).toFixed(2) } : { cost: +v.toFixed(2) }), why: rule })),
     });
     return { step: "next", place: { id: String(t), label: `unit ${t + 1}`, unit: t }, chosen: null, by: "engine", why: "the musician chooses", remain: good.length, ways: String(count(U)),
       alternatives: good.map((x, i) => ({ ...alt(x), ...(i < want ? { offered: true, tail: onward([...U, x.note], tail).slice(t + 1) } : {}) })),
       refused: fan.filter((x) => near(x.note) && (x.reason || x.futures === 0n)).map((x) => ({ id: x.name, label: x.name, code: x.note, midi: ob.midi(x.note), topos: null,
-        claims: [{ claim: "judge/refused", by, at: [["unit", t]], refused: true, why: x.reason || "no way to the end from it" }] })) };
+        claims: [{ claim: "assist/refused", by, at: [["unit", t]], refused: true, why: x.reason || "no way to the end from it" }] })) };
   }
 
   /** The other notes that could stand at unit t of a voice, with all that the whole voice would then break. */
@@ -163,7 +163,7 @@ const cap = (s) => s[0].toUpperCase() + s.slice(1);
 export function lines(spec, U, id, { steps = 6, apart = 2 } = {}) {
   const max = CRITERIA.find((c) => c.id === id).max, out = [];
   for (let i = 0; i < steps; i++) {
-    const value = +((max * i) / (steps - 1)).toFixed(2), J = judge({ ...spec, style: weigh(spec.style, id, value) });
+    const value = +((max * i) / (steps - 1)).toFixed(2), J = assist({ ...spec, style: weigh(spec.style, id, value) });
     const far = Math.min(apart, J.n - U.length), away = (V) => out.every((o) => V.filter((c, t) => c !== o.codes[t]).length >= far);
     const l = U.length < J.n ? J.best(U, 120).find((x) => away(x.V)) : null;
     if (!l) continue;

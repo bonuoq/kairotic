@@ -259,9 +259,9 @@ return squint_core.not(squint_core.get(x, "why"));
 return f.read_figure(x, per_37);
 
 }), figures_19))) : (usual_68))));
-const F_70 = [E_64, lead_38, lead_draw_34, squint_core.mapv("id", made_69), late_39, late_draw_35];
+const F_70 = [E_64, lead_38, lead_draw_34, squint_core.mapv("id", made_69), late_39, late_draw_35, squint_core.get(asked, "order")];
 const r2_71 = step(store, "led", F_70, (function () {
-return nu.nuanced(P_63, f.led(P_63, r1_66, made_69, ({"amount": lead_38, "graces": true, "seed": lead_draw_34})), ({"amount": late_39, "pins": ({}), "seed": late_draw_35}));
+return nu.nuanced(P_63, f.led(P_63, r1_66, made_69, ({"amount": lead_38, "graces": true, "seed": lead_draw_34, "order": squint_core.get(asked, "order")})), ({"amount": late_39, "pins": ({}), "seed": late_draw_35}));
 
 }));
 const still_72 = (kind_40 === "still");
@@ -350,7 +350,7 @@ if (squint_core.truth_(or_94_95)) {
 return or_94_95} else {
 return []};
 
-})(), i, null), "on");
+})(), i, null), "all");
 if (squint_core.truth_(or_96_97)) {
 return or_96_97} else {
 return 0};
@@ -363,11 +363,29 @@ return "hand"};
 
 })()});
 
-}), made_69, squint_core.range(squint_core.count(made_69))),["offered"]:squint_core.mapv((function (x) {
-return ({"id": squint_core.get(x, "id"), "from": squint_core.get(x, "from"), "times": (() => {
-const or_100_101 = squint_core.get(x, "times");
+}), made_69, squint_core.range(squint_core.count(made_69))),["order"]:(() => {
+const or_100_101 = squint_core.get(r2_71, "order");
 if (squint_core.truth_(or_100_101)) {
 return or_100_101} else {
+return null};
+
+})(),["orders"]:(() => {
+const or_102_103 = squint_core.get(r2_71, "orders");
+if (squint_core.truth_(or_102_103)) {
+return or_102_103} else {
+return []};
+
+})(),["phrased"]:(() => {
+const or_104_105 = squint_core.get(r2_71, "phrased");
+if (squint_core.truth_(or_104_105)) {
+return or_104_105} else {
+return []};
+
+})(),["offered"]:squint_core.mapv((function (x) {
+return ({"id": squint_core.get(x, "id"), "from": squint_core.get(x, "from"), "times": (() => {
+const or_106_107 = squint_core.get(x, "times");
+if (squint_core.truth_(or_106_107)) {
+return or_106_107} else {
 return null};
 
 })()});
@@ -376,9 +394,9 @@ return null};
 return ({"beat": squint_core.get(o, "beat"), "id": squint_core.get(o, "id"), "name": squint_core.get(o, "name"), "voice": squint_core.get(o, "voice"), "why": nu.why(o)});
 
 }), (() => {
-const or_102_103 = squint_core.get(r2_71, "nuances");
-if (squint_core.truth_(or_102_103)) {
-return or_102_103} else {
+const or_108_109 = squint_core.get(r2_71, "nuances");
+if (squint_core.truth_(or_108_109)) {
+return or_108_109} else {
 return []};
 
 })()),["motives"]:squint_core.count(squint_core.get(P_63, "motives")),["passing"]:squint_core.mapv((function (x) {

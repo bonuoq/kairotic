@@ -122,6 +122,9 @@ button:hover, button:focus-visible { border-color: var(--accent); }
       <button id="figures-usual" hidden>Back to the usual ones</button>
     </div>
     <div id="figures" class="alts" role="group" aria-label="The figures of the piece, the main one first"></div>
+    <p class="key">The phrase they make, one after another in one voice, that comes again on other notes; how many times each could go. Click one to have it:</p>
+    <div id="orders" class="alts" role="group" aria-label="The phrase that the figures make"></div>
+    <div class="bar"><label title="The numbers of the figures, in the order in which they are to come: 1 1 3 2">one of your own <input id="order-own" class="rhythm" size="12" spellcheck="false" autocomplete="off" placeholder="1 1 3 2"></label><button id="order-add">Have it</button></div>
     <p class="key">Others there could be, and on how many beats each could go. Click one to add it, and one of the piece's to leave it out; ◆ makes it the main one:</p>
     <div id="figures-more" class="alts" role="group" aria-label="Other figures"></div>
     <div class="bar"><label style="flex:1 1 420px" title="Its pattern, x where a note begins and - where it goes on, and its moves in steps, up or down (-), the last one to the next beat">one of your own <input id="figure-own" class="rhythm" style="flex:1" spellcheck="false" autocomplete="off" placeholder="xxxx 1 -1 -1 -1"></label><button id="figure-add">Add it</button></div>
@@ -221,11 +224,11 @@ try {
 ;; :fixed {phrase, a close's id}, :pins {quarter, a chord's id}, :bass {quarter "Eb.V:1"}, :seeds {phrase n}, :numbers {phrase n};
 ;; :used the motives at work, nil for the first ones; :counter a countermotive's id, "none", or nil for the first; :figures {quarter, a figure's id};
 ;; :per in how many each beat is divided, :patterns those written by hand, as text, or nil for the usual ones;
-;; :made the piece's figures, [ids] the main one first, or nil for the usual ones; :lead on how many beats they lead, :lead-draw which way;
+;; :made the piece's figures, [ids] the main one first, or nil for the usual ones; :order the phrase they make, [a figure's place], "none", or nil for the usual one; :lead on how many beats they lead, :lead-draw which way;
 ;; :amount how many nuances, :late {quarter, a nuance's id or "none"}, :late-draw which draw of them;
 ;; :key the key it is read in, or nil for the one the edition gives;
 ;; :leans {quarter, which of the melody's notes there the chord has: "both", "first" or "second"}
-(def fresh {:key nil :leans {} :fixed {} :plan-seed nil :seeds {} :numbers {} :pins {} :bass {} :phrase 0 :place 0 :used nil :counter nil :figures {} :draw 1 :made nil :lead-draw 1 :late {} :late-draw 1})
+(def fresh {:key nil :leans {} :fixed {} :plan-seed nil :seeds {} :numbers {} :pins {} :bass {} :phrase 0 :place 0 :used nil :counter nil :figures {} :draw 1 :made nil :order nil :lead-draw 1 :late {} :late-draw 1})
 (defonce state (atom (merge fresh {:melody (if (some #(= "chorale-110" (.-id %)) melodies) "chorale-110" (.-id (first melodies))) :length 1 :style "preludes" :tempo 60 :moving "varied" :graces "bach" :passing "bach" :lead "bach" :per 4 :patterns nil :amount "bach" :side "both" :links (str (.-LINKS Chorale))})))
 (defonce found (atom nil)) ; {:chorale :plan :closes [closes a phrase] :ways [closes of the phrase in focus, counted] :result :through :stock (of :result) :counters :with :moves :shown (the result with its figures)}
 
@@ -264,11 +267,11 @@ try {
 (defn made-now "The figures at work, the main one first." [r]
   (if-let [ids (:made @state)] (vec (remove #(.-why %) (map #(.read_figure Figure % (:per @state)) ids))) (usual-figures r)))
 (defn late! "The composed voices with their beats divided, led by the figures, and those that are late to a chord." []
-  (let [r (:composed @found) {:keys [amount late late-draw lead lead-draw graces per]} @state]
+  (let [r (:composed @found) {:keys [amount late late-draw lead lead-draw graces per order]} @state]
     (swap! found assoc :result (if (and r (nil? (.-stuck r)) (.. r -setting -voices))
                                  (let [r (.onto Pulse r per (clj->js (into {} (map (fn [p] [p 1]) (new-now))))) made (if (= lead "none") [] (made-now r))]
                                    (swap! found assoc :made made :divided r)
-                                   (.nuanced Nuance (.-piece r) (.led Figure (.-piece r) r (into-array made) #js {:amount lead :graces (not= graces "none") :seed lead-draw}) #js {:amount amount :pins (js-of late) :seed late-draw})) r))))
+                                   (.nuanced Nuance (.-piece r) (.led Figure (.-piece r) r (into-array made) #js {:amount lead :graces (not= graces "none") :seed lead-draw :order (if (vector? order) (into-array order) order)}) #js {:amount amount :pins (js-of late) :seed late-draw})) r))))
 (defn compose! []
   (let [{C :chorale pl :plan} @found {:keys [pins bass style seeds numbers leans]} @state]
     (swap! found assoc :composed (.compose Chorale habits C pl #js {:pins (js-of pins) :bass (js-of bass) :leans (js-of leans) :style style :numbers (js-of numbers) :seeds (into-array (map #(get seeds % 1) (range (count pl))))}))
@@ -442,15 +445,23 @@ try {
   (let [{r :divided memo :fits of :fits-of} @found k [(.-id f) (= "none" (:graces @state))] memo (if (identical? of r) memo {})]
     (or (get memo k) (let [x (.fits Figure (.-piece r) r f (not= "none" (:graces @state)))] (swap! found assoc :fits-of r :fits (assoc memo k x)) x))))
 (defn draw-figures! "The figures of the piece, with what each does, and those there could be." []
-  (let [{r :result d :divided made :made} @found {:keys [per lead] ids :made} @state ok (and d (seq (vec (some-> r .-told))) (not= lead "none")) offered (when d (vec (.offered Figure (.-piece d) per))) by (into {} (map (fn [f] [(.-id f) f]) offered)) mine (set (map #(.-id %) made))]
+  (let [{r :result d :divided made :made} @found {:keys [per lead order] ids :made} @state ok (and d (seq (vec (some-> r .-told))) (not= lead "none")) offered (when d (vec (.offered Figure (.-piece d) per))) by (into {} (map (fn [f] [(.-id f) f]) offered)) mine (set (map #(.-id %) made))]
     (set! (.-value ($ "lead")) lead) (set! (.-hidden ($ "figures-usual")) (nil? ids))
     (set! (.-innerHTML ($ "figures"))
           (if-not ok "<span class='key'>None.</span>"
             (apply str (map-indexed (fn [i f] (let [t (aget (.-told r) i)]
-                                                (str "<span><button data-out='" (.-id f) "' class='alt" (when ids " fixed") (when (zero? i) " main") "' title='" (esc (or (source-text (get by (.-id f) f)) "")) "'>" (nth marks i) " " (made-text f) " <span class='key'>" (.-on t) " beats</span></button>" (when (pos? i) (str "<button data-main='" (.-id f) "' aria-label='make " (.-id f) " the main one'>◆</button>")) "</span>"))) made))))
+                                                (str "<span><button data-out='" (.-id f) "' class='alt" (when ids " fixed") (when (zero? i) " main") "' title='" (esc (or (source-text (get by (.-id f) f)) "")) "'>" (nth marks i) " " (made-text f) " <span class='key'>" (.-all t) " beats</span></button>" (when (pos? i) (str "<button data-main='" (.-id f) "' aria-label='make " (.-id f) " the main one'>◆</button>")) "</span>"))) made))))
     (set! (.-textContent ($ "figures-said"))
           (cond (not ok) (if (= lead "none") "No figure leads: the alto and the tenor have the notes they had, and the motives go between them." "")
                 :else (str "They lead " (count (filter some? (vec (.-lead r)))) " of the " (- (.-T (.-piece r)) (.-last (.-piece r))) " beats that move. " (if ids "These are yours." "These are proposed, from the chorale's own melody where it has them; that Bach took his from there has little evidence."))))
+    ;; the phrase that they make, those there could be, and none
+    (set! (.-innerHTML ($ "orders"))
+          (if-not ok "<span class='key'>None.</span>"
+            (let [now (some-> r .-order vec) said (count (vec (.-phrased r))) os (map (fn [o] [(vec (.-order o)) (.-on o)]) (vec (.-orders r))) os (if (or (nil? now) (some #(= now (first %)) os)) os (cons [now nil] os))]
+              (str (apply str (for [[o on] os]
+                                (str "<button class='alt" (when (= o now) " on") (when (and (= o now) (vector? order)) " fixed") "' data-order='" (str/join " " o) "' aria-pressed='" (= o now) "'>" (apply str (map #(nth marks %) o)) " <span class='key'>" (if (= o now) (str "comes " said "×") (str on "×")) "</span></button>")))
+                   "<button class='alt" (when (nil? now) " on") "' data-order='none' aria-pressed='" (nil? now) "'>no phrase</button>"
+                   (when order "<button data-order=''>Back to the usual one</button>")))))
     (set! (.-innerHTML ($ "figures-more")) "")
     ;; (what each could do takes some tenths of a second: after the rest is drawn)
     (when (and d (not= lead "none"))
@@ -605,7 +616,7 @@ try {
               (= "lean-free" (.getAttribute (.-target e) "data-do")) (change! {:leans (dissoc leans place)})))))
 (defn moving! "Other figures over the same chords and voices." [m] (stop!) (swap! state merge m) (move!))
 (on "moving" "change" (fn [e] (moving! {:moving (val-of e)}) (draw-patterns!)))
-(on "per" "change" (fn [e] (stop!) (swap! state merge {:per (js/Number (val-of e)) :patterns nil :figures {} :late {} :counter nil :made nil}) (late!) (draw-patterns!) (draw-figures!) (draw-nuances!) (move!)))
+(on "per" "change" (fn [e] (stop!) (swap! state merge {:per (js/Number (val-of e)) :patterns nil :figures {} :late {} :counter nil :made nil :order nil}) (late!) (draw-patterns!) (draw-figures!) (draw-nuances!) (move!)))
 (defonce typing (atom nil))
 (defn patterns! "Other patterns: what the beats can have is found again only if one was not there before." [text]
   (stop!)
@@ -620,11 +631,19 @@ try {
 ;; (a figure that leads may have a double neighbour: with none asked for, others lead)
 (on "passing" "change" (fn [e] (moving! {:passing (val-of e)})))
 (on "graces" "change" (fn [e] (let [v (val-of e) m {:graces v}] (if (and (not= "none" (:lead @state)) (not= (= v "none") (= "none" (:graces @state)))) (lead! m) (moving! m)))))
-(defn made! "The figures of the piece, as they are chosen; six at most." [ids] (lead! {:made (vec (take (count marks) (distinct ids))) :figures {}}))
+(defn made! "The figures of the piece, as they are chosen; six at most." [ids] (lead! {:made (vec (take (count marks) (distinct ids))) :order nil :figures {}}))
 (defn made-ids [] (mapv #(.-id %) (:made @found)))
 (on "lead" "change" (fn [e] (lead! {:lead (val-of e)})))
 (on "lead-again" "click" #(lead! {:lead-draw (inc (:lead-draw @state))}))
-(on "figures-usual" "click" #(lead! {:made nil :figures {}}))
+(on "figures-usual" "click" #(lead! {:made nil :order nil :figures {}}))
+(defn order-of "The phrase that a text says, by the figures' numbers from `base`, or nil." [text base]
+  (let [xs (mapv #(- (js/parseInt % 10) base) (re-seq #"\d+" text))] (when (and (<= 2 (count xs) 6) (every? #(< -1 % (count (:made @found))) xs)) xs)))
+(on "orders" "click" (fn [e] (when-let [b (.closest (.-target e) "[data-order]")]
+                               (let [t (.getAttribute b "data-order")] (lead! {:order (case t "" nil "none" "none" (order-of t 0)) :figures {}})))))
+(let [have! (fn [] (if-let [o (order-of (.-value ($ "order-own")) 1)] (lead! {:order o :figures {}})
+                     (set! (.-textContent ($ "figures-said")) (str "A phrase has two to six figures of the piece, by their numbers, from 1 to " (count (:made @found)) "."))))]
+  (on "order-add" "click" have!)
+  (on "order-own" "keydown" (fn [e] (when (= "Enter" (.-key e)) (have!)))))
 (on "figures" "click" (fn [e] (let [out (.closest (.-target e) "[data-out]") main (.closest (.-target e) "[data-main]") ids (made-ids)]
                                 (cond main (made! (cons (.getAttribute main "data-main") ids))
                                       (and out (> (count ids) 1)) (made! (remove #{(.getAttribute out "data-out")} ids))))))
