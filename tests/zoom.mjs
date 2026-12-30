@@ -69,6 +69,12 @@ export async function zoom(page, check) {
   await page.keyboard.press("Control+0");
   check("⌘0: 100 %", (await z()) === 1);
 
+  // the buttons in the corner let through what is dragged over them
+  const top = () => page.evaluate(() => { const r = document.getElementById("zoom-pct").getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.id || "patch"; });
+  await page.mouse.move(pane.x + 8, pane.y + 8); await page.mouse.down();
+  const during = await top(); await page.mouse.move(pane.x + 9, pane.y + 8); await page.mouse.up();
+  check("the zoom buttons do not catch what is dragged over them", during !== "zoom-pct" && (await top()) === "zoom-pct", during);
+
   // closer never enters a box; each line keeps its zoom; what is written nowhere
   await page.click("#zoom-in");
   check("+ goes on over 100 %", (await z()) === 1.5 && (await cljs(page, '(line-name (active-line))')) === '"zoomtest"');

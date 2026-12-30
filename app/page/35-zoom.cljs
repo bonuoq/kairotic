@@ -139,6 +139,9 @@
   (.addEventListener ($ "zoom-all") "click" (fn [_] (zoom-whole!)))
   (.addEventListener (zoom-pane) "wheel" zoom-wheel! #js {:passive false})
   (.addEventListener (zoom-pane) "pointermove" (fn [e] (reset! zoom-pointer [(.-clientX e) (.-clientY e)]) (zoom-tip! e)))
-  (.addEventListener (zoom-pane) "pointerdown" (fn [_] (set! (.-hidden zoom-tip) true)) true)
+  ;; while something is dragged over the patch, the buttons over its corner let it through
+  (let [busy! (fn [on] (.toggle (.-classList ($ "zoom-ctl")) "through" on))]
+    (.addEventListener (zoom-pane) "pointerdown" (fn [_] (set! (.-hidden zoom-tip) true) (busy! true)) true)
+    (doseq [k ["pointerup" "pointercancel"]] (.addEventListener js/window k (fn [_] (busy! false)) true)))
   (.addEventListener (zoom-pane) "pointerleave" (fn [_] (reset! zoom-pointer nil) (set! (.-hidden zoom-tip) true)))
   (.addEventListener js/document "keydown" zoom-key! true))
