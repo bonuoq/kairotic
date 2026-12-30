@@ -18,6 +18,10 @@
   keys; and the phrase, weighed by three numbers that are heard on the other pages too. It is a notebook of Study 98, for the cellist or the pianist, and
   hears the keys, MIDI or the microphone. Counted first: Study 61's reduction does not find the levels, so they are written by hand. An exercise of
   Study 81 can take the bars of a work as its material (`:source :work`).
+- **Study 103: playing the silences, and the door home** (#650, #613). Two exercises from other places of the same sonata, each with its recipe.
+  At the end of the Adagio (bars 39 to 44) a gesture sounds while a button is held, and what is kept is how long each silence lasted, beside how
+  long it is written and who breaks it. In the Rondo (bars 158 to 168) a figure of four notes looks for the chord on which the theme returns, a
+  semitone at a time: each arrow says how many ways are left, Beethoven's is shown when asked for, and then it can be improvised over the pulse.
 - **`cac inner` and `cac partimento` play, in minor, the ⑥ and the ⑦ their figures say** (#323; `@kairotic/cac` 0.27.0 and 0.28.0, `@kairotic/rules`
   0.47.0 and 0.48.0), and so does a continuo's right hand. An E♭ chord in C minor could sound with a B♮ though its figures asked no accidental.
   ⑥ and ⑦ are raised in the dominant, in a leading tone's chord and where a figure says so (`5/♮3`); and, as the ascending melodic minor has

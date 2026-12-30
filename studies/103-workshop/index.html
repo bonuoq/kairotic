@@ -50,10 +50,19 @@ td button.home { border: 2px solid var(--ink); } td button.done { background: va
 textarea { width: 100%; background: var(--box); border: 1px solid var(--rule); border-radius: 6px; padding: 9px 11px; font-size: 16px; resize: vertical; }
 #recipes-text { font: 13px/1.5 var(--f-code); height: 50vh; white-space: pre; } .wrong { color: var(--error); font: 13px/1.45 var(--f-code); white-space: pre-wrap; }
 details { margin-bottom: 24px; } summary { cursor: pointer; min-height: 32px; }
+.hold { width: 100%; min-height: 104px; border: 1px solid var(--rule); border-radius: 8px; background: var(--box); font-weight: 600; font-size: 18px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.hold small { display: block; font-weight: 400; font-size: 14px; color: var(--ink-soft); } .hold.down { background: var(--accent-soft); border-color: var(--accent); }
+.sil { display: grid; grid-template-columns: minmax(130px, max-content) minmax(0, 1fr) 70px; gap: 8px 14px; align-items: center; margin: 14px 0; font-size: 14px; } .sil small { display: block; color: var(--ink-soft); font-size: 13px; }
+.track { position: relative; height: 30px; border-bottom: 1px solid var(--rule); cursor: ew-resize; touch-action: pan-y; } .track i { position: absolute; left: 0; top: 5px; bottom: 5px; background: var(--ghost-soft); border-right: 3px solid var(--ghost); }
+.track u { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); } .track.now i { border-color: var(--kairos); } .sil output { font: 14px var(--f-code); text-align: right; }
+.voices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; max-width: 540px; margin: 12px 0; text-align: center; } .voices div { display: grid; gap: 4px; } .voices b { font-size: 19px; } .voices b.goal { color: var(--accent); }
+.voices button { min-height: 46px; border: 1px solid var(--rule); border-radius: 7px; background: var(--box); cursor: pointer; line-height: 1.25; } .voices small { color: var(--ink-soft); font-size: 13px; } button:disabled { opacity: .4; cursor: default; }
+.roll svg { display: block; width: 100%; min-width: 600px; } .roll text { font: 14px var(--f-ui); fill: var(--ink-soft); } .roll .g { stroke: var(--grid); } .roll .me { stroke: var(--accent); stroke-width: 7; stroke-linecap: round; } .roll .mv { stroke: var(--accent); stroke-width: 1.5; }
+.roll .bt { stroke: var(--ink); stroke-width: 2; } .roll .mb { stroke: var(--ink); } .roll .go { fill: none; stroke: var(--ghost); stroke-width: 1.5; stroke-dasharray: 5 4; } .roll .ph { stroke: var(--kairos); stroke-width: 2; }
 .keys svg { display: block; width: 100%; max-width: 680px; } .white { fill: var(--white-key); stroke: var(--ink-soft); } .black { fill: var(--black-key); stroke: var(--ink-soft); }
 .key { cursor: pointer; } .key text { fill: #46505d; font: 11px var(--f-code); } .key.down rect { fill: var(--kairos); }
 .say { min-height: 1.6em; } .page p.say { margin: 0; }
-@media (max-width: 600px) { header, main { padding-left: 10px; padding-right: 10px; } .page { padding: 14px 14px 18px; } }
+@media (max-width: 600px) { header, main { padding-left: 10px; padding-right: 10px; } .page { padding: 14px 14px 18px; } .sil { grid-template-columns: minmax(0, 1fr) 60px; } .sil > :nth-child(3n + 1) { grid-column: 1 / -1; margin-bottom: -6px; } }
 </style>
 <header>
   <div class="top"><h1 id="title">Kairotic Study 103 · workshop</h1><div class="bar" style="margin:0"><button id="lang"></button><button id="again"></button></div></div>
@@ -79,11 +88,11 @@ window.kairoticVerovio = new Promise(function (resolve, reject) {
 window.addEventListener("DOMContentLoaded", async function () {
   try {
     const text = async (u) => { const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) throw new Error(u + ": " + r.status); return r.text(); };
-    const [N, L, S, W, X, snd, edn, verovio, notebook, work, recipes, mei, page] = await Promise.all([
-      import("../98-notebook/kairotic/notebook.mjs"), import("../_shared/live.mjs"), import("./kairotic/score.mjs"), import("./kairotic/workshop.mjs"),
+    const [N, L, S, W, Z, X, snd, edn, verovio, notebook, work, recipes, mei, adagio, rondo, page] = await Promise.all([
+      import("../98-notebook/kairotic/notebook.mjs"), import("../_shared/live.mjs"), import("./kairotic/score.mjs"), import("./kairotic/workshop.mjs"), import("./kairotic/silences.mjs"),
       import("../98-notebook/kairotic/practice.mjs"), import("./kairotic/sound.mjs"), import("../75-voice/kairotic/edn.mjs"), window.kairoticVerovio,
-      text("notebooks/op5-2.edn"), text("notebooks/op5-2.work.edn"), text("recipes.edn"), text("works/op5-2-allegro.mei"), text("kairotic/page.cljs")]);
-    window.kairoticWorkshop = { N: { ...N }, L: { ...L }, S: { ...S }, W: { ...W }, X: { ...X }, sound: snd.sound(), readEdn: edn.readEdn, verovio, notebook, work, recipes, mei };
+      text("notebooks/op5-2.edn"), text("notebooks/op5-2.work.edn"), text("recipes.edn"), text("works/op5-2-allegro.mei"), text("works/op5-2-adagio.mei"), text("works/op5-2-rondo.mei"), text("kairotic/page.cljs")]);
+    window.kairoticWorkshop = { N: { ...N }, L: { ...L }, S: { ...S }, W: { ...W }, Z: { ...Z }, X: { ...X }, sound: snd.sound(), readEdn: edn.readEdn, verovio, notebook, work, recipes, mei, others: { "op5-2-adagio": adagio, "op5-2-rondo": rondo } };
     scittle.core.eval_string(page);
   } catch (e) { const s = document.getElementById("status"); s.textContent = "Error: " + ((e && e.message) || e); s.style.color = "var(--error)"; console.error(e); }
 });

@@ -69,4 +69,31 @@
   {:title "Mozart, K. 550, I" :fifths -2 :meter [4 4] :first 0 :clef "G2"
    :bars ["r/3 (Eb5/.5 D5/.5)" "D5/1 (Eb5/.5 D5/.5) D5/1 (Eb5/.5 D5/.5)" "D5/1 Bb5/1 r/2"]
    :why {:en "Mozart's G minor symphony has the same falling semitone, E♭ to D, before the beat: there the D gets the weight. In Beethoven the note that leans is on the beat. Hear one after the other."
-         :es "La Sinfonía en sol menor de Mozart tiene el mismo semitono que cae, mi♭ a re, antes del tiempo: allí el peso llega con el re. En Beethoven la nota que se apoya está en el tiempo. Oye una detrás de otra."}}}}
+         :es "La Sinfonía en sol menor de Mozart tiene el mismo semitono que cae, mi♭ a re, antes del tiempo: allí el peso llega con el re. En Beethoven la nota que se apoya está en el tiempo. Oye una detrás de otra."}}}
+
+ ; Other movements: each says its :work. In the Adagio's last bars the exercise is what is not played.
+ :silences
+ {:make :silences
+  :work "op5-2-adagio"
+  :bars [39 44]
+  :parts [:cello :piano :piano]
+  :fermata 44
+  ; What breaks the last silence: the Allegro, at its own tempo. [begins lasts note part], in its crotchets.
+  :then {:by [:cello] :tempo 190
+         :notes [[0 1 "G3" :cello] [1 2 "G3" :cello] [3 0.5 "A3" :cello] [3.5 0.5 "B3" :cello] [4 1 "C4" :cello]
+                 [1 3 "G2" :piano] [1 3 "G3" :piano] [1 3 "B3" :piano] [1 3 "D4" :piano] [1 3 "F4" :piano] [1 3 "G4" :piano]
+                 [4 1.4 "G2" :piano] [4 1.4 "G3" :piano] [4 1.4 "C4" :piano] [4 1.4 "Eb4" :piano] [4 1.4 "G4" :piano]]}}
+
+ ; In the Rondo the theme comes back a semitone too high and has to find its way home. A figure of the right hand is repeated and one
+ ; of its notes moves a semitone at each half bar, or none (Beethoven once moves two at once, in bar 165).
+ :door
+ {:make :door
+  :work "op5-2-rondo"
+  :bars [158 168]
+  :figure {:staff 1 :from [162 1] :length 1 :notes 4}
+  :steps 7
+  :range ["D4" "D5"]
+  ; F♯, A and C over the bass's D: the chord on which the theme returns, in the second half of bar 166.
+  :goal ["F#4" "A4" "C5"]
+  :alone [162 0]     ; from here the player is left alone, with the pulse
+  :home [166 1]}}
