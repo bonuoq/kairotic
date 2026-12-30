@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 <meta charset="utf-8">
-<title>Study 101 · judge · page tests</title>
+<title>Study 101 · assist · page tests</title>
 <pre id="out">Running…</pre>
 <iframe id="page" src="../index.html" style="width:1280px;height:1000px;border:0"></iframe>
 <script type="module">
@@ -15,18 +15,18 @@ const wait = async (ok, ms = 60000) => { const t0 = performance.now(); while (pe
 const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)], text = (s) => $(s).textContent;
 const key = (k, more = {}) => $("#paper").dispatchEvent(new w.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...more }));
 const click = (s) => (typeof s === "string" ? $(s) : s).dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
-const P = () => w.kairoticJudgePage, voice = () => P().voice().map((x) => `${x.name}/${x.wbeats}`).join(" ");
+const P = () => w.kairoticAssistPage, voice = () => P().voice().map((x) => `${x.name}/${x.wbeats}`).join(" ");
 const heads = () => $$(".ct-head[data-id]").filter((x) => x.closest(".ct-lane").dataset.staff === "melody");
 const set = (el, v, ev) => { el.value = v; el.dispatchEvent(new w.Event(ev, { bubbles: true })); };
 try {
-  is("the page loads", await wait(() => w.kairoticJudgePage));
+  is("the page loads", await wait(() => w.kairoticAssistPage));
   const START = "f4/2 a4/4 f4/2 g4/2";
   is(`a tree with a voice begun (${voice()})`, voice() === START);
-  is("the parallel octave is marked on its note, with why", $$(".ct-head.broken").length === 1 && /parallel octaves/.test(text(".ct-head.broken title")) && $$(".warned").length === 1 && $$("#judges li").length === 1);
+  is("the parallel octave is marked on its note, with why", $$(".ct-head.broken").length === 1 && /parallel octaves/.test(text(".ct-head.broken title")) && $$(".warned").length === 1 && $$("#assistants li").length === 1);
   is(`what may come next, as ghosts: four, one in focus (${text("#says")})`, $$(".gh[data-ghost]").length === 4 && $$(".gh.focus").length === 1 && /ways to the end/.test(text("#says")));
-  $("#judges .w").dispatchEvent(new w.MouseEvent("mouseover", { bubbles: true }));
+  $("#assistants .w").dispatchEvent(new w.MouseEvent("mouseover", { bubbles: true }));
   is("the warning pointed at: its two units, in both voices", $$(".ct-head.marked").length === 4);
-  $("#judges").dispatchEvent(new w.MouseEvent("mouseleave"));
+  $("#assistants").dispatchEvent(new w.MouseEvent("mouseleave"));
 
   const name = text(".gh.focus title").split(":")[0];
   key("Enter"); is(`Enter keeps the ghost (${name}): ${voice()}`, voice().startsWith(START + " ") && P().voice().length === 5 && $$(".gh[data-ghost]").length > 0);
@@ -50,21 +50,23 @@ try {
   key("z", { metaKey: true }); is("…and one step undoes it", voice() === START); key("Enter", { altKey: true, shiftKey: true });
   is("⇧⌥Enter takes the lines away", $("#family").hidden);
 
-  click("#judges [data-off]"); is(`a rule switched off from its warning is written in the box (${$("#box-0").value})`, /:rules \[\[:parallels false\]\]/.test($("#box-0").value) && !$$(".ct-head.broken").length && !$("#r0-parallels").checked);
+  click("#assistants [data-off]"); is(`a rule switched off from its warning is written in the box (${$("#box-0").value})`, /:rules \[\[:parallels false\]\]/.test($("#box-0").value) && !$$(".ct-head.broken").length && !$("#r0-parallels").checked);
   $("#r0-parallels").checked = true; $("#r0-parallels").dispatchEvent(new w.Event("change", { bubbles: true }));
   is("…and on again", !/:rules/.test($("#box-0").value) && $$(".ct-head.broken").length === 1);
   set($("#c0-leap-size"), "4", "input"); set($("#c0-leap-size"), "5", "input"); $("#c0-leap-size").dispatchEvent(new w.Event("change", { bubbles: true }));
   is("a criterion dragged is a weight in the box", /:leap-size 5/.test($("#box-0").value));
   key("z", { metaKey: true }); is("a drag is one step", !/:weights/.test($("#box-0").value));
-  set($("#box-0"), "cac judge [:style :nobody-1]", "change"); is(`a style that does not exist is told (${text("#says")})`, $$("#judges .err").length === 1 && !$$(".gh").length);
-  set($("#box-0"), "cac judge [:style {", "change"); is("a text that cannot be read is told", $$("#judges .err").length === 1); key("z", { metaKey: true }); key("z", { metaKey: true });
+  set($("#box-0"), "cac assist [:style :nobody-1]", "change"); is(`a style that does not exist is told (${text("#says")})`, $$("#assistants .err").length === 1 && !$$(".gh").length);
+  set($("#box-0"), "cac assist [:style {", "change"); is("a text that cannot be read is told", $$("#assistants .err").length === 1); key("z", { metaKey: true }); key("z", { metaKey: true });
 
-  click("#another"); is("a second judge, with its own rules and warnings", $$(".judge").length === 2 && /strict/.test($("#box-1").value));
+  click("#another"); is("a second assistant, with its own rules and warnings", $$(".assist").length === 2 && /strict/.test($("#box-1").value));
   click("[data-away='1']");
-  click("[data-wire='0']"); is(`the wire taken away: no warnings, no ghosts (${text("#says")})`, !$$(".broken, .warned, .gh").length && $("#ask").disabled);
+  click("[data-back='0']"); is(`the wire back taken away: nothing on the tree, the warning still in the box (${text("#says")})`, !$$(".broken, .warned, .gh").length && $("#ask").disabled && $$("#assistants li").length === 1);
+  click("[data-back='0']"); key("Enter", { altKey: true }); is("…and wired again: the warning, and the ghosts when asked", $$(".warned").length === 1 && $$(".gh[data-ghost]").length > 0);
+  click("[data-wire='0']"); is(`the wire to it taken away: no warnings, no ghosts (${text("#says")})`, !$$(".broken, .warned, .gh").length && $("#ask").disabled);
   key("b"); is("…and one writes as before", P().voice().length === 5);
-  click("[data-wire='0']"); is("the wire back: judged at once", $$(".judge.off").length === 0 && $$(".warned").length > 0);
-  for (const id of ["g", "dorian"]) { set($("#piece"), id, "change"); is(`${id}: it judges and offers`, $$("#judges .err").length === 0 && $$(".gh[data-ghost]").length > 0); }
+  click("[data-wire='0']"); is("wired again: judged at once", $$(".assist.off").length === 0 && $$(".warned").length > 0);
+  for (const id of ["g", "dorian"]) { set($("#piece"), id, "change"); is(`${id}: it judges and offers`, $$("#assistants .err").length === 0 && $$(".gh[data-ghost]").length > 0); }
   is(`no errors (${errors.join("; ")})`, !errors.length);
 } catch (e) { is("error: " + ((e && e.stack) || e), false); }
 const bad = results.filter((r) => !r[1]);

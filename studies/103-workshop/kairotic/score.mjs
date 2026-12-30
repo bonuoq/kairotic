@@ -13,8 +13,8 @@ export { midiOf, stepOf, transpose };
 const EPS = 1e-6, near = (a, b) => Math.abs(a - b) < EPS;
 /** A time as short as it can be written: 2.5, 1.333. */
 export const num = (x) => String(Math.round(x * 1000) / 1000);
-/** A time read back: thirds are thirds again. */
-const time = (x) => Math.round(Number(x) * 6) / 6;
+/** A time read back: thirds are thirds again, and sixteenths of a crotchet stay. */
+const time = (x) => Math.round(Number(x) * 48) / 48;
 
 // ── reading ──
 const attrs = (s) => Object.fromEntries([...s.matchAll(/([\w.:]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
@@ -37,7 +37,7 @@ export function readMei(text) {
         else if (tag === "clef") staff.clefs[bar + 1] = a.shape + a.line;
         else if (tag === "chord" && close) chord = null;
         else if (tag === "chord" || tag === "rest" || (tag === "note" && !chord)) {
-          const dur = a.grace ? 0 : (4 / Number(a.dur)) * (a.dots ? 1.5 : 1) * (third ? 2 / 3 : 1);
+          const dur = a.grace ? 0 : (4 / Number(a.dur)) * (2 - 0.5 ** Number(a.dots || 0)) * (third ? 2 / 3 : 1);
           const e = { id: a["xml:id"], bar, t: time(t), dur, notes: [], ...(a.grace ? { grace: true } : {}), ...(a.artic ? { artic: a.artic } : {}) };
           t += dur; evs.push(e); byId.set(e.id, e);
           if (tag === "chord" && !empty) chord = e;

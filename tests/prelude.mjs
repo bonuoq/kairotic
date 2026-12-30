@@ -39,6 +39,8 @@ const free = await K.prelude({ ...spec, lead: "none" });
 is("free figuration: no figure leads", !free.figures.length && free.voices.every((v) => v.notes.every((n) => !/^figure/.test(n.figure || ""))) && free.moving.some((m) => m.length));
 const own = await K.prelude({ ...spec, figures: ["xxxx 1 -2 1 -2"], lead: "more" });
 is("a figure written by hand leads, by itself", same(own.figures.map((f) => f.id), ["xxxx 1 -2 1 -2"]) && own.figures[0].on > 0, JSON.stringify(own.figures));
+const unphrased = await K.prelude({ ...spec, order: "none" }), other2 = await K.prelude({ ...spec, order: r.orders[1]?.order });
+is("a phrase of four figures that comes again, others there could be, one that is chosen, or none", r.order.length === 4 && r.phrased.length > 0 && r.orders.length > 1 && same(other2.order, r.orders[1].order) && !unphrased.order && !unphrased.phrased.length && !same(unphrased.voices, r.voices), JSON.stringify([r.order, r.orders, r.phrased]));
 const three = await K.prelude({ ...spec, per: 3 });
 is("the beat in three: every note under the melody on a third of it", three.voices.slice(1).every((v) => v.notes.every((n) => Math.abs(n.t * 3 - Math.round(n.t * 3)) < 1e-6)) && three.voices[1].notes.concat(three.voices[2].notes).some((n) => Math.abs(n.t - Math.round(n.t)) > 0.1));
 const still = await K.prelude({ ...spec, kind: "still", late: "none", lead: "none" });

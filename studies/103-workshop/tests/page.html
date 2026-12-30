@@ -11,7 +11,7 @@ localStorage.removeItem("kairotic.workshop.op5-2"); localStorage.setItem("kairot
 const frame = document.getElementById("page"); let w, d;
 const wait = async (ok, ms = 60000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch {} await new Promise((r) => setTimeout(r, 40)); } return false; };
 const load = async () => { frame.src = "../index.html"; await new Promise((r) => frame.addEventListener("load", r, { once: true })); w = frame.contentWindow; d = frame.contentDocument; w.addEventListener("error", (e) => errors.push(String(e.message || e))); return wait(() => w.kairoticWorkshopPage && d.querySelector(".score svg")); };
-const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)], V = (n) => w.kairoticWorkshopPage.value(n), P = () => w.kairoticWorkshopPage;
+const J = JSON.stringify, $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)], V = (n) => w.kairoticWorkshopPage.value(n), P = () => w.kairoticWorkshopPage;
 const click = (s) => { const el = typeof s === "string" ? $(s) : s; if (!el) throw new Error("no " + s); el.dispatchEvent(new w.MouseEvent("click", { bubbles: true })); };
 const point = (el, type, x) => el.dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x }));
 const heads = (s) => $$(`[data-score='${s}'] .note`).length;
@@ -44,11 +44,28 @@ try {
   click("[data-act='reading'][data-id='question']"); is("a reading is three numbers", V("@phrase").leap === 0.8 && $("[data-id='question']").getAttribute("aria-pressed") === "true"); click("#p-phrase [data-act='stop']");
   const im = $("#image"); im.value = 'She says "no"'; im.dispatchEvent(new w.Event("input", { bubbles: true })); is("an image of one's own is kept", V("@phrase").image === 'She says "no"');
 
+  click("[data-go='silences']"); const nap = (ms) => new Promise((r) => setTimeout(r, ms)), T = (s) => P().clock(5000 + s), G = () => P().gesture();
+  is("the silences: the Adagio drawn, and seven of them", $$("[data-score='@silences'] .note").length > 70 && $$("[data-sil]").length === 7);
+  P().hold(); is("held, it is marked", $("[data-hold]").classList.contains("down")); await nap(60); T(1); P().letGo(); is("let go, the second gesture is to come", G() === 1 && !$("[data-hold]").classList.contains("down"));
+  T(2); P().hold(); const kept = V("@silences").lengths; is(`the silence held is kept (${kept[0]} of what is written)`, Math.abs(kept[0] - 0.7 / 2.375) < 0.01 && kept[1] === 1);
+  for (let i = 1; i < 7; i++) { P().letGo(); await nap(30); P().hold(); } is(`after the seventh the Allegro comes in, and it is told (${P().offers().join(" ")})`, G() === 0 && P().offers().includes("ladder"));
+  const tr = $("[data-sil='1']"), box = tr.getBoundingClientRect(); point(tr, "pointerdown", box.left + box.width / 2); point(d.body, "pointerup", 0);
+  is("a bar dragged to the middle: four crotchets", Math.abs(V("@silences").lengths[1] * 2.375 - 4) < 0.05 && /39 and 40/.test($("#sil-said").textContent));
+
+  click("[data-go='door']"); const left = () => $("[data-act='move'][data-v='2'][data-k='1'] small").textContent;
+  is(`the door: each arrow says how many ways are left (${left()})`, $$("[data-act='move']").length === 9 && /\d/.test(left()));
+  for (const v of [2, 1, 1, 1]) click(`[data-act='move'][data-v='${v}'][data-k='1']`);
+  is("Beethoven's four steps: the chord is there", J(V("@door").moves) === "[[2,1],[1,1],[1,1],[1,1]]" && $$(".voices .goal").length === 3 && /You have the chord/.test($("#p-door .say").textContent));
+  click("[data-act='beethoven']"); is("his way is shown only when asked for", $$(".roll .bt").length === 36); click("[data-act='undo']"); is("undone", V("@door").moves.length === 3);
+  for (let i = 0; i < 4; i++) click("#p-door .bar [data-act='move']"); is("after seven, no more can be moved, and the door opens all the same", $$("[data-act='move']:disabled").length === 9 && !$("[data-act='open']").disabled);
+  click("[data-act='open']"); is("it sounds", !!$("#p-door [data-act='stop']")); click("#p-door [data-act='stop']");
+
   const rt = $("#recipes-text"), src = rt.value, write = (s) => { rt.value = s; rt.dispatchEvent(new w.Event("input", { bubbles: true })); };
   write(src.replace(":leap [4 8]", ":leap [4 6]")); is(`a recipe rewritten: its grid follows, and the leap chosen comes within it (${V("@leap").leap})`, $$("[data-act='cell']").length === 36 && V("@leap").leap === 6);
   write(src.replace(":make :levels", ":make :nothing")); is(`one that cannot be is told, and the pages stay (${$("#recipes-wrong").textContent.slice(0, 70)})`, $("#recipes-wrong").textContent.length > 10 && $$("[data-act='cell']").length === 36); write(src);
   click("#lang"); is("in Spanish", /La escalera/.test($("#map").textContent) && $("#image").value === 'She says "no"');
-  is("loaded again, what was chosen is still there", await load() && V("@phrase").leap === 0.8 && V("@leap").leap === 6);
+  is("loaded again, what was chosen is still there", await load() && V("@phrase").leap === 0.8 && V("@leap").leap === 6 && V("@door").moves.length === 7);
+  { const k = JSON.parse(localStorage.getItem("kairotic.workshop.op5-2")); delete k["@silences"]; delete k["@door"]; localStorage.setItem("kairotic.workshop.op5-2", J(k)); is("what was kept before these two pages were there opens too", await load() && V("@phrase").leap === 0.8 && V("@silences").lengths.length === 7); }
   click("#again"); is("start over: as it was written", V("@phrase").leap === 0 && V("@ladder").level === 0);
 } catch (e) { errors.push(String(e.stack || e)); }
 is(`no errors on the page (${errors.join(" · ")})`, !errors.length);

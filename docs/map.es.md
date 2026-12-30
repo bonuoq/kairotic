@@ -38,7 +38,7 @@ Todo lo demás se construye sobre esto: una obra es EDN, con toda su historia.
 - 🔴 Ejercicios como datos — Estudio 81 [#613](https://github.com/bonuoq/kairotic/discussions/613): vistas con nombre, niveles, cifrados y ramas; corre como un plan
 - 🟡 Plegar la historia — la History se lee a varias distancias (cada cambio, por caja, por tipo, pasajes de marca a marca) sin olvidar nada, y enseña los cambios de la caja seleccionada; Estudio 92 [#298](https://github.com/bonuoq/kairotic/discussions/298)
 - 🔴 Un cuaderno para aprender — Estudio 98 [#650](https://github.com/bonuoq/kairotic/discussions/650): páginas sobre una sola línea de música: oírla, encontrar de oído qué ha cambiado, tocarla, responderla en código, construir su sonido, escribir una pieza propia
-- 🔴 Una obra desmontada para estudiarla — Estudio 103 [#650](https://github.com/bonuoq/kairotic/discussions/650): unos compases de una obra como ejercicios hechos por recetas: leerlos nivel a nivel, practicar una figura sola, pesar la frase
+- 🔴 Una obra desmontada para estudiarla — Estudio 103 [#650](https://github.com/bonuoq/kairotic/discussions/650): unos compases de una obra como ejercicios hechos por recetas: leerlos nivel a nivel, practicar una figura sola, pesar la frase, tocar sus silencios, buscar la vuelta a un tema
 
 ## Patcher y código (`app`, `code`, `corefns`)
 
@@ -157,7 +157,7 @@ Los componentes de notación devuelven árboles musicales ([musical trees](mt.es
 - 🔴 Un bajo cifrado bajo cualquier melodía — Estudio 94: cuatro motores responden al mismo reto a través del contrato del Estudio 91, como coral o como continuo, escuchados a ciegas; cuánto se mueve es un nivel de la figuración
 - 🔴 Modulación — Estudio 95: los caminos de una tonalidad a otra según los 100 ejemplos de Max Reger, contados y ofrecidos en el orden de sus costumbres, y los caminos por una enarmonía según IJzerman; el Estudio 96 encuentra las puertas bajo una melodía dada
 - 🔴 Preludios corales — Estudio 97 [#342](https://github.com/bonuoq/kairotic/discussions/342): una frase de un coral en redondas entre su propia melodía; el bajo como paso propio y la armonía al pulso de la figuración, contados en los preludios de Bach; un coral entero con su plan tonal y una sola colección de motivos
-- 🔴 Un asistente de composición — Estudio 101 [#650](https://github.com/bonuoq/kairotic/discussions/650): un tree cableado a `cac judge` se juzga mientras escribes en su continuum, y enseña qué podría venir; después, en la app y a cuatro voces
+- 🔴 Un asistente de composición — Estudio 101 [#650](https://github.com/bonuoq/kairotic/discussions/650): un tree enlazado a `cac assist` y de vuelta: marca lo que escribes en su continuum, y enseña qué podría venir; después, en la app y a cuatro voces
 
 ## Claude en Kairotic (`assistant`, agentes)
 

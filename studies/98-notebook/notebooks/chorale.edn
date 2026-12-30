@@ -137,10 +137,10 @@
 
   :figures
   {:title {:en "One idea for all of it" :es "Una idea para todo"}
-   :text {:en ["In a prelude of the *Orgelbüchlein* a few figures go through the whole piece. Here they are the four rows, each with its shape and on how many beats it leads."
+   :text {:en ["In a prelude of the *Orgelbüchlein* a few figures go through the whole piece. Here they are the four rows, each with its shape and on how many beats it leads. Under them, the phrase they make: one voice says them in that order, and it comes again on other notes."
                "Press one to change it for another; ⌥+press takes it out. With *figures* at *none* the voices go free: hear what is lost, and what is gained. Then try the beat in three."
                "*another drawing* keeps the chords and shares the figures out again. *other chords* keeps the plan. *another plan* keeps only your tune."]
-          :es ["En un preludio del *Orgelbüchlein*, unas pocas figuras recorren toda la pieza. Aquí son las cuatro filas, cada una con su dibujo y en cuántos pulsos guía."
+          :es ["En un preludio del *Orgelbüchlein*, unas pocas figuras recorren toda la pieza. Aquí son las cuatro filas, cada una con su dibujo y en cuántos pulsos guía. Debajo, la frase que hacen: una voz las dice en ese orden, y vuelve en otras notas."
                "Pulsa una para cambiarla por otra; ⌥+pulsar la quita. Con *figures* en *none*, las voces van libres: escucha qué se pierde y qué se gana. Después prueba el pulso en tres."
                "*another drawing* conserva los acordes y vuelve a repartir las figuras. *other chords* conserva el plan. *another plan* solo conserva tu melodía."]}
    :lines ["@main"]
