@@ -1,10 +1,12 @@
 ;; SPDX-License-Identifier: MPL-2.0
-;; Kairotic · Study 101 · judge: the page. A tree (EDN), its continuum (kairotic.continuum, the app's), and the judges
-;; wired to it (judge.mjs). A judge is a style, data: a rule switched off or a criterion dragged is written in its box.
-(ns judge-page
+;; Kairotic · Study 101 · assist: the page. A tree (EDN), its continuum (kairotic.continuum, the app's), and the assistants
+;; wired to it (assist.mjs). Two wires: the tree goes to the box, and what the box has to say comes back to the tree, where it
+;; is marked and offered; without the second, it is only read in the box. An assistant is a style, data: a rule switched off or
+;; a criterion dragged is written in its box.
+(ns assist-page
   (:require [clojure.string :as str] [clojure.edn :as edn] [kairotic.mt :as mt] [kairotic.continuum :as ct] [kairotic.spell :as sp]))
 
-(def K (.-kairoticJudge js/window))
+(def K (.-kairoticAssist js/window))
 (def J (.-J K))
 (def pieces (edn/read-string (.-pieces K)))
 (def criteria (js->clj (.-CRITERIA J) :keywordize-keys true))
@@ -12,19 +14,19 @@
 (defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;") (str/replace "\"" "&quot;")))
 (defn html! [id s] (set! (.-innerHTML ($ id)) s))
 
-;; :tree the data · :judges [{:text (its box's) :wired}] · :on whose ghosts are shown · :cur the beat of the cursor (nil:
+;; :tree the data · :assistants [{:text (its box's) :wired :back}] · :on whose ghosts are shown · :cur the beat of the cursor (nil:
 ;; where the voice ends) · :len the length written · :sel [voice id] · :ask the ghosts shown · :focus which ·
 ;; :ends the lines shown, by which criterion · :try a line seen while it is pointed at · :mark units marked
 (defonce S (atom {}))
 (defonce past (atom []))
 
-;; ── a judge's box: its text is its style ──
-(defn box-text [style] (str "cac judge [:style " (pr-str style) "]"))
+;; ── an assistant's box: its text is its style ──
+(defn box-text [style] (str "cac assist [:style " (pr-str style) "]"))
 (defn style-in "The style a box's text names: {:style} or {:error}." [text]
   (try
     (let [t (str/trim text)
-          _ (when-not (str/starts-with? t "cac judge") (throw (js/Error. "the box is cac judge")))
-          rest-of (str/trim (subs t 9))
+          _ (when-not (str/starts-with? t "cac assist") (throw (js/Error. "the box is cac assist")))
+          rest-of (str/trim (subs t (count "cac assist")))
           [k v] (if (= "" rest-of) [:style :partimento-1] (edn/read-string rest-of))]
       (if (and (= k :style) (or (map? v) (keyword? v) (string? v)))
         {:style (if (map? v) v {:extends v})}
@@ -39,7 +41,7 @@
       (vector? x) (assoc :extends [(keyword (first x)) (second x)])
       (:rules m) (update :rules #(mapv rule %)))))
 
-;; ── the tree as the judge takes it: a unit is the bass's shortest note; the voice is read where each unit begins ──
+;; ── the tree as the assistant takes it: a unit is the bass's shortest note; the voice is read where each unit begins ──
 (def VOICE 0) (def BASS 1)
 (defn events [t v] (filterv :midi (ct/voice-events t nil v)))
 (defn at [es b] (some (fn [e] (when (and (<= (:beat e) (+ b 1e-6)) (< b (- (+ (:beat e) (:wbeats e)) 1e-6))) e)) es))
@@ -52,20 +54,20 @@
 
 (defonce kept (atom {}))
 (defn judged
-  "What every wired judge says of the tree: {:r (the reading) :js [{:style :J :U :claims :error :unread} …]}, kept while neither changes."
+  "What every wired assistant says of the tree: {:r (the reading) :js [{:style :J :U :claims :error :unread} …]}, kept while neither changes."
   []
-  (let [{:keys [tree judges]} @S k [tree judges]]
+  (let [{:keys [tree assistants]} @S k [tree assistants]]
     (if (= k (:k @kept)) (:v @kept)
       (let [r (reading tree)
             one (fn [b]
-                  (let [s (style-in (:text b))]
+                  (let [s (assoc (style-in (:text b)) :back (:back b))]
                     (if (or (:error s) (not (:wired b))) (assoc s :wired (:wired b))
-                      (try (let [o (.judge J (spec r tree s)) rd (.read o (clj->js (mapv #(when % (select-keys % [:midi :name])) (:notes r))))]
+                      (try (let [o (.assist J (spec r tree s)) rd (.read o (clj->js (mapv #(when % (select-keys % [:midi :name])) (:notes r))))]
                              (assoc s :wired true :J o :U (.-codes rd) :unread (vec (.-unread rd)) :claims (js->clj (.claims o (.-codes rd)) :keywordize-keys true)))
                            (catch :default e (assoc s :wired true :error (.-message e)))))))
-            v {:r r :js (mapv one judges)}]
+            v {:r r :js (mapv one assistants)}]
         (reset! kept {:k k :v v}) v))))
-(defn chief "The judge whose ghosts are shown." [] (let [v (judged) j (get (:js v) (:on @S))] (when (:J j) (assoc j :r (:r v)))))
+(defn chief "The assistant whose ghosts are shown." [] (let [v (judged) j (get (:js v) (:on @S))] (when (and (:J j) (:back j)) (assoc j :r (:r v)))))
 (defonce asked (atom {}))
 (defn next-of [] (when-let [j (chief)]
                    (let [k [(:tree @S) (:style j)]]
@@ -85,7 +87,7 @@
                                    [[] [] 0] ls)
         gap (- b end)]
     (vec (concat before (when (> gap 1e-6) [(mt/make :rest {:dur gap} [])]) [node] after))))
-(defn push! [] (swap! past conj (select-keys @S [:tree :judges :on :cur :piece])) (when (> (count @past) 200) (swap! past subvec 1)))
+(defn push! [] (swap! past conj (select-keys @S [:tree :assistants :on :cur :piece])) (when (> (count @past) 200) (swap! past subvec 1)))
 (defn edit! "One event: the voice as f leaves its notes." [v f]
   (when-let [r (ct/rewrite-voice (:tree @S) v f)]
     (push!)
@@ -99,7 +101,7 @@
       (edit! VOICE (fn [ls] (splice ls (:beat prev) (+ (:wbeats prev) d) (mt/make :note {:pitch (:name prev) :dur (+ (:wbeats prev) d) :id (:id prev)} []))))
       (edit! VOICE (fn [ls] (splice ls b d (mt/make :note {:pitch (or nm midi) :dur d :id (new-id)} [])))))))
 (defn total [] (let [r (:r (judged))] (* (:u r) (:n r))))
-(defn end-beat "Where the voice ends: after its last note, at the start of a unit when a judge is to go on." []
+(defn end-beat "Where the voice ends: after its last note, at the start of a unit when an assistant is to go on." []
   (reduce max 0 (map #(+ (:beat %) (:wbeats %)) (events (:tree @S) VOICE))))
 (defn gap-beat "The first unit the voice has no note for." []
   (let [{:keys [r]} (judged)] (* (:u r) (count (take-while some? (:notes r))))))
@@ -152,8 +154,8 @@
       (edit! VOICE (fn [ls] (splice ls (:beat e) (:wbeats e) (mt/make :rest {:dur (:wbeats e)} []))))
       (swap! S assoc :sel nil :cur nil :focus 0) (render!))))
 (defn undo! [] (when-let [p (peek @past)] (swap! past pop) (swap! S merge {:sel nil :try nil :focus 0} p) (render!)))
-(defn set-style! "The style of judge i, written in its box." [i style]
-  (push!) (swap! S assoc-in [:judges i :text] (box-text style)) (render!))
+(defn set-style! "The style of assistant i, written in its box." [i style]
+  (push!) (swap! S assoc-in [:assistants i :text] (box-text style)) (render!))
 
 ;; ── the drawing ──
 (def W 1200) (def LANE 150) (def H (* 2 LANE))
@@ -180,10 +182,10 @@
         (let [gs (offered) f (:focus @S)]
           (str/join (concat (when-let [g (get gs f)] (map-indexed (fn [i c] (ghost-svg (* u (+ from 1 i)) u (nm c) "" "" "how it would go on" (nth [0.6 0.4 0.25] i 0.2))) (:tail g)))
                             (map-indexed (fn [i g] (ghost-svg (* u from) u (nm (:code g)) (when (= i f) "focus") (str "data-ghost='" i "'") (str (:label g) ": " (:why g)) 1)) gs))))))))
-(defn broken "{id [why …]} of the notes that break a rule of any wired judge." []
+(defn broken "{id [why …]} of the notes that break a rule of any wired assistant." []
   (let [{:keys [r js]} (judged)]
     (reduce (fn [m c] (let [t (second (first (:at c))) e (get (:notes r) t)] (update m (:id e) (fnil conj []) (str (:why c) (when (next js) (str " (" (:by c) ")"))))))
-            {} (mapcat :claims js))))
+            {} (mapcat :claims (filter :back js)))))
 
 (defonce preludes (atom {}))
 (defn prelude-svg [tk k meter clef]
@@ -233,19 +235,20 @@
 (defn many [s] (if (> (count s) 9) (str (.toLocaleString (js/Number (subs s 0 (- (count s) 6))) "en") " million") (.toLocaleString (js/Number s) "en")))
 (defn claim-words [c] (str (:note c) ": " (:why c)))
 (defn says []
-  (let [{:keys [sel ask focus judges on]} @S j (chief) r (:r (judged)) b (get (:js (judged)) on)]
+  (let [{:keys [sel ask focus assistants on]} @S j (chief) r (:r (judged)) b (get (:js (judged)) on)]
     (cond
       (:error b) (str "<span class='why'>⚠ " (esc (:error b)) "</span>")
-      (nil? j) "No judge is wired: write as you like."
+      (and (:J b) (not (:back b))) "The assistant listens, and nothing comes back: what it has to say is in its box."
+      (nil? j) "No assistant is wired: write as you like."
       (and sel (= BASS (first sel))) "A note of the bass: move it, and everything is judged again."
       sel (let [e (first (filter #(= (second sel) (:id %)) (events (:tree @S) VOICE))) t (js/Math.round (/ (:beat e) (:u r)))
                 cs (filter #(= (second sel) (:id (get (:notes r) (second (first (:at %)))))) (:claims j))]
-            (cond (or (> (js/Math.abs (- (:beat e) (* t (:u r)))) 1e-6)) (str "<b>" (str/capitalize (:name e)) "</b> sounds inside a unit of the bass: this judge does not hear it.")
-                  (>= t (count (:U j))) (str "<b>" (str/capitalize (:name e)) "</b> comes after a silence: the judge reads as far as the silence.")
+            (cond (or (> (js/Math.abs (- (:beat e) (* t (:u r)))) 1e-6)) (str "<b>" (str/capitalize (:name e)) "</b> sounds inside a unit of the bass: this assistant does not hear it.")
+                  (>= t (count (:U j))) (str "<b>" (str/capitalize (:name e)) "</b> comes after a silence: the assistant reads as far as the silence.")
                   :else (str "<b>" (str/capitalize (:name e)) "</b> " (esc (.does (:J j) (.slice (:U j) 0 t) (aget (:U j) t))) ". "
                              (if (seq cs) (str "<span class='why'>⚠ " (esc (str/join "; " (map :why cs))) ".</span> It stays as you wrote it.") "No rule has anything against it."))))
       :else (let [n (next-of) g (get (offered) focus)]
-              (cond (seq (:unread j)) "<span class='why'>⚠ A note this key cannot spell: the judge reads as far as it.</span>"
+              (cond (seq (:unread j)) "<span class='why'>⚠ A note this key cannot spell: the assistant reads as far as it.</span>"
                     (nil? n) (if (seq (:claims j)) (let [k (count (:claims j))] (str "To the end, with " k (if (= 1 k) " warning." " warnings."))) "To the end, by the rules.")
                     (= "0" (:ways n)) "<span class='why'>⚠ From here no line gets to the end by these rules.</span> Go on as you like, change a note, or switch a rule off."
                     g (str "<b style='color:var(--ghost)'>" (:label g) "</b> " (esc (:why g)) ". It leaves " (many (:futures g)) " of the " (many (:ways n)) " ways to the end.")
@@ -284,19 +287,20 @@
                                                        (str/join (map-indexed (fn [t m] (str "<rect class='" (if (< t from) "w" "g") "' x='" (+ 1 (* t w)) "' y='" (- 48 (* 42 (/ (- m lo) (max 1 (- hi lo))))) "' width='" (- w 2) "' height='5' rx='2'/>")) ms))
                                                        "</svg>" (:value l) " · " (case (:leaps l) 0 "no leaps" 1 "1 leap" (str (:leaps l) " leaps")) "</button>")))
                                               ls)))))))
-(defn judges! []
-  (let [{:keys [js r]} (judged) {:keys [judges on]} @S foc (.-activeElement js/document) fid (when foc (.-id foc))]
-    (html! "judges"
+(defn assistants! []
+  (let [{:keys [js r]} (judged) {:keys [assistants on]} @S foc (.-activeElement js/document) fid (when foc (.-id foc))]
+    (html! "assistants"
       (str/join
         (map-indexed
           (fn [i b]
             (let [j (get js i) st (:style j) cs (:claims j) ok (and st (try (.rulesOf J (clj->js st)) (catch :default _ nil)))
                   ws (when ok (js->clj (.weightsOf J (clj->js st))))]
-              (str "<div class='judge" (when (= i on) " on") (when-not (:wired b) " off") "' data-judge='" i "'>"
-                   "<button class='wire' data-wire='" i "' aria-pressed='" (:wired b) "'>" (if (:wired b) "Take the wire away" "Wire the tree to it") "</button><div class='body'>"
+              (str "<div class='assist" (when (= i on) " on") (when-not (:wired b) " off") (when-not (:back b) " noback") "' data-assist='" i "'>"
+                   "<button class='wire' data-wire='" i "' aria-pressed='" (:wired b) "'>" (if (:wired b) "tree → assist" "Wire the tree to it") "</button>"
+                   "<button class='wire back' data-back='" i "' aria-pressed='" (:back b) "'>" (if (:back b) "assist → tree" "Wire it back to the tree") "</button><div class='body'>"
                    "<textarea class='box-text' id='box-" i "' data-box='" i "' spellcheck='false' aria-label='The text of the box'>" (esc (:text b)) "</textarea>"
                    (when (:error j) (str "<p class='err'>" (esc (:error j)) "</p>"))
-                   (when (next judges) (str "<div class='bar'><button data-chief='" i "' aria-pressed='" (= i on) "'>Its ghosts</button><button data-away='" i "'>Remove this judge</button></div>"))
+                   (when (next assistants) (str "<div class='bar'><button data-chief='" i "' aria-pressed='" (= i on) "'>Its ghosts</button><button data-away='" i "'>Remove this assistant</button></div>"))
                    (when (and (:wired b) (:J j))
                      (str "<h3>" (case (count cs) 0 "No warnings" 1 "1 warning" (str (count cs) " warnings")) "</h3><ul>"
                           (str/join (for [c cs :let [t (second (first (:at c)))]]
@@ -310,15 +314,15 @@
                                       (str "<label><input type='checkbox' id='r" i "-" (.-id x) "' data-rule='" (.-id x) "' data-j='" i "'" (when (.-on x) " checked") ">" (esc (.-says x)) (when (pos? k) (str " <b>" k "</b>")) "</label>")))
                           "</div>"))
                    "</div></div>")))
-          judges)))
+          assistants)))
     (when (seq fid) (some-> ($ fid) .focus))))
 (defn render! []
   (let [n (count (offered))] (when (>= (:focus @S) (max 1 n)) (swap! S assoc :focus 0)))
-  (draw!) (html! "says" (says)) (html! "fits" (or (fits) "")) (family!) (judges!)
+  (draw!) (html! "says" (says)) (html! "fits" (or (fits) "")) (family!) (assistants!)
   (let [w? (boolean (chief))]
     (set! (.-disabled ($ "undo")) (empty? @past))
     (doseq [[id on] [["ask" (:ask @S)] ["ends" (:ends @S)]]] (.setAttribute ($ id) "aria-pressed" (str (boolean on))) (set! (.-disabled ($ id)) (not w?)))
-    (set! (.-hidden ($ "another")) (> (count (:judges @S)) 1))
+    (set! (.-hidden ($ "another")) (> (count (:assistants @S)) 1))
     (set! (.-value ($ "piece")) (name (:piece @S)))
     (html! "lens" (str/join (for [[l nm] [[2 "half notes"] [1 "quarters"] [0.5 "eighths"]]] (str "<button data-len='" l "' aria-pressed='" (= l (:len @S)) "'>" nm "</button>"))))))
 
@@ -350,7 +354,7 @@
 (defn load! [id]
   (stop!)
   (let [p (first (filter #(= id (:id %)) pieces))]
-    (reset! S {:piece id :tree (mt/with-meters (mt/expand (mt/read-tree (pr-str (:tree p))))) :judges [{:text (box-text (:style p)) :wired true}] :on 0
+    (reset! S {:piece id :tree (mt/with-meters (mt/expand (mt/read-tree (pr-str (:tree p))))) :assistants [{:text (box-text (:style p)) :wired true :back true}] :on 0
                :cur nil :len 2 :sel nil :ask true :focus 0 :ends nil :try nil :mark nil})
     ;; (every note named, once, so that an edit keeps the others' names)
     (swap! S update :tree (fn [t] (letfn [(go [n] (cond (not (mt/node? n)) n (= :note (mt/tag n)) (mt/with-attrs n (update (mt/attrs n) :id #(or % (new-id)))) :else (mt/with-kids n (mapv go (mt/kids n)))))] (go t))))))
@@ -359,11 +363,11 @@
 (defn near [e sel] (.closest (.-target e) sel))
 (defn data [el k] (aget (.-dataset el) k))
 (defn on! [id ev f] (.addEventListener ($ id) ev f))
-(defn style-at [i] (clj->js (:style (style-in (get-in @S [:judges i :text])))))
+(defn style-at [i] (clj->js (:style (style-in (get-in @S [:assistants i :text])))))
 
 (on! "piece" "change" (fn [e] (push!) (load! (keyword (.. e -target -value))) (render!)))
 (on! "play" "click" play!) (on! "undo" "click" undo!) (on! "ask" "click" ask!) (on! "ends" "click" #(ends!))
-(on! "another" "click" (fn [] (push!) (swap! S update :judges conj {:text (box-text {:extends [:partimento-1 "1.0.0"] :rules [[:leaps {:line "strict"}]]}) :wired true}) (render!)))
+(on! "another" "click" (fn [] (push!) (swap! S update :assistants conj {:text (box-text {:extends [:partimento-1 "1.0.0"] :rules [[:leaps {:line "strict"}]]}) :wired true :back true}) (render!)))
 (on! "lens" "click" (fn [e] (when-let [b (near e "[data-len]")] (swap! S assoc :len (js/parseFloat (data b "len"))) (render!))))
 (on! "fits" "click" (fn [e] (when-let [b (near e "[data-code]")] (put-code! (js/parseInt (data b "code") 10) (js/parseInt (data b "midi") 10)))))
 (on! "lines" "mouseover" (fn [e] (when-let [b (near e "[data-line]")] (let [l (get (family) (js/parseInt (data b "line") 10))] (when (not= l (:try @S)) (swap! S assoc :try l) (draw!))))))
@@ -380,31 +384,32 @@
                     (let [r (.getBoundingClientRect svg) p (ct/point (:tree @S) W H (- (.-clientX e) (.-left r)) (- (.-clientY e) (.-top r)) {:lens :open})
                           b (* (:len @S) (js/Math.floor (+ 0.25 (/ (:beat p) (:len @S)))))]
                       (swap! S assoc :sel nil :cur (when (and (= 0 (:staff p)) (not= b (end-beat))) (min b (- (total) (:len @S))))) (render!)))))))
-(on! "judges" "click"
+(on! "assistants" "click"
   (fn [e]
     (let [t (.-target e) i #(js/parseInt % 10)]
-      (cond (near e "[data-wire]") (do (push!) (swap! S update-in [:judges (i (data (near e "[data-wire]") "wire")) :wired] not) (render!))
+      (cond (near e "[data-wire]") (do (push!) (swap! S update-in [:assistants (i (data (near e "[data-wire]") "wire")) :wired] not) (render!))
+            (near e "[data-back]") (do (push!) (swap! S update-in [:assistants (i (data (near e "[data-back]") "back")) :back] not) (render!))
             (near e "[data-off]") (let [b (near e "[data-off]") j (i (data b "j"))] (swap! S assoc :mark nil) (set-style! j (style->clj (.without J (style-at j) (data b "off")))))
             (near e "[data-chief]") (do (swap! S assoc :on (i (data t "chief")) :focus 0) (render!))
-            (near e "[data-away]") (do (push!) (swap! S (fn [s] (assoc s :judges (vec (keep-indexed (fn [k x] (when (not= k (i (data t "away"))) x)) (:judges s))) :on 0))) (render!))))))
+            (near e "[data-away]") (do (push!) (swap! S (fn [s] (assoc s :assistants (vec (keep-indexed (fn [k x] (when (not= k (i (data t "away"))) x)) (:assistants s))) :on 0))) (render!))))))
 (defn mark! [e] (let [b (near e "[data-units]") m (when b (mapv #(js/parseInt % 10) (str/split (data b "units") #",")))] (when (not= m (:mark @S)) (swap! S assoc :mark m) (draw!))))
-(on! "judges" "mouseover" mark!) (on! "judges" "focusin" mark!) (on! "judges" "mouseleave" mark!)
-(on! "judges" "input"
+(on! "assistants" "mouseover" mark!) (on! "assistants" "focusin" mark!) (on! "assistants" "mouseleave" mark!)
+(on! "assistants" "input"
   (fn [e] (when-let [c (data (.-target e) "crit")]
             (let [j (js/parseInt (data (.-target e) "j") 10) v (js/parseFloat (.. e -target -value))]
               ;; (one step of ⌘Z for a drag, whatever it goes through)
               (when-not (:dragged @S) (push!) (swap! S assoc :dragged true))
-              (swap! S (fn [s] (-> s (assoc-in [:judges j :text] (box-text (style->clj (.weigh J (style-at j) c v)))) (assoc :focus 0) (cond-> (:ends s) (assoc :ends c)))))
-              ;; (not the judges' panel: it holds what is being dragged)
-              (set! (.-value ($ (str "box-" j))) (get-in @S [:judges j :text]))
+              (swap! S (fn [s] (-> s (assoc-in [:assistants j :text] (box-text (style->clj (.weigh J (style-at j) c v)))) (assoc :focus 0) (cond-> (:ends s) (assoc :ends c)))))
+              ;; (not the assistants' panel: it holds what is being dragged)
+              (set! (.-value ($ (str "box-" j))) (get-in @S [:assistants j :text]))
               (set! (.. e -target -nextSibling -textContent) v)
               (draw!) (html! "says" (says)) (html! "fits" (or (fits) "")) (family!)))))
-(on! "judges" "change"
+(on! "assistants" "change"
   (fn [e]
     (let [t (.-target e)]
       (cond (data t "crit") (do (swap! S assoc :dragged nil) (render!))
             (data t "rule") (let [j (js/parseInt (data t "j") 10)] (set-style! j (style->clj ((if (.-checked t) (.-withRule J) (.-without J)) (style-at j) (data t "rule")))))
-            (data t "box") (do (push!) (swap! S assoc-in [:judges (js/parseInt (data t "box") 10) :text] (.-value t)) (render!))))))
+            (data t "box") (do (push!) (swap! S assoc-in [:assistants (js/parseInt (data t "box") 10) :text] (.-value t)) (render!))))))
 (on! "paper" "keydown"
   (fn [e]
     (let [k (.-key e) gs (offered) n (count gs) hit (fn [f] (.preventDefault e) (f)) turn (fn [d] (swap! S assoc :focus (mod (+ d (:focus @S)) n)) (render!))
@@ -428,6 +433,6 @@
 (load! (:id (first pieces)))
 (render!)
 (set! (.-textContent ($ "status")) "")
-(set! (.-kairoticJudgePage js/window)
+(set! (.-kairoticAssistPage js/window)
       #js {:tree (fn [] (pr-str (:tree @S))) :voice (fn [] (clj->js (mapv #(select-keys % [:name :beat :wbeats]) (events (:tree @S) VOICE))))
-           :errors (fn [] (clj->js (mt/errors (:tree @S)))) :state (fn [] (clj->js (select-keys @S [:focus :ask :sel :ends :judges])))})
+           :errors (fn [] (clj->js (mt/errors (:tree @S)))) :state (fn [] (clj->js (select-keys @S [:focus :ask :sel :ends :assistants])))})

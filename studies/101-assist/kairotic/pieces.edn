@@ -1,5 +1,5 @@
 ;; SPDX-License-Identifier: MPL-2.0
-;; Study 101 · judge: basses to write over, each a tree with an empty or a begun voice, and the style its judge has. Written for this study.
+;; Study 101 · assist: basses to write over, each a tree with an empty or a begun voice, and the style its assistant has. Written for this study.
 [{:id :dm :title "D minor, a partimento bass"
   :style {:extends ["partimento-1" "1.0.0"]}
   :tree [:piece {:key "dm" :tempo 96}
