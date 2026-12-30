@@ -169,11 +169,13 @@ export async function lines(page, check) {
       && (await cljs(page, "(go-line)")) === '"ref piece"');
   await page.keyboard.press("Escape");
   check("its @name is drawn as a link", await page.evaluate(() => /^@/.test(document.querySelector('#scene .box[data-box="b2"] tspan.ref')?.textContent || "")));
-  await cljs(page, "(swap! ui assoc :last-box-click nil)");
+  // (a cursor left in a tree of the line it is entered from does not go on taking the keys)
+  await cljs(page, "(swap! ui assoc :last-box-click nil :ccur {:box :b3 :voice 0 :staff 0 :beat 0 :grid 1 :midi 60})");
   await page.click('#scene .box[data-box="b2"] tspan.ref', { force: true });
   check("a click on its @name enters its line", (await until(page, "(go-line)", '"ref gain"')) === '"ref gain"');
   check("... and the crumbs show the way back", /ref piece/.test(await page.evaluate(() => document.getElementById("crumbs").textContent)),
     await page.evaluate(() => document.getElementById("crumbs").textContent));
+  check("... and nothing chosen in the line left goes on taking the keys", (await cljs(page, "(some @ui [:sel :insp :nsel :tsel :ccur :calts])")) === "nil");
   await page.keyboard.press("Escape");
   check("Esc goes back up, the box selected", (await until(page, "(go-line)", '"ref piece"')) === '"ref piece"'
     && (await cljs(page, "(:sel @ui)")) === "[:box :b2]", await cljs(page, "(:sel @ui)"));

@@ -36,6 +36,7 @@ import { record } from "./record.mjs";
 import { ring } from "./ring.mjs";
 import { ringaudio } from "./ringaudio.mjs";
 import { layout } from "./layout.mjs";
+import { zoom } from "./zoom.mjs";
 import { release } from "./release.mjs";
 import { embed } from "./embed.mjs";
 import { relays } from "./relays.mjs";
@@ -144,6 +145,8 @@ const appSuites = [
   ["futures", futures, "the futures tests ran"],
   ["present", present, "the present tests ran"],
   ["layout", layout, "the layout tests ran"],
+  // makes a line of its own in the local work, and archives it
+  ["zoom", zoom, "the zoom tests ran"],
   ["relays", relays, "the relay tests ran"],
   ["layers", layers, "the layer tests ran"],
   ["theory", theory, "the theory tests ran"],

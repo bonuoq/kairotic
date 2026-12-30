@@ -845,7 +845,7 @@
                     (let [bs (:boxes (current))]
                       (if (seq bs)
                         (let [ps (map (fn [[id b]] (box-pos id b)) bs)]
-                          [(max 0 (- (apply min (map first ps)) 20)) (max 0 (- (apply min (map second ps)) 20))])
+                          (mapv (fn [k] (* (zoom-now) (max 0 (- (apply min (map k ps)) 20)))) [first second]))
                         [0 0])))]
       (set! (.-scrollLeft w) l)
       (set! (.-scrollTop w) t))))
@@ -872,7 +872,7 @@
       (reset! cache {})
       (when-not on? (reset-patch-state!))
       (reset! view-path [])
-      (swap! ui assoc :sel nil :drag nil :wire nil :merge-pick false)
+      (swap! ui merge nothing-chosen {:drag nil :wire nil :merge-pick false})
       (let [saved (get-in @line-state [:pos lid])]
         (swap! world assoc :pos (if (and saved (node (first saved))) saved (newest-tip))))
       ;; while the engine plays, the boxes now on screen come into its patch: they start empty here, not when

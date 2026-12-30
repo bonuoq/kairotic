@@ -8,6 +8,11 @@
 
 (defonce ui (atom {:sel nil :drag nil :wire nil :hover-in nil :dirty false :hist [] :hidx nil :follow nil}))
 
+(def nothing-chosen
+  "What is chosen in the patch on screen, let go: it is merged into ui when another patch comes on screen (a line, a
+   work, an embedded patch). A cursor left in a tree of the other one would go on taking the keys, Esc among them."
+  {:sel nil :insp nil :nsel nil :tsel nil :ccur nil :calts nil})
+
 ;; What is selected: [:box id] · [:boxes #{id …}] (several, by ⇧+click or a frame) · [:line l] · nil.
 ;; :insp is the box whose inspector is open (⌘/Ctrl+click): a plain click selects and moves, nothing more.
 
@@ -1502,7 +1507,7 @@
   (when (line-ref? (need-box id)) (fail (str id " uses a line: (open-ref " id ") opens it in its tab")))
   (need-patch-box id)
   (swap! view-path conj id)
-  (swap! ui assoc :sel nil :nsel nil :dirty false)
+  (swap! ui merge nothing-chosen {:dirty false})
   (render-all!)
   (cmd-path))
 
@@ -1510,7 +1515,7 @@
   "Goes back to the patch that contains this one (or n levels up)."
   ([] (up 1))
   ([n] (swap! view-path (fn [p] (vec (drop-last (min n (count p)) p))))
-       (swap! ui assoc :sel nil :nsel nil :dirty false)
+       (swap! ui merge nothing-chosen {:dirty false})
        (render-all!)
        (cmd-path)))
 

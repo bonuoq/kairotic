@@ -8,6 +8,16 @@ How to edit, select, play and draw in the patch. (It used to be the line under t
 - **Messages travel without ▶.** A bang, a number, a message clicked go through the wires at once.
 - **▶** starts sound and time (the engine, metros, players, `loadbang`); **■** stops them.
 
+## Moving through the patch
+
+- The patch **scrolls** in both directions, and it is **zoomed** with **⌘/Ctrl+wheel** or a pinch, around the pointer. It stops at
+  100 %. Going on from there over a tree opens the tree's time; away, the tree is whole again first, and then the patch
+  goes away.
+- **⇧⌘0 / Ctrl+Shift+0** shows the whole patch; again, back to where you were. **⌘/Ctrl+0** is 100 % around the pointer (at 100 %, it
+  shows whole the tree zoomed last). The buttons in the corner of the patch do the same.
+- Boxes are edited at any distance. Coming closer never enters a box with @: a click on its name does. The zoom is
+  yours, not in the work, and each line keeps its own.
+
 ## Boxes
 
 - **⌘/Ctrl+click a box** to edit it below the patch: its arguments and its text (**Enter** applies).

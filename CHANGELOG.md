@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Zoom, one more way of moving through a patch** (#650). ⌘/Ctrl+wheel or a pinch brings the patch closer or takes it away around the pointer, and
+  stops at 100 %; from there, over a `tree`, it goes on opening the tree's time, and away it takes the same steps back. ⇧⌘0 (Ctrl+Shift+0) shows the
+  whole patch and, again, goes back to where you were; ⌘0 is 100 % around the pointer. The buttons in the corner of the patch do the same. Boxes are
+  edited at any distance, and from far away the text of the one under the pointer is shown. The zoom is yours, not in the work, and each line keeps
+  its own. **What changes:** with the patch farther than 100 %, ⌘/Ctrl+wheel over a `tree` moves the patch, and ⌘0 brings the patch to 100 % first.
+- **A cursor left in a tree does not take the keys of another line** (#650). With the writing cursor in a `tree`, entering a line by its `@name`, choosing
+  another tab or opening another work left the cursor behind: the first Esc did not go back up, and a letter was taken for a note. What was chosen in
+  the patch that leaves the screen is now let go.
 - **Study 98: a second lesson as a notebook, *A figured chorale, two ways*** (#650, #323, #342). *Vater unser im Himmelreich* is dressed by layers,
   a phrase at a time (`cac cadence`, `bass`, `inner`, `figuration` by levels and by motives), and at once with `cac prelude`. The two are heard one after
   the other, with why they differ and when each serves better.

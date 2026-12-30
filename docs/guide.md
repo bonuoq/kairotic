@@ -67,6 +67,9 @@ links you share carry it. See [Kairotic Pages](pages.md).
   value that went along it, flashing when one passes, and how many a second when they come often. Again takes it
   away; `(unprobe-all!)` takes them all. Probes are only for this tab: they are not part of the work, its history
   or its code. Wires out of a sub-patch box, and signal wires, show nothing yet.
+- **Zoom**: ⌘/Ctrl+wheel or a pinch takes the patch away, to see its shape, or brings it closer, around the pointer; ⇧⌘0
+  (Ctrl+Shift+0) shows it whole and, again, goes back; ⌘/Ctrl+0 is 100 %. The buttons in its corner do the same. Boxes are
+  edited at any distance, and the zoom is yours, not in the work.
 - **Select** a box or a line by clicking it. **⌘/Ctrl+click** a box to edit it below (its arguments,
   and its text). **Delete** removes what is selected.
 - **Select several**: ⇧+click adds a box to the selection (or takes it out); a frame drawn from an
@@ -937,4 +940,5 @@ history), *Present without them* leaves them out. From the REPL: `(present-in-pl
 | Enter · a…g | the selected rest of a score becomes a note (a…g also re-pitches a note) |
 | click on the paper · a…g + − · 1–9 | in a tree's continuum: a cursor there, a…g writes a new note (inside a note or a rest on the grid: the rest of it), + − its length, the cursor moves on the finest level of each measure's grid the zoom shows (beats, their halves…, drawn as they come into sight); a number divides the cell at the cursor (2 4 8 in halves…, 3 5 6 7 a tuplet, written when a note goes in, where the cell holds rests; 1 whole again), Esc away; every voice barred alike, each measure whole |
 | click on a bar number | in a tree's continuum: the meter from that bar on (3/4, 6/8…), in every voice |
-| Ctrl/⌘+wheel or pinch · drag or ⇧+wheel · Ctrl/⌘+0 | a tree's continuum, anywhere on its paper: zoom its time · move it · whole again (yours alone) |
+| Ctrl/⌘+wheel or pinch · Ctrl/⌘+0 · ⇧+Ctrl/⌘+0 | the patch: closer or farther around the pointer · 100 % · whole, and back (yours alone) |
+| Ctrl/⌘+wheel or pinch · drag or ⇧+wheel · Ctrl/⌘+0 | with the patch at 100 % or closer, a tree's continuum, anywhere on its paper: zoom its time · move it · whole again (yours alone) |
