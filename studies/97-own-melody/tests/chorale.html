@@ -81,6 +81,15 @@ try {
   $("#figure-own").value = "xxxx -1 -1 -1 2"; await scored(() => $("#figure-add").click());
   is("…and one that can leads the piece", made()[0] === "xxxx -1 -1 -1 2");
   await scored(() => $("#figures-usual").click());
+  // the phrase that the figures make
+  const orders = () => $$("#orders [data-order]"), onNow = () => orders().find((b) => b.getAttribute("aria-pressed") === "true"), usualOrder = onNow().dataset.order;
+  is(`a phrase of four figures, and others there could be: ${orders().map((b) => b.textContent).join(", ")}`, usualOrder.split(" ").length === 4 && /comes \d+×/.test(onNow().textContent) && orders().length > 3);
+  await scored(() => orders().find((b) => b !== onNow() && b.dataset.order.length === 7).click());
+  is("…a click has another, and marks it as chosen", onNow().dataset.order !== usualOrder && onNow().classList.contains("fixed"));
+  await scored(() => $('#orders [data-order="none"]').click()); is("…or none", onNow().dataset.order === "none");
+  $("#order-own").value = "1 9"; $("#order-add").click(); is("…one by its numbers says what is wrong", /two to six figures/.test(said()));
+  $("#order-own").value = "1 1 2"; await scored(() => $("#order-add").click()); is("…and is had when it is right", onNow().dataset.order === "0 0 1");
+  await scored(() => $('#orders [data-order=""]').click()); is("…and the usual one comes back", onNow().dataset.order === usualOrder);
   await scored(() => set($("#lead"), "none"));
   is("no figure leads, over the same chords", !made().length && !$("#motion").textContent.includes("①") && chainNow() === over);
   await scored(() => set($("#lead"), "bach"));

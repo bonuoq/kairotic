@@ -492,6 +492,28 @@ Un primer ajuste se acercaba a Bach en la segunda línea y se pasaba en la prime
 Lo que cuesta: más 3ªs de un pulso a otro que en Bach, y menos acordes que pasan (19,8 en 100 pulsos, donde había 22,4 y Bach tiene 24,1). Lo que aún no está bien: cuando un acorde se repite el bajo vuelve a su nota, porque es del plan y no se mueve; Bach lo cambia más.
 Sin figuras que guíen no se pide nada de esto, y lo que se sortea es nota por nota lo que era. La página de una frase no lo tiene.
 
+### Frases de figuras, que vuelven en orden
+
+Lo oyó Llorenç: frases figuradas más largas, que se reconozcan, hechas de figuras una tras otra en el mismo orden, y ningún motivo dos veces seguidas en las mismas notas. Se contó antes de construirlo, en 35 preludios: de
+los grupos de figuras que se siguen en una voz, una parte vuelve en otro lugar de la pieza en el mismo orden, con el mismo ritmo y el mismo dibujo. Al azar, con las mismas figuras en otro orden, vuelven muchos menos.
+El motor tenía las figuras y no el orden: nada en él sabía cuál había venido antes. Se ajustó con 7 corales; en otros 12, dos sorteos de cada uno (`tools/phrases.mjs`; medianas, y entre paréntesis lo que da el azar):
+
+| de los grupos de figuras de una voz, los que vuelven en el mismo orden | *Bach* | antes | ahora |
+|---|---|---|---|
+| dos pulsos | *60,5 % (39,7)* | 14,3 % (11,1) | 32,4 % (11,3) |
+| tres pulsos | *25,9 % (5,3)* | 0 | 12,7 % (0,5) |
+| cuatro pulsos | *13,6 % (0,2)* | 0 | 0 |
+| una voz dice las mismas notas en el pulso siguiente | *0,92 %* | 0,40 % | 0,09 % |
+
+Así que las figuras de la pieza hacen una **frase**: cuatro de ellas en un orden, ①①③④, que una voz dice sin parar y que vuelve en otras notas, en esa voz o en otra. El camino por la pieza se elige con ella (`engine/figure.cljc`: `walk` sabe en qué lugar de la
+frase está), sobre la misma melodía, los mismos acordes y los mismos bajos. Donde una figura no cabe como es, puede cambiar uno de sus movimientos: sale hacia otra nota, o un paso es más largo o más corto en la misma dirección. Por eso cuatro pulsos, contando
+el último movimiento, casi nunca vuelven enteros. Una frase no dice dos veces seguidas una figura que volvería a su nota, ni una figura, otra y la primera de nuevo, que salía como las mismas notas dos pulsos después.
+Y un motivo que una voz diría dos veces seguidas desde la misma nota pesa 0,05 (`SAME`, en `engine/motive.cljc`), aquí y en las voces que vienen dadas.
+
+La página enseña la frase y las otras que podría haber, con cuántas veces cabría cada una: un clic pone otra, o ninguna, y se puede escribir una de dos a seis figuras por sus números. Sirve a *enseñar lo posible* y a *el músico decide*. Sin frase, las figuras guían como antes.
+
+Lo que cuesta: las cuatro figuras más usadas, con sus intervalos exactos, son el 36 % de las de una pieza, cuando eran el 40 (47 en Bach, con este recuento). Las notas que se quedan, las 3ªs de un pulso a otro y los saltos no están más lejos de Bach que antes. Las tablas de los apartados anteriores se hicieron sin frase.
+
 ### Acordes que pasan dentro del pulso
 
 El último de los matices: entre un pulso y el siguiente las voces dicen juntas otro acorde, sobre la misma melodía, los mismos acordes y los mismos bajos. El recuento dijo primero que **ya estaban ahí**. Bach tiene uno en 24,1 de cada 100 pulsos (35 preludios, 2080 pulsos); antes de los saltos, las bordaduras y las figuras el motor tenía 10, con otro recuento, y ahora, sin que nadie los pida, 19,9.
@@ -559,7 +581,7 @@ Los interludios se dejan fuera a propósito: son de los preludios con el coral e
 `engine/harmony.cljc` (los acordes, los caminos, el sorteo), `engine/bass.cljc` (el bajo),
 `engine/line.cljc` (la línea y sus reglas),
 `engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), `engine/motive.cljc` (el motivo), `engine/chorale.cljc` (el plan y el coral entero), `engine/key.cljc` (las tonalidades en que cabe una melodía), `engine/nuance.cljc` (las voces que llegan tarde), `engine/pulse.cljc` (en cuántas partes va el pulso, y sus patrones), `engine/whole.cljc` (todos los pasos a la vez, desde cualquier melodía), `engine/figure.cljc` (las figuras que guían al contralto y al tenor), `engine/passing.cljc` (los acordes que pasan dentro del pulso), `engine/given.cljc` (los motivos en unas voces ya escritas), compilados a `kairotic/*.mjs` con Squint
-(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs`, `tools/nuance.mjs`, `tools/graces.mjs`, `tools/figures.mjs` y `tools/passing.mjs` hacen las tablas de arriba.
+(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs`, `tools/nuance.mjs`, `tools/graces.mjs`, `tools/figures.mjs`, `tools/phrases.mjs` y `tools/passing.mjs` hacen las tablas de arriba.
 `steps.edn`: los recuentos, hechos con `node tools/steps.mjs`; `plan.edn`: los de los cierres, con `node tools/plan.mjs`; `keys.edn`: los grados de las melodías, con `node tools/keys.mjs`;
 `bass.edn`: los del bajo, con `node tools/bass.mjs`, de los corales y de una copia del
 [Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), que no se guarda aquí; lo que se dice

@@ -557,6 +557,9 @@ export async function cac(page, check) {
   const bass = ns(3, "#(when (:fig %) [(:pitch %) (:fig %)])"), chords = await cljs(page, bass), before = await cljs(page, treeOf);
   const again = await ask(":bang", `(not= ${treeOf} (quote ${before}))`, (x) => x === "true");
   check("... a bang draws others over the same chords", again === "true" && (await cljs(page, bass)) === chords, `${again} ${chords}`);
+  const order = [await press("[:order]", true), await ask("[:order [0 1 0 2]]", `(:order ${shown})`, (x) => x === "[0 1 0 2]"), await ask("[:order :none]", `[(:order ${shown}) (count (:phrased ${shown}))]`, (x) => x === "[nil 0]"), await ask("[:order [9]]", `(:sub ${shown})`, (x) => /✗/.test(x))].join(" ");
+  check("... the phrase of its figures: another, none, or what is wrong with it", /^\[:order nil\] \[0 1 0 2\] \[nil 0\] .*✗ a phrase is two to six/.test(order), order);
+  await ask("[:order nil]", `(count (:order ${shown}))`, (x) => x === "4");
   const free = await ask("[:lead :none]", `[(count (:figures ${shown})) (boolean (some #(str/starts-with? % "figure") ${ns(1, ":figure")}))]`, (x) => /^\[0 false/.test(x));
   check("... free figuration: no figure leads", free === "[0 false]", free);
   const saved = await cljs(page, `(let [d (get-in (current) [:boxes ${b} :data])] (str (:prelude d)))`);

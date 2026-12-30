@@ -9,7 +9,7 @@
 ;;
 ;;   asked    {:notes [{:at :len :midi}] (in quarters) :ends [the quarters where a phrase ends] :key "Am" | nil :length 1 :beats 4 :upbeat 0
 ;;             :fixed {phrase, a close's id} :plan-seed :numbers {phrase chords} :seeds {phrase n} :style "preludes" | "chorales"
-;;             :lead "none" | "bach" | "more" :figures [ids] :lead-draw :late "none" | "bach" | "more" :late-draw :kind "varied" | "airy" | "running" | "still"
+;;             :lead "none" | "bach" | "more" :figures [ids] :order (their phrase: nil, "none" or [a figure's place]) :lead-draw :late "none" | "bach" | "more" :late-draw :kind "varied" | "airy" | "running" | "still"
 ;;             :links :per 4 | 3 | 6 :draw :asks {beat, a figure's id}}
 ;;   prelude  what comes of it, as plain data
 
@@ -60,7 +60,7 @@
 (defn prelude
   "The prelude of a melody. store: an object where the steps are kept from one time to the next. {:why} where it can not be, with what is known by then (the keys, the closes), else {:key :mode :keys (offered, with :share and :why)
    :T :from :per :phrases [{:from :T :closes [{:id :label :on :share}] :close :chords}] :chords [{:at :len :label :id :key}] :keyed (a key a beat) :voices [[{:at :len :midi :fifths :said :beat}]]
-   (melody, alto, tenor, bass) :moving [a beat: [{:voice :said}]] :figures [{:id :on (beats it leads) :asked :from}] :offered (the figures there are) :late [{:beat :name :why}] :motives :passing}."
+   (melody, alto, tenor, bass) :moving [a beat: [{:voice :said}]] :figures [{:id :on (beats it leads) :asked :from}] :order (the phrase that they make, [a figure's place], or nil) :orders (those there could be, [{:order :on}]) :phrased (where it comes, [{:from :voice}]) :offered (the figures there are) :late [{:beat :name :why}] :motives :passing}."
   [store asked]
   (let [{:keys [notes ends upbeat length beats fixed plan-seed numbers seeds style lead figures lead-draw late late-draw kind links per draw asks]} asked
         [plan-seed lead-draw late-draw] [(get asked "planSeed") (or (get asked "leadDraw") 1) (or (get asked "lateDraw") 1)]
@@ -86,8 +86,8 @@
                     (let [P (:piece r0) E [D per] free? (== lead "none") r1 (step store "beats" E (fn [] (p/onto r0 per nil)))
                           offered (step store "offered" E (fn [] (f/offered P per))) usual (if (or free? (seq figures)) [] (step store "usual" E (fn [] (f/usual P r1 true per))))
                           made (cond free? [] (seq figures) (filterv (fn [x] (not (:why x))) (mapv (fn [x] (f/read_figure x per)) figures)) :else usual)
-                          F [E lead lead-draw (mapv :id made) late late-draw]
-                          r2 (step store "led" F (fn [] (nu/nuanced P (f/led P r1 made {:amount lead :graces true :seed lead-draw}) {:amount late :pins {} :seed late-draw})))
+                          F [E lead lead-draw (mapv :id made) late late-draw (:order asked)]
+                          r2 (step store "led" F (fn [] (nu/nuanced P (f/led P r1 made {:amount lead :graces true :seed lead-draw :order (:order asked)}) {:amount late :pins {} :seed late-draw})))
                           still (== kind "still")
                           stock (when-not still (step store "stock" F (fn [] (m/stock P r2 nil nil true))))
                           G [F kind links asks]
@@ -106,7 +106,8 @@
                                                                                 :said (when g (said-of g (nth fill q)))}))) line)))
                                           (.slice (:lines r) 0 4) (range 4))
                              :moving (mapv (fn [q] (vec (keep (fn [v] (when-let [g (plays q v)] {:voice v :id (m/own-id g) :said (said-of g (nth fill q))})) (range 4)))) (range (:T P)))
-                             :figures (mapv (fn [x i] {:id (:id x) :on (or (:on (nth (or (:told r2) []) i nil)) 0) :from (or (:from x) "hand")}) made (range (count made)))
+                             :figures (mapv (fn [x i] {:id (:id x) :on (or (:all (nth (or (:told r2) []) i nil)) 0) :from (or (:from x) "hand")}) made (range (count made)))
+                             :order (or (:order r2) nil) :orders (or (:orders r2) []) :phrased (or (:phrased r2) [])
                              :offered (mapv (fn [x] {:id (:id x) :from (:from x) :times (or (:times x) nil)}) offered)
                              :late (mapv (fn [o] {:beat (:beat o) :id (:id o) :name (:name o) :voice (:voice o) :why (nu/why o)}) (or (:nuances r2) []))
                              :motives (count (:motives P)) :passing (mapv (fn [x] {:beat (:beat x) :name (:name x)}) (pass/told P r)))))))))))

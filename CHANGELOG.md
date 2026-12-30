@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **`cac prelude`: figures that make phrases** (#342, #323; `@kairotic/cac` 0.29.0; Study 97). The figures that lead a prelude now come in an order: four of
+  them, one after another in one voice, that come again on other notes, as they do in the Orgelbüchlein. The box shows the phrase and frames where it
+  comes; a press gives another or none, and `[:order [0 0 2 1]]` writes one. The same melody and seed give another prelude than before;
+  `[:order :none]` leaves the figures without a phrase. There and in `cac figuration` by motives, a voice hardly ever says a motive twice running from the same note.
 - **Zoom, one more way of moving through a patch** (#650). ⌘/Ctrl+wheel or a pinch brings the patch closer or takes it away around the pointer, and
   stops at 100 %; from there, over a `tree`, it goes on opening the tree's time, and away it takes the same steps back. ⇧⌘0 (Ctrl+Shift+0) shows the
   whole patch and, again, goes back to where you were; ⌘0 is 100 % around the pointer. The buttons in the corner of the patch do the same. Boxes are

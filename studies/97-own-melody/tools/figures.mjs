@@ -37,7 +37,7 @@ async function pieces([part, of]) {
     const r0 = C.compose(BH, c, plan, { seeds: plan.map(() => 1) }); if (!r0.setting?.voices) continue;
     const P = r0.piece, made = F.usual(P, r0, true, 4);
     for (const amount in out) {
-      const led = F.led(P, r0, made, { amount, seed: 1 }), r = N.nuanced(P, led, { amount: "bach", seed: 1 }), how = { manner: "varied", motives: P.motives.map((_, i) => i).slice(0, C.USED), stock: M.stock(P, r, undefined, undefined, true), links: C.LINKS, graces: "bach", passing: "bach", home: amount !== "none" }, W = M.world(P, r, {}, { ...how, counter: M.counters(P, how.stock, how, r)[0]?.id });
+      const led = F.led(P, r0, made, { amount, seed: 1, order: "none" }), r = N.nuanced(P, led, { amount: "bach", seed: 1 }), how = { manner: "varied", motives: P.motives.map((_, i) => i).slice(0, C.USED), stock: M.stock(P, r, undefined, undefined, true), links: C.LINKS, graces: "bach", passing: "bach", home: amount !== "none" }, W = M.world(P, r, {}, { ...how, counter: M.counters(P, how.stock, how, r)[0]?.id });
       for (const d of [1, 2]) { const x = M.filled(r, M.draw(W, H.random(d))); out[amount].push({ id: m.id, T: c.T, nuances: r.nuances.length, led: x.filling.filter((f) => f.kind === "figure").length, begin: begins(x.lines), two: x.filling.filter((f) => f.with).length, still: x.filling.filter((f) => f.id === "none").length, asked: led.told.reduce((s, t) => s + t.asked, 0), figures: figures(x.lines, c.T) }); }
     }
   }
