@@ -70,6 +70,9 @@ los enlaces que compartes lo llevan. Ver [Kairotic Pages](pages.es.md).
   Otra vez la quita; `(unprobe-all!)` las quita todas. Las sondas son solo de esta pestaña: no forman parte de la
   obra, ni de su historia ni de su código. Las conexiones que salen de una caja de sub-patch, y las de señal, aún
   no muestran nada.
+- **Zoom**: ⌘/Ctrl+rueda o un pellizco aleja el patch, para ver su forma, o lo acerca, alrededor del puntero; ⇧⌘0
+  (Ctrl+Mayús+0) lo enseña entero y, otra vez, vuelve; ⌘/Ctrl+0 es el 100 %. Los botones de su esquina hacen lo mismo. Las cajas
+  se editan a cualquier distancia, y el zoom es solo tuyo, no de la obra.
 - **Seleccionar** una caja o una línea con un clic. **⌘/Ctrl+clic** en una caja la edita debajo (sus
   argumentos y su texto). **Supr** borra lo seleccionado.
 - **Seleccionar varias**: ⇧+clic añade una caja a la selección (o la quita); un marco dibujado desde un
@@ -973,4 +976,5 @@ pregunta: *Present the selection* las pone en ella donde están en el patch (un 
 | Intro · a…g | el silencio seleccionado de una partitura se vuelve nota (a…g también cambia la altura de una nota) |
 | clic en el papel · a…g + − · 1–9 | en el continuum de un árbol: un cursor ahí, a…g escribe una nota nueva (dentro de una nota o un silencio, en la rejilla: el resto), + − su duración, el cursor se mueve por el nivel más fino de la rejilla de cada compás que muestra el zoom (partes, sus mitades…, dibujadas a medida que aparecen); un número divide la celda del cursor (2 4 8 en mitades…, 3 5 6 7 un tuplet, que se escribe al poner una nota, donde la celda solo tiene silencios; 1 la deja entera), Esc lo quita; todas las voces con los mismos compases, cada uno completo |
 | clic en un número de compás | en el continuum de un árbol: el compás desde esa barra (3/4, 6/8…), en todas las voces |
-| Ctrl/⌘+rueda o pellizco · arrastrar o ⇧+rueda · Ctrl/⌘+0 | el continuum de un árbol, en cualquier punto de su papel: acerca su tiempo · lo mueve · entero de nuevo (solo para ti) |
+| Ctrl/⌘+rueda o pellizco · Ctrl/⌘+0 · ⇧+Ctrl/⌘+0 | el patch: más cerca o más lejos alrededor del puntero · 100 % · entero, y vuelta (solo para ti) |
+| Ctrl/⌘+rueda o pellizco · arrastrar o ⇧+rueda · Ctrl/⌘+0 | con el patch al 100 % o más cerca, el continuum de un árbol, en cualquier punto de su papel: acerca su tiempo · lo mueve · entero de nuevo (solo para ti) |

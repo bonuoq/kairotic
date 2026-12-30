@@ -8,6 +8,16 @@ Cómo editar, seleccionar, tocar y dibujar en el patch. (Era la línea bajo la c
 - **Los mensajes viajan sin ▶.** Un bang, un número o un mensaje pulsados recorren los cables al instante.
 - **▶** pone en marcha el sonido y el tiempo (el motor, los metros, los players, `loadbang`); **■** los para.
 
+## Moverse por el patch
+
+- El patch se recorre con **scroll** en las dos direcciones y se acerca o se aleja con **⌘/Ctrl+rueda** o un pellizco, alrededor del
+  puntero. Se para en el 100 %. Si sigues desde ahí sobre un tree, se abre el tiempo del tree; al alejarte, primero vuelve
+  entero el tree y luego se aleja el patch.
+- **⇧⌘0 / Ctrl+Mayús+0** enseña el patch entero; otra vez, vuelve a donde estabas. **⌘/Ctrl+0** es el 100 % alrededor del puntero
+  (al 100 %, enseña entero el último tree ampliado). Los botones de la esquina del patch hacen lo mismo.
+- Las cajas se editan a cualquier distancia. Acercarse nunca entra en una caja con @: se entra con un clic en su nombre. El
+  zoom es solo tuyo, no de la obra, y cada línea recuerda el suyo.
+
 ## Cajas
 
 - **⌘/Ctrl+clic en una caja** para editarla bajo el patch: sus argumentos y su texto (**Enter** aplica).
