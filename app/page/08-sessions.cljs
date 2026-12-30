@@ -118,7 +118,7 @@
   (reset! queues {})
   (reset! cache {})
   (reset! settings {:simul-ms 1500})
-  (swap! ui assoc :follow nil :merge-pick false :sel nil :drag nil :wire nil)
+  (swap! ui merge nothing-chosen {:follow nil :merge-pick false :drag nil :wire nil})
   (.remove (.-classList ($ "hist-wrap")) "picking")
   (reset! world {:pos nil :auto true :prev-pos nil :jumped-at 0})
   (reset! line-state {:active main-line :index {} :pos {}})
