@@ -242,7 +242,7 @@ export async function run() {
     }
     is("figures lead: the melody, the chords and their basses stand", still);
     is("…the alto and the tenor have a note of the chord on each beat, none over another, and no two 5ths or octaves in a row", chords && order && apart);
-    is("…each figure has its own intervals, but for one move in a phrase, lands on the voice's next note and goes with every voice that is still", goes && landed);
+    is("…each figure has its own intervals, but for what a phrase may change, lands on the voice's next note and goes with every voice that is still", goes && landed);
     is(`…on about as many beats as is asked: ${count} of ${Math.round(asked)}`, Math.abs(count - asked) < 0.1 * asked);
     const y = F.led(P0, x0, us, { amount: "bach", seed: 1 }), again = F.led(P0, x0, us, { amount: "bach", seed: 1 });
     is("…the main one the most, the same with the same seed, and otherwise with another", y.told[0].on === Math.max(...y.told.map((t) => t.on)) && same(y.lines, again.lines) && !same(y.lines, F.led(P0, x0, us, { amount: "bach", seed: 5 }).lines));
@@ -250,12 +250,20 @@ export async function run() {
     // the phrases that figures make
     const said = (y) => y.phrased.every((p) => y.order.every((f, i) => { const l = y.lead[p.from + i]; return l && l.figure === f && l.voice === p.voice; }));
     is(`a phrase of four, ${y.order.join(" ")}, that comes ${y.phrased.length} times, each in one voice and in its order`, y.order.length === 4 && y.phrased.length > 1 && said(y) && y.orders[0].order.join() === y.order.join());
-    is("…with two figures or more, the first among them, none that comes back to its notes", y.orders.every(({ order: o, on }) => on > 1 && o.includes(0) && new Set(o).size > 1 && !o.some((f, i) => f === o[i + 2] && f !== o[i + 1])));
+    is("…with two figures or more, the first as often as any other, none that comes back to its notes", y.orders.every(({ order: o, on }) => on > 1 && o.includes(0) && new Set(o).size > 1 && [1, 2, 3].every((f) => o.filter((x) => x === f).length <= o.filter((x) => x === 0).length) && !o.some((f, i) => f === o[i + 2] && f !== o[i + 1])));
     const byHand = F.led(P0, x0, us, { amount: "bach", seed: 1, order: y.orders[1].order }), none = F.led(P0, x0, us, { amount: "bach", seed: 1, order: "none" }), wrong = F.led(P0, x0, us, { amount: "bach", seed: 1, order: [0, 9] });
     is("…one written by hand, or none; and none where it names a figure that there is not", byHand.order.join() === y.orders[1].order.join() && byHand.phrased.length > 1 && said(byHand) && !none.order && none.phrased.length === 0 && none.lead.every((l) => !l || !l.kin) && same(none.lines, wrong.lines));
+    let lates = 0, keptAll = true;
+    for (const seed of [1, 2, 3]) { const z = F.led(P0, x0, us, { amount: "bach", seed }), n = N.nuanced(P0, z, { amount: "more", seed }); lates += n.nuances.length; if (n.nuances.some((o) => [o.beat - 1, o.beat].some((q) => z.lead[q]?.voice === o.voice))) keptAll = false; }
     const n = N.nuanced(P0, y, { amount: "more", seed: 1 }), S = M.stock(P0, n, undefined, undefined, true), h = { manner: "varied", motives: [0, 1, 2, 3], links: C.LINKS, stock: S, graces: "bach" }, W = M.world(P0, n, {}, { ...h, counter: M.counters(P0, S, h, n)[0].id });
     let kept = true, alone = 0; for (let d = 1; d <= 5; d++) M.draw(W, H.random(d)).forEach((f, q) => { if (n.lead[q] && f.kind !== "figure") kept = false; if (f.kind === "figure" && !f.with) alone++; });
-    is("the nuances leave them where they are, and the drawing keeps them, most with a second voice", n.nuances.length > 2 && kept && alone < 0.4 * 5 * n.lead.filter(Boolean).length);
+    is("the nuances leave them where they are, and the drawing keeps them, most with a second voice", lates > 2 && keptAll && kept && alone < 0.4 * 5 * n.lead.filter(Boolean).length);
+    // in a phrase the leaps are of any size, the same way; a step stays one, or, one of them, is a 3rd
+    const ks = F.kin_of(F.read_figure("xxxx 1 -2 1 -2", 4)), sizes = new Set(ks.map((k) => k.moves[1]));
+    is(`what a phrase may change of a figure: ${ks.length} ways, its leap ${[...sizes].join(" ")}`, sizes.size > 4 && ks.every((k) => k.moves[1] < 0 && [0, 2].filter((i) => k.moves[i] !== 1).length <= 1 && [0, 2].every((i) => [1, 2].includes(k.moves[i])) && k.moves.reduce((a, b) => a + b, 0) !== 0));
+    // no voice falls silent on a note foreign to its chord: it lands on the next beat
+    const cut = (o) => { let k = 0, rests = 0; const W = M.world(P0, n, {}, { ...h, counter: M.counters(P0, S, h, n)[0].id, ...o }); for (let d = 1; d <= 20; d++) M.filled(n, M.draw(W, H.random(d))).lines.slice(1, 4).forEach((l) => l.forEach((z, i) => { const b = l[i - 1]; if (z.midi != null || b?.midi == null) return; rests++; const pcs = P0.chords.find((x) => x.id === n.ids[Math.floor((z.at - 0.01) / 2)]).pcs; if (!pcs.includes(b.midi % 12)) k++; })); return [k, rests]; }, [cuts, silences] = cut({});
+    is(`no motive is cut on a passing note: ${cuts} of ${silences} silences`, cuts === 0 && silences > 20);
     // a voice does not come back to its note so often
     const same_note = (y) => { let k = 0; for (const v of [1, 2]) for (let q = 1; q < c.T; q++) if (midi(y.lines[v], q) === midi(y.lines[v], q - 1)) k++; return k; }, all = (o) => [1, 2, 3, 4].reduce((a, seed) => a + same_note(F.led(P0, x0, us, { amount: "bach", seed, ...o })), 0), [stay, go] = [all({ stays: 0, returns: 0 }), all({})];
     is(`the alto and the tenor have their note again on the next beat less often: ${go} times, and ${stay} where it costs nothing`, go < 0.8 * stay && go > 0);

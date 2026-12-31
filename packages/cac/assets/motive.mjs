@@ -2622,6 +2622,7 @@ var SIXTEENTH = 0.5;
 var MOVES = 4;
 var shares2 = { "same": 0.51, "turned": 0.13, "near": 0.03, "exact": 0.57 };
 var late_again = 0.02;
+var CUT = 1e-9;
 var manners = { "varied": { "rhythms": { "xxxx": 0.28, "-xxx": 0.12, "x-x-": 0.38, "x-xx": 0.14, "xxx-": 0.04, "x--x": 0.04 }, "still": 0.02, "keeps": 0.2, "ends": { "empty": 0.12, "stuck": 0.05 }, "says": "varied, as in Bach's Orgelbüchlein" }, "airy": { "rhythms": { "xxxx": 0.1, "-xxx": 0.05, "x-x-": 0.4, "x-xx": 0.24, "xxx-": 0.1, "x--x": 0.11 }, "still": 0.3, "keeps": 0.2, "ends": { "empty": 1, "stuck": 0.05 }, "says": "airy, with beats of rest" }, "running": { "rhythms": { "xxxx": 1 }, "still": 0, "keeps": 1, "says": "all in sixteenths" } };
 var manner_of = function(r, how) {
   const name_1 = (() => {
@@ -2951,12 +2952,25 @@ var of_which = function(Ms, moves, late) {
   }), null, map_indexed(vector, Ms));
 };
 var note_at = function(line, at) {
-  return some((function(n) {
-    if (get(n, "at") <= at && ends(n) > at) {
-      return n;
+  const k_1 = count(line);
+  let i_2 = 0;
+  while (true) {
+    if (i_2 < k_1) {
+      const n_3 = line[i_2];
+      if (n_3.at <= at && ends(n_3) > at) {
+        return n_3;
+      } else {
+        let G__4 = i_2 + 1;
+        i_2 = G__4;
+        continue;
+      }
+      ;
     }
     ;
-  }), line);
+    ;
+    break;
+  }
+  ;
 };
 var pc_perfect = function(a, b) {
   const d_1 = mod(a - b, 12);
@@ -3306,6 +3320,23 @@ var judged = function(B, steps2, y, hits, others) {
   }
   ;
 };
+var hanging_QMARK_ = function(B) {
+  const map___1_3 = B;
+  const map___1_4 = truth_(sequential_QMARK_(map___1_3)) ? truth_(vector_QMARK_(map___1_3)) ? map___1_3 : seq_to_map_for_destructuring(map___1_3) : map___1_3;
+  const r_5 = get(map___1_4, "r");
+  const v_6 = get(map___1_4, "v");
+  const q_7 = get(map___1_4, "q");
+  const ids_8 = get(map___1_4, "ids");
+  const chords_9 = get(map___1_4, "chords");
+  const x_10 = q_7 > 0 ? note_at(nth(get(r_5, "lines"), v_6), BEAT * q_7 - 0.01) : null;
+  const chord_11 = truth_(x_10) ? some((function(c) {
+    if (get(c, "id") === nth(ids_8, q_7 - 1)) {
+      return c;
+    }
+    ;
+  }), chords_9) : null;
+  return Boolean(truth_(x_10) ? !(get(x_10, "midi") == null) && (ends(x_10) === BEAT * q_7 && get(chord_11, "letters")[letter(get(x_10, "fifths"))] == null) : x_10);
+};
 var figure_from = function(B, y, steps2, moves, others, grace_QMARK_) {
   const map___1_3 = B;
   const map___1_4 = truth_(sequential_QMARK_(map___1_3)) ? truth_(vector_QMARK_(map___1_3)) ? map___1_3 : seq_to_map_for_destructuring(map___1_3) : map___1_3;
@@ -3319,7 +3350,8 @@ var figure_from = function(B, y, steps2, moves, others, grace_QMARK_) {
   const gs_12 = truth_(grace_QMARK_) ? graces_of(conj(steps2, step_of(get(y, "midi"), get(y, "fifths"))), has_8, root_9) : [];
   const ns_13 = judged(B, steps2, y, hits_11, others);
   const late_14 = late_QMARK_(rhythm_7);
-  if (truth_(truth_(ns_13) ? every_QMARK_((function(g) {
+  const lands_15 = truth_(late_14) ? hanging_QMARK_(B) : late_14;
+  if (truth_(truth_(ns_13) ? not(truth_(lands_15) ? nth(moves, 0) === 0 : lands_15) && every_QMARK_((function(g) {
     if (!(get(g, "kind") === "turn")) {
       return true;
     } else {
@@ -3331,13 +3363,13 @@ var figure_from = function(B, y, steps2, moves, others, grace_QMARK_) {
     }
     ;
   }), gs_12) : ns_13)) {
-    return { "beat": q_6, "late": late_14, "moves": moves, "voice": v_5, "hits": hits_11, "graces": gs_12, "id": `${v_5 ?? ""}${":"}${rhythm_7 ?? ""}${":"}${moves.join(" ") ?? ""}`, "notes": ns_13, "rhythm": rhythm_7, "sounds": (() => {
-      const heard_15 = sounds_of(ns_13, has_8, get(y, "midi"), unit_10);
+    return { "open": not(has_8(steps2.at(-1))), "beat": q_6, "lands": lands_15, "late": late_14, "moves": moves, "voice": v_5, "hits": hits_11, "graces": gs_12, "id": `${v_5 ?? ""}${":"}${rhythm_7 ?? ""}${":"}${moves.join(" ") ?? ""}`, "notes": ns_13, "rhythm": rhythm_7, "sounds": (() => {
+      const heard_16 = sounds_of(ns_13, has_8, get(y, "midi"), unit_10);
       if (truth_(late_14)) {
-        get(heard_15, "struck")[0] = false;
+        get(heard_16, "struck")[0] = false;
       }
       ;
-      return heard_15;
+      return heard_16;
     })() };
   }
   ;
@@ -4852,31 +4884,28 @@ var world3 = function(P, r, pins, how) {
       return Boolean(truth_(a_180) ? truth_(b_181) ? !(get(a_180, "midi") == null) && get(a_180, "midi") === get(b_181, "midi") : b_181 : a_180);
     }), [0, 1, 2, 3]);
   }), range(count(beats_159)));
-  const stuck_at_182 = (function(q, x, y) {
+  const bare_182 = (function(t) {
+    return filterv((function(s) {
+      return !(s === "");
+    }), mapv((function(s) {
+      return s.slice(0, s.lastIndexOf(" "));
+    }), get(t, "says").split(" + ")));
+  });
+  const stuck_at_183 = (function(q, x, y) {
     if (get(how, "same") === false) {
       return 1;
     } else {
-      const bare_183 = (function(t) {
-        return mapv((function(s) {
-          return s.slice(0, s.lastIndexOf(" "));
-        }), get(t, "says").split(" + "));
-      });
-      const now_184 = bare_183(x);
-      const then_185 = bare_183(y);
-      if (truth_(some((function(s) {
-        if (!(s === "")) {
-          const and_186_187 = then_185.includes(s);
-          if (truth_(and_186_187)) {
-            return nth(nth(stands_179, q), Number(nth(s, 0)));
-          } else {
-            return and_186_187;
-          }
-          ;
+      const now_184 = x.bare;
+      const then_185 = y.bare;
+      if (truth_(now_184.some((function(s) {
+        const and_186_187 = then_185.includes(s);
+        if (truth_(and_186_187)) {
+          return stands_179[q][Number(s[0])];
         } else {
-          return false;
+          return and_186_187;
         }
         ;
-      }), now_184))) {
+      })))) {
         return SAME;
       } else {
         return 1;
@@ -4885,84 +4914,132 @@ var world3 = function(P, r, pins, how) {
     }
     ;
   });
-  const turn_188 = (function(x, y) {
-    if (get(x, "voice") === 0 || get(y, "voice") === 0) {
+  const open_in_188 = (function(f) {
+    return mapv((function(g) {
+      return get(g, "voice");
+    }), filterv((function(g) {
+      if (truth_(g)) {
+        return get(g, "open");
+      } else {
+        return g;
+      }
+      ;
+    }), [f, get(f, "with")])).join("");
+  });
+  const again_in_189 = (function(f) {
+    return mapv((function(g) {
+      return get(g, "voice");
+    }), filterv((function(g) {
+      if (truth_(g)) {
+        const and_190_191 = get(g, "late");
+        if (truth_(and_190_191)) {
+          return nth(get(g, "moves"), 0) === 0;
+        } else {
+          return and_190_191;
+        }
+        ;
+      } else {
+        return g;
+      }
+      ;
+    }), [f, get(f, "with")])).join("");
+  });
+  const cut_at_192 = (function(x, y) {
+    if (y.again === "" || x.open === "") {
       return 1;
     } else {
-      return (get(x, "says") === get(y, "says") ? again_the_same : 1) * (get(x, "late") > 0 && get(x, "late") === get(y, "late") ? late_again : 1) * (truth_((() => {
-        const or_189_190 = get(x, "free");
-        if (truth_(or_189_190)) {
-          return or_189_190;
+      if (truth_(some((function(v) {
+        return x.open.includes(v);
+      }), y.again.split("")))) {
+        return CUT;
+      } else {
+        return 1;
+      }
+    }
+    ;
+  });
+  const turn_193 = (function(x, y) {
+    if (x.voice === 0 || y.voice === 0) {
+      return 1;
+    } else {
+      return (x.says === y.says ? again_the_same : 1) * (x.late > 0 && x.late === y.late ? late_again : 1) * (truth_((() => {
+        const or_194_195 = x.free;
+        if (truth_(or_194_195)) {
+          return or_194_195;
         } else {
-          return get(y, "free");
+          return y.free;
         }
         ;
       })()) ? 0.6 : (() => {
-        const v_191 = get(x, "voice");
-        const w_192 = get(x, "with");
-        const v2_193 = get(y, "voice");
-        const w2_194 = get(y, "with");
-        return again_178(w_192 > 0 && w2_194 > 0 ? both_go_on : goes_on, v_191, v2_193, (function(v) {
+        const v_196 = x.voice;
+        const w_197 = x.with;
+        const v2_198 = y.voice;
+        const w2_199 = y.with;
+        return again_178(w_197 > 0 && w2_199 > 0 ? both_go_on : goes_on, v_196, v2_198, (function(v) {
           return nth(in_voice, v);
-        })) * again_178(keeps_177, get(x, "rhythm"), get(y, "rhythm"), (function(rh) {
-          const or_195_196 = get(get(manner_10, "rhythms"), rh);
-          if (truth_(or_195_196)) {
-            return or_195_196;
+        })) * again_178(keeps_177, x.rhythm, y.rhythm, (function(rh) {
+          const or_200_201 = get(get(manner_10, "rhythms"), rh);
+          if (truth_(or_200_201)) {
+            return or_200_201;
           } else {
             return 1;
           }
           ;
-        })) * (w_192 === 0 || w2_194 === 0 ? 1 : v_191 === v2_193 ? w_192 === w2_194 ? 1.7 : 0.3 : v2_193 === w_192 ? w2_194 === v_191 ? 3 : 0.3 : 0.5);
+        })) * (w_197 === 0 || w2_199 === 0 ? 1 : v_196 === v2_198 ? w_197 === w2_199 ? 1.7 : 0.3 : v2_198 === w_197 ? w2_199 === v_196 ? 3 : 0.3 : 0.5);
       })());
     }
     ;
   });
-  const groups_197 = mapv((function(fs) {
-    const by_198 = /* @__PURE__ */ new Map();
-    for (let G__199 of iterable(fs)) {
-      const f_200 = G__199;
-      const k_201 = get(get(f_200, "told"), "says");
-      const g_202 = by_198.get(k_201);
-      if (truth_(g_202)) {
-        g_202["weight"] = get(g_202, "weight") + get(f_200, "weight");
-        get(g_202, "figures").push(f_200);
+  const groups_202 = mapv((function(fs) {
+    const by_203 = /* @__PURE__ */ new Map();
+    for (let G__204 of iterable(fs)) {
+      const f_205 = G__204;
+      const o_206 = open_in_188(f_205);
+      const again_207 = again_in_189(f_205);
+      const k_208 = [get(get(f_205, "told"), "says"), o_206, again_207].join("|");
+      const g_209 = by_203.get(k_208);
+      if (truth_(g_209)) {
+        g_209["weight"] = get(g_209, "weight") + get(f_205, "weight");
+        get(g_209, "figures").push(f_205);
       } else {
-        by_198.set(k_201, { "told": get(f_200, "told"), "weight": get(f_200, "weight"), "figures": [f_200] });
+        by_203.set(k_208, { "told": get(f_205, "told"), "bare": bare_182(get(f_205, "told")), "open": o_206, "again": again_207, "weight": get(f_205, "weight"), "figures": [f_205] });
       }
     }
     ;
-    return vec(by_198.values());
+    return vec(by_203.values());
   }), beats_159);
-  const n_203 = count(beats_159);
-  const scaled_204 = (function(xs) {
-    const s_205 = reduce(_PLUS_, 0, xs);
+  const n_210 = count(beats_159);
+  const scaled_211 = (function(xs) {
+    const s_212 = reduce(_PLUS_, 0, xs);
     return mapv((function(x) {
-      return x / s_205;
+      return x / s_212;
     }), xs);
   });
-  const ones_206 = (function(gs) {
+  const ones_213 = (function(gs) {
     return mapv((function(_2) {
       return 1;
     }), gs);
   });
-  const facing_207 = mapv((function(q) {
-    return mapv((function(a) {
-      return mapv((function(b) {
-        return stuck_at_182(q, get(a, "told"), get(b, "told")) * turn_188(get(a, "told"), get(b, "told"));
-      }), nth(groups_197, q + 1));
-    }), nth(groups_197, q));
-  }), range(n_203 - 1));
-  const sum_over_208 = (function(k, f) {
-    let i_209 = 0;
-    let s_210 = 0;
+  const facing_214 = mapv((function(q) {
+    const then_215 = nth(groups_202, q + 1);
+    return nth(groups_202, q).map((function(a) {
+      const x_216 = get(a, "told");
+      return then_215.map((function(b) {
+        return cut_at_192(a, b) * stuck_at_183(q, a, b) * turn_193(x_216, b.told);
+      }));
+    }));
+  }), range(n_210 - 1));
+  const sum_over_217 = (function(k, f) {
+    let i_218 = 0;
+    let s_219 = 0;
     while (true) {
-      if (i_209 === k) {
-        return s_210;
+      if (i_218 === k) {
+        return s_219;
       } else {
-        let G__211 = i_209 + 1;
-        let G__212 = s_210 + f(i_209);
-        i_209 = G__211;
-        s_210 = G__212;
+        let G__220 = i_218 + 1;
+        let G__221 = s_219 + f(i_218);
+        i_218 = G__220;
+        s_219 = G__221;
         continue;
       }
       ;
@@ -4971,24 +5048,24 @@ var world3 = function(P, r, pins, how) {
     }
     ;
   });
-  const after_213 = (() => {
-    let q_214 = n_203 - 2;
-    let acc_215 = [ones_206(nth(groups_197, n_203 - 1))];
+  const after_222 = (() => {
+    let q_223 = n_210 - 2;
+    let acc_224 = [ones_213(nth(groups_202, n_210 - 1))];
     while (true) {
-      if (q_214 < 0) {
-        return acc_215;
+      if (q_223 < 0) {
+        return acc_224;
       } else {
-        const next_216 = nth(groups_197, q_214 + 1);
-        const then_217 = nth(acc_215, 0);
-        const k_218 = count(next_216);
-        let G__219 = q_214 - 1;
-        let G__220 = into([scaled_204(mapv((function(row2) {
-          return sum_over_208(k_218, (function(i) {
-            return row2[i] * get(next_216[i], "weight") * then_217[i];
+        const next_225 = nth(groups_202, q_223 + 1);
+        const then_226 = nth(acc_224, 0);
+        const k_227 = count(next_225);
+        let G__228 = q_223 - 1;
+        let G__229 = into([scaled_211(mapv((function(row2) {
+          return sum_over_217(k_227, (function(i) {
+            return row2[i] * get(next_225[i], "weight") * then_226[i];
           }));
-        }), nth(facing_207, q_214)))], acc_215);
-        q_214 = G__219;
-        acc_215 = G__220;
+        }), nth(facing_214, q_223)))], acc_224);
+        q_223 = G__228;
+        acc_224 = G__229;
         continue;
       }
       ;
@@ -4996,25 +5073,25 @@ var world3 = function(P, r, pins, how) {
       break;
     }
   })();
-  const before_221 = (() => {
-    let q_222 = 1;
-    let acc_223 = [ones_206(nth(groups_197, 0))];
+  const before_230 = (() => {
+    let q_231 = 1;
+    let acc_232 = [ones_213(nth(groups_202, 0))];
     while (true) {
-      if (q_222 === n_203) {
-        return acc_223;
+      if (q_231 === n_210) {
+        return acc_232;
       } else {
-        const past_224 = nth(groups_197, q_222 - 1);
-        const then_225 = nth(acc_223, q_222 - 1);
-        const rows_226 = nth(facing_207, q_222 - 1);
-        const k_227 = count(past_224);
-        let G__228 = q_222 + 1;
-        let G__229 = conj(acc_223, scaled_204(mapv((function(j) {
-          return sum_over_208(k_227, (function(i) {
-            return rows_226[i][j] * get(past_224[i], "weight") * then_225[i];
+        const past_233 = nth(groups_202, q_231 - 1);
+        const then_234 = nth(acc_232, q_231 - 1);
+        const rows_235 = nth(facing_214, q_231 - 1);
+        const k_236 = count(past_233);
+        let G__237 = q_231 + 1;
+        let G__238 = conj(acc_232, scaled_211(mapv((function(j) {
+          return sum_over_217(k_236, (function(i) {
+            return rows_235[i][j] * get(past_233[i], "weight") * then_234[i];
           }));
-        }), range(count(nth(groups_197, q_222))))));
-        q_222 = G__228;
-        acc_223 = G__229;
+        }), range(count(nth(groups_202, q_231))))));
+        q_231 = G__237;
+        acc_232 = G__238;
         continue;
       }
       ;
@@ -5022,23 +5099,23 @@ var world3 = function(P, r, pins, how) {
       break;
     }
   })();
-  return { "motives": Ms_5, "used": used_7, "beats": beats_159, "groups": groups_197, "facing": facing_207, "after": after_213, "count": reduce((function(a, fs) {
+  return { "motives": Ms_5, "used": used_7, "beats": beats_159, "groups": groups_202, "facing": facing_214, "after": after_222, "count": reduce((function(a, fs) {
     return a * max(1, count(fs) - (get(manner_10, "still") > 0 ? 0 : 1));
   }), 1, beats_159), "through": mapv((function(q) {
-    const xs_230 = vec(mapcat((function(g, a, b) {
+    const xs_239 = vec(mapcat((function(g, a, b) {
       return mapv((function(f) {
         return assoc(f, "mass", get(f, "weight") * a * b);
       }), get(g, "figures"));
-    }), nth(groups_197, q), nth(before_221, q), nth(after_213, q)));
-    const all_231 = reduce((function(a, x) {
+    }), nth(groups_202, q), nth(before_230, q), nth(after_222, q)));
+    const all_240 = reduce((function(a, x) {
       return a + get(x, "mass");
-    }), 0, xs_230);
+    }), 0, xs_239);
     return vec(sort_by((function(f) {
       return -get(f, "mass");
     }), mapv((function(x) {
-      return assoc(x, "mass", get(x, "mass") / all_231);
-    }), xs_230)));
-  }), range(n_203)) };
+      return assoc(x, "mass", get(x, "mass") / all_240);
+    }), xs_239)));
+  }), range(n_210)) };
 };
 var draw2 = function(W, rnd) {
   const map___1_3 = W;
@@ -5096,37 +5173,74 @@ var draw2 = function(W, rnd) {
   ;
 };
 var filled = function(r, filling) {
+  const lands_1 = (function(f) {
+    return some((function(x) {
+      if (truth_(x)) {
+        if (get(x, "beat") === get(f, "beat") - 1) {
+          return some((function(g) {
+            if (truth_(g)) {
+              if (get(g, "voice") === get(f, "voice")) {
+                return get(g, "open");
+              } else {
+                return false;
+              }
+            } else {
+              return g;
+            }
+            ;
+          }), [x, get(x, "with")]);
+        } else {
+          return false;
+        }
+      } else {
+        return x;
+      }
+      ;
+    }), filling);
+  });
   return assoc(r, "filling", filling, "lines", vec(map_indexed((function(v, line) {
     return reduce((function(acc, p__31) {
-      const vec___1_4 = p__31;
-      const f_5 = nth(vec___1_4, 0, null);
-      const part_6 = nth(vec___1_4, 1, null);
-      if (get(f_5, "id") === "none" || !(get(f_5, "voice") === v)) {
+      const vec___2_5 = p__31;
+      const f_6 = nth(vec___2_5, 0, null);
+      const part_7 = nth(vec___2_5, 1, null);
+      if (get(f_6, "id") === "none" || !(get(f_6, "voice") === v)) {
         return acc;
       } else {
-        const from_7 = BEAT * get(f_5, "beat");
-        const to_8 = from_7 + BEAT;
+        const from_8 = BEAT * get(f_6, "beat");
+        const to_9 = from_8 + BEAT;
         return vec(mapcat((function(n) {
-          const a_9 = get(n, "at");
-          const b_10 = ends(n);
-          if (b_10 <= from_7 || a_9 > from_7) {
-            return [truth_(a_9 === to_8 && get(n, "tie")) ? assoc(n, "tie", false) : n];
+          const a_10 = get(n, "at");
+          const b_11 = ends(n);
+          if (b_11 <= from_8 || a_10 > from_8) {
+            return [truth_(a_10 === to_9 && get(n, "tie")) ? assoc(n, "tie", false) : n];
           } else {
-            return vec(concat(a_9 < from_7 ? [assoc(n, "len", snap(from_7 - a_9))] : [], map_indexed((function(i, x) {
+            return vec(concat(a_10 < from_8 ? [assoc(n, "len", snap(from_8 - a_10))] : [], map_indexed((function(i, x) {
               return assoc(n, "at", get(x, "at"), "len", get(x, "len"), "midi", truth_((() => {
-                const and_11_12 = get(f_5, "late");
-                if (truth_(and_11_12)) {
+                const and_12_13 = get(f_6, "late");
+                if (truth_(and_12_13)) {
                   if (i === 0) {
-                    return a_9 === from_7;
+                    if (a_10 === from_8) {
+                      return not((() => {
+                        const or_14_15 = get(f_6, "lands");
+                        if (truth_(or_14_15)) {
+                          return or_14_15;
+                        } else {
+                          return lands_1(f_6);
+                        }
+                        ;
+                      })());
+                    } else {
+                      return false;
+                    }
                   } else {
                     return false;
                   }
                 } else {
-                  return and_11_12;
+                  return and_12_13;
                 }
                 ;
-              })()) ? null : get(x, "midi"), "fifths", get(x, "fifths"), "tie", i === 0 && (a_9 < from_7 && (get(x, "midi") === get(n, "midi") && get(x, "fifths") === get(n, "fifths"))), "kind", `${part_6 ?? ""}${" beat-"}${get(f_5, "beat") ?? ""}`);
-            }), get(f_5, "notes")), b_10 > to_8 ? [assoc(n, "at", to_8, "len", snap(b_10 - to_8), "tie", false)] : []));
+              })()) ? null : get(x, "midi"), "fifths", get(x, "fifths"), "tie", i === 0 && (a_10 < from_8 && (get(x, "midi") === get(n, "midi") && get(x, "fifths") === get(n, "fifths"))), "kind", `${part_7 ?? ""}${" beat-"}${get(f_6, "beat") ?? ""}`);
+            }), get(f_6, "notes")), b_11 > to_9 ? [assoc(n, "at", to_9, "len", snap(b_11 - to_9), "tie", false)] : []));
           }
           ;
         }), acc));
@@ -7565,7 +7679,15 @@ var goings = function(P, r, G, f, q, graces_QMARK_) {
               const ms_25 = mapv((function(n) {
                 return get(n, "midi");
               }), ns_24.slice(1));
-              out_4.push({ "voice": v_8, "from": s0_14, "to": to_19, "moves": moves_17, "lo": reduce(min, 999, ms_25), "hi": reduce(max, 0, ms_25), "last": ms_25.at(-1), "come": Math.abs(truth_(come_16) ? come_16 : 0) });
+              out_4.push({ "open": has_5[mod(steps_18.at(-2), 7)] == null, "late": late_3, "moves": moves_17, "voice": v_8, "lo": reduce(min, 999, ms_25), "from": s0_14, "strain": (() => {
+                const or_26_27 = get(f, "strain");
+                if (truth_(or_26_27)) {
+                  return or_26_27;
+                } else {
+                  return 0;
+                }
+                ;
+              })(), "come": Math.abs(truth_(come_16) ? come_16 : 0), "last": ms_25.at(-1), "hi": reduce(max, 0, ms_25), "to": to_19 });
             }
           }
         }
@@ -7803,7 +7925,7 @@ var crossings = function(P, r, G, q, goes, stays, returns) {
                 }
                 ;
               }), [1, 2])))) {
-                const c_66 = base_57 + (v_60 === 1 ? 0 : nth(ways_55, 1)) + (v_60 === 2 ? 0 : nth(ways_55, 2)) + 0.25 * get(g_64, "come") + (v_60 === 3 ? 0.5 : 0) + (get(g_64, "from") === get(g_64, "to") ? returns : 0);
+                const c_66 = base_57 + (v_60 === 1 ? 0 : nth(ways_55, 1)) + (v_60 === 2 ? 0 : nth(ways_55, 2)) + get(g_64, "strain") + 0.25 * get(g_64, "come") + (v_60 === 3 ? 0.5 : 0) + (get(g_64, "from") === get(g_64, "to") ? returns : 0);
                 const k_67 = 4 * get(g_64, "figure") + v_60;
                 const had_68 = best_58[k_67];
                 if (had_68 == null || c_66 < get(had_68, "cost")) {
@@ -7828,47 +7950,48 @@ var walk = function(beats, first_costs, worth, orders, bonus, kin) {
   const n_1 = count(beats);
   const back_2 = [];
   const long$_3 = reduce(max, 1, map(count, orders));
-  const S_4 = count(orders) * 3 * long$_3 + 1;
-  const state_5 = (function(o, v, p) {
+  const places_4 = count(orders) * 3 * long$_3 + 1;
+  const S_5 = 4 * places_4;
+  const state_6 = (function(o, v, p) {
     return 1 + (o * 3 + (v - 1)) * long$_3 + p;
   });
-  let q_6 = 0;
-  let now_7 = vec(mapcat((function(c) {
-    return into([c], new Array(S_4 - 1).fill(Infinity));
+  let q_7 = 0;
+  let now_8 = vec(mapcat((function(c) {
+    return into([c], new Array(S_5 - 1).fill(Infinity));
   }), first_costs));
   while (true) {
-    if (q_6 === n_1) {
-      const end_8 = reduce((function(b, i) {
-        if (now_7[i] < now_7[b]) {
+    if (q_7 === n_1) {
+      const end_9 = reduce((function(b, i) {
+        if (mod(i, S_5) < 4 && now_8[i] < now_8[b]) {
           return i;
         } else {
           return b;
         }
         ;
-      }), 0, range(0, count(now_7), S_4));
-      if (truth_(Number.isFinite(now_7[end_8]))) {
-        let q_9 = n_1 - 1;
-        let at_10 = end_8;
-        let way_11 = [];
-        let in$_12 = [];
+      }), 0, range(count(now_8)));
+      if (truth_(Number.isFinite(now_8[end_9]))) {
+        let q_10 = n_1 - 1;
+        let at_11 = end_9;
+        let way_12 = [];
+        let in$_13 = [];
         while (true) {
-          if (q_9 < 0) {
-            return { "way": vec(way_11.reverse()), "in": vec(in$_12.reverse()) };
+          if (q_10 < 0) {
+            return { "way": vec(way_12.reverse()), "in": vec(in$_13.reverse()) };
           } else {
-            const vec___13_16 = back_2[q_9];
-            const from_17 = nth(vec___13_16, 0, null);
-            const came_18 = nth(vec___13_16, 1, null);
-            const k_19 = from_17[at_10];
-            way_11.push(k_19);
-            in$_12.push(mod(at_10, S_4));
-            let G__20 = q_9 - 1;
-            let G__21 = S_4 * get(nth(beats, q_9), "a")[k_19] + came_18[at_10];
-            let G__22 = way_11;
-            let G__23 = in$_12;
-            q_9 = G__20;
-            at_10 = G__21;
-            way_11 = G__22;
-            in$_12 = G__23;
+            const vec___14_17 = back_2[q_10];
+            const from_18 = nth(vec___14_17, 0, null);
+            const came_19 = nth(vec___14_17, 1, null);
+            const k_20 = from_18[at_11];
+            way_12.push(k_20);
+            in$_13.push(Math.floor(mod(at_11, S_5) / 4));
+            let G__21 = q_10 - 1;
+            let G__22 = S_5 * get(nth(beats, q_10), "a")[k_20] + came_19[at_11];
+            let G__23 = way_12;
+            let G__24 = in$_13;
+            q_10 = G__21;
+            at_11 = G__22;
+            way_12 = G__23;
+            in$_13 = G__24;
             continue;
           }
           ;
@@ -7879,69 +8002,111 @@ var walk = function(beats, first_costs, worth, orders, bonus, kin) {
       }
       ;
     } else {
-      const X_24 = nth(beats, q_6);
-      const A_25 = get(X_24, "a");
-      const B_26 = get(X_24, "b");
-      const C_27 = get(X_24, "cost");
-      const F_28 = get(X_24, "figure");
-      const go_29 = get(X_24, "go");
-      const w_30 = worth(q_6);
-      const size_31 = S_4 * get(X_24, "size");
-      const then_32 = new Array(size_31).fill(Infinity);
-      const from_33 = new Array(size_31).fill(-1);
-      const came_34 = new Array(size_31).fill(0);
-      const m_35 = count(A_25);
-      const reach_36 = (function(k, c, s0, s1) {
-        const b_37 = S_4 * B_26[k] + s1;
-        if (c < then_32[b_37]) {
-          then_32[b_37] = c;
-          from_33[b_37] = k;
-          return came_34[b_37] = s0;
+      const X_25 = nth(beats, q_7);
+      const A_26 = get(X_25, "a");
+      const B_27 = get(X_25, "b");
+      const C_28 = get(X_25, "cost");
+      const F_29 = get(X_25, "figure");
+      const go_30 = get(X_25, "go");
+      const w_31 = worth(q_7);
+      const size_32 = S_5 * get(X_25, "size");
+      const then_33 = new Array(size_32).fill(Infinity);
+      const from_34 = new Array(size_32).fill(-1);
+      const came_35 = new Array(size_32).fill(0);
+      const m_36 = count(A_26);
+      const best_37 = (function(k, s0) {
+        const g_38 = go_30[k];
+        const shut_39 = truth_(truth_(g_38) ? (() => {
+          const and_40_41 = get(g_38, "late");
+          if (truth_(and_40_41)) {
+            return get(g_38, "come") === 0;
+          } else {
+            return and_40_41;
+          }
+          ;
+        })() : g_38) ? get(g_38, "voice") : -1;
+        const a_42 = S_5 * A_26[k] + 4 * s0;
+        let i_43 = 0;
+        let b_44 = -1;
+        while (true) {
+          if (i_43 === 4) {
+            return b_44;
+          } else {
+            let G__45 = i_43 + 1;
+            let G__46 = truth_(!(i_43 === shut_39) && (() => {
+              const and_47_48 = Number.isFinite(now_8[a_42 + i_43]);
+              if (truth_(and_47_48)) {
+                if (b_44 < 0) {
+                  return true;
+                } else {
+                  return now_8[a_42 + i_43] < now_8[a_42 + b_44];
+                }
+              } else {
+                return and_47_48;
+              }
+              ;
+            })()) ? i_43 : b_44;
+            i_43 = G__45;
+            b_44 = G__46;
+            continue;
+          }
+          ;
+          ;
+          break;
         }
         ;
       });
-      let k_38 = 0;
-      while (true) {
-        if (k_38 < m_35) {
-          const x_39 = F_28[k_38];
-          const n_f_40 = count(w_30);
-          const own_41 = x_39 < n_f_40;
-          const f_42 = own_41 ? x_39 : x_39 - n_f_40;
-          const a_43 = S_4 * A_25[k_38];
-          const c_44 = C_27[k_38];
-          const mine_45 = f_42 < 0 ? 0 : own_41 ? w_30[f_42] : -kin;
-          if (truth_(own_41 ? Number.isFinite(now_7[a_43]) : own_41)) {
-            reach_36(k_38, now_7[a_43] + c_44 - mine_45, 0, 0);
+      const reach_49 = (function(k, worth2, s0, s1) {
+        const o_50 = best_37(k, s0);
+        if (o_50 >= 0) {
+          const c_51 = now_8[S_5 * A_26[k] + 4 * s0 + o_50] + C_28[k] - worth2;
+          const g_52 = go_30[k];
+          const b_53 = S_5 * B_27[k] + 4 * s1 + (truth_(truth_(g_52) ? get(g_52, "open") : g_52) ? get(g_52, "voice") : 0);
+          if (c_51 < then_33[b_53]) {
+            then_33[b_53] = c_51;
+            from_34[b_53] = k;
+            return came_35[b_53] = 4 * s0 + o_50;
           }
           ;
-          if (f_42 >= 0) {
-            const v_46 = get(go_29[k_38], "voice");
-            let o_47 = 0;
+        }
+        ;
+      });
+      let k_54 = 0;
+      while (true) {
+        if (k_54 < m_36) {
+          const x_55 = F_29[k_54];
+          const n_f_56 = count(w_31);
+          const own_57 = x_55 < n_f_56;
+          const f_58 = own_57 ? x_55 : x_55 - n_f_56;
+          const mine_59 = f_58 < 0 ? 0 : own_57 ? w_31[f_58] : -kin;
+          if (own_57) {
+            reach_49(k_54, mine_59, 0, 0);
+          }
+          ;
+          if (f_58 >= 0) {
+            const v_60 = get(go_30[k_54], "voice");
+            let o_61 = 0;
             while (true) {
-              if (o_47 < count(orders)) {
-                const order_48 = orders[o_47];
-                const L_49 = count(order_48);
-                let p_50 = 0;
+              if (o_61 < count(orders)) {
+                const order_62 = orders[o_61];
+                const L_63 = count(order_62);
+                let p_64 = 0;
                 while (true) {
-                  if (p_50 < L_49) {
-                    if (order_48[p_50] === f_42 && !(order_48[p_50 + 1] === f_42 && get(go_29[k_38], "from") === get(go_29[k_38], "to"))) {
-                      const s0_51 = p_50 === 0 ? 0 : state_5(o_47, v_46, p_50 - 1);
-                      const x_52 = now_7[a_43 + s0_51];
-                      if (truth_(Number.isFinite(x_52))) {
-                        reach_36(k_38, x_52 + c_44 - mine_45 - bonus, s0_51, p_50 === L_49 - 1 ? 0 : state_5(o_47, v_46, p_50));
-                      }
+                  if (p_64 < L_63) {
+                    if (order_62[p_64] === f_58 && !(order_62[p_64 + 1] === f_58 && get(go_30[k_54], "from") === get(go_30[k_54], "to"))) {
+                      reach_49(k_54, mine_59 + bonus, p_64 === 0 ? 0 : state_6(o_61, v_60, p_64 - 1), p_64 === L_63 - 1 ? 0 : state_6(o_61, v_60, p_64));
                     }
                     ;
-                    let G__53 = p_50 + 1;
-                    p_50 = G__53;
+                    let G__65 = p_64 + 1;
+                    p_64 = G__65;
                     continue;
                   }
                   ;
                   break;
                 }
                 ;
-                let G__54 = o_47 + 1;
-                o_47 = G__54;
+                let G__66 = o_61 + 1;
+                o_61 = G__66;
                 continue;
               }
               ;
@@ -7949,19 +8114,19 @@ var walk = function(beats, first_costs, worth, orders, bonus, kin) {
             }
           }
           ;
-          let G__55 = k_38 + 1;
-          k_38 = G__55;
+          let G__67 = k_54 + 1;
+          k_54 = G__67;
           continue;
         }
         ;
         break;
       }
       ;
-      back_2.push([from_33, came_34]);
-      let G__56 = q_6 + 1;
-      let G__57 = then_32;
-      q_6 = G__56;
-      now_7 = G__57;
+      back_2.push([from_34, came_35]);
+      let G__68 = q_7 + 1;
+      let G__69 = then_33;
+      q_7 = G__68;
+      now_8 = G__69;
       continue;
     }
     ;
@@ -7970,39 +8135,58 @@ var walk = function(beats, first_costs, worth, orders, bonus, kin) {
   }
   ;
 };
+var STRAINS = { "step": 1, "way": 0.5 };
 var kin_of = function(f) {
   const ms_1 = get(f, "moves");
   const n_2 = count(ms_1);
-  const out_3 = [];
-  const add_4 = (function(xs) {
-    if (not(some((function(y) {
-      return get(y, "id") === id_of2(get(f, "pattern"), xs);
-    }), out_3))) {
-      const y_5 = read_figure(id_of2(get(f, "pattern"), xs), count(get(f, "pattern")));
-      if (not(get(y_5, "why")) && (!(get(y_5, "id") === get(f, "id")) && not(home_QMARK_2(y_5)))) {
-        return out_3.push(y_5);
-      }
-      ;
+  const end_3 = nth(ms_1, n_2 - 1);
+  const out_4 = [];
+  const add_5 = (function(xs, strain) {
+    const y_6 = read_figure(id_of2(get(f, "pattern"), xs), count(get(f, "pattern")));
+    const strain_7 = strain + (end_3 * xs.at(-1) > 0 ? 0 : get(STRAINS, "way"));
+    if (not(get(y_6, "why")) && (!(get(y_6, "id") === get(f, "id")) && (not(home_QMARK_2(y_6)) && not(some((function(x) {
+      return get(x, "id") === get(y_6, "id");
+    }), out_4))))) {
+      return out_4.push(assoc(y_6, "strain", strain_7));
     }
     ;
   });
-  for (let G__6 of iterable([1, -1, 2, -2, 3, -3, 4, -4])) {
-    const last_7 = G__6;
-    add_4(assoc(ms_1, n_2 - 1, last_7));
-  }
-  ;
-  for (let G__8 of iterable(range(n_2 - 1))) {
-    const i_9 = G__8;
-    for (let G__10 of iterable([1, -1])) {
-      const d_11 = G__10;
-      const x_12 = nth(ms_1, i_9) + d_11;
-      if (x_12 * nth(ms_1, i_9) > 0) {
-        add_4(assoc(ms_1, i_9, x_12));
-      }
+  const lands_8 = [end_3, 1, -1, 2, -2, 3, -3, 4, -4];
+  const sizes_9 = (function(x) {
+    if (Math.abs(x) >= 2) {
+      return mapv((function(d) {
+        return d * Math.sign(x);
+      }), [1, 2, 3, 4, 5, 7]);
+    } else {
+      return [x];
+    }
+    ;
+  });
+  const inner_10 = ms_1.slice(0, -1);
+  for (let G__11 of iterable(reduce((function(acc, x) {
+    return vec(mapcat((function(had) {
+      return mapv((function(d) {
+        return conj(had, d);
+      }), sizes_9(x));
+    }), acc));
+  }), [[]], inner_10))) {
+    const xs_12 = G__11;
+    for (let G__13 of iterable(lands_8)) {
+      const last_14 = G__13;
+      add_5(conj(xs_12, last_14), 0);
     }
   }
   ;
-  return out_3;
+  for (let G__15 of iterable(map_indexed(vector, inner_10))) {
+    const vec___16_19 = G__15;
+    const i_20 = nth(vec___16_19, 0, null);
+    const x_21 = nth(vec___16_19, 1, null);
+    if (Math.abs(x_21) === 1) {
+      add_5(assoc(ms_1, i_20, 2 * x_21), get(STRAINS, "step"));
+    }
+  }
+  ;
+  return out_4;
 };
 var LONG = 4;
 var BONUS = 3;
@@ -8029,75 +8213,85 @@ var orders_of = function(goes, figs, end, long$) {
       const xs_11 = nth(vec___6_9, 1, null);
       for (let G__12 of iterable(xs_11)) {
         const g_13 = G__12;
-        const k_14 = `${f_10 ?? ""}${" "}${get(g_13, "voice") ?? ""}${" "}${get(g_13, "from") ?? ""}`;
-        (() => {
-          const or_15_16 = by_4[k_14];
-          if (truth_(or_15_16)) {
-            return or_15_16;
+        for (let G__14 of iterable(into([`${f_10 ?? ""}${" "}${get(g_13, "voice") ?? ""}${" "}${get(g_13, "from") ?? ""}`], truth_((() => {
+          const and_15_16 = get(g_13, "late");
+          if (truth_(and_15_16)) {
+            return get(g_13, "come") === 0;
           } else {
-            return by_4[k_14] = /* @__PURE__ */ new Set();
+            return and_15_16;
           }
           ;
-        })().add(get(g_13, "to"));
+        })()) ? [] : [`${f_10 ?? ""}${" "}${get(g_13, "voice") ?? ""}${" "}${get(g_13, "from") + 0.5}`]))) {
+          const k_17 = G__14;
+          (() => {
+            const or_18_19 = by_4[k_17];
+            if (truth_(or_18_19)) {
+              return or_18_19;
+            } else {
+              return by_4[k_17] = /* @__PURE__ */ new Set();
+            }
+            ;
+          })().add(get(g_13, "to") + (truth_(get(g_13, "open")) ? 0.5 : 0));
+        }
       }
     }
     ;
     return by_4;
   }), goes);
-  const froms_17 = mapv((function(gs) {
-    const by_18 = {};
-    for (let G__19 of iterable(map_indexed(vector, gs))) {
-      const vec___20_23 = G__19;
-      const f_24 = nth(vec___20_23, 0, null);
-      const xs_25 = nth(vec___20_23, 1, null);
-      for (let G__26 of iterable(xs_25)) {
-        const g_27 = G__26;
-        const k_28 = `${f_24 ?? ""}${" "}${get(g_27, "voice") ?? ""}`;
+  const froms_20 = mapv((function(gs) {
+    const by_21 = {};
+    for (let G__22 of iterable(map_indexed(vector, gs))) {
+      const vec___23_26 = G__22;
+      const f_27 = nth(vec___23_26, 0, null);
+      const xs_28 = nth(vec___23_26, 1, null);
+      for (let G__29 of iterable(xs_28)) {
+        const g_30 = G__29;
+        const k_31 = `${f_27 ?? ""}${" "}${get(g_30, "voice") ?? ""}`;
         (() => {
-          const or_29_30 = by_18[k_28];
-          if (truth_(or_29_30)) {
-            return or_29_30;
+          const or_32_33 = by_21[k_31];
+          if (truth_(or_32_33)) {
+            return or_32_33;
           } else {
-            return by_18[k_28] = /* @__PURE__ */ new Set();
+            return by_21[k_31] = /* @__PURE__ */ new Set();
           }
           ;
-        })().add(get(g_27, "from"));
+        })().add(get(g_30, "from"));
       }
     }
     ;
-    return by_18;
+    return by_21;
   }), goes);
-  const goes_on_31 = (function(order, q, v) {
-    let p_32 = 0;
-    let at_33 = get(nth(froms_17, q), `${nth(order, 0) ?? ""}${" "}${v ?? ""}`);
+  const goes_on_34 = (function(order, q, v) {
+    let p_35 = 0;
+    let at_36 = get(nth(froms_20, q), `${nth(order, 0) ?? ""}${" "}${v ?? ""}`);
     while (true) {
-      if (at_33 == null || at_33.size === 0) {
+      if (at_36 == null || at_36.size === 0) {
         return false;
       } else {
-        if (p_32 === count(order)) {
+        if (p_35 === count(order)) {
           return true;
         } else {
-          const next_34 = /* @__PURE__ */ new Set();
-          for (let G__35 of iterable(at_33)) {
-            const s_36 = G__35;
-            for (let G__37 of iterable((() => {
-              const or_38_39 = get(nth(tos_3, q + p_32), `${nth(order, p_32) ?? ""}${" "}${v ?? ""}${" "}${s_36 ?? ""}`);
-              if (truth_(or_38_39)) {
-                return or_38_39;
+          const next_37 = /* @__PURE__ */ new Set();
+          for (let G__38 of iterable(at_36)) {
+            const s_39 = G__38;
+            for (let G__40 of iterable((() => {
+              const or_41_42 = get(nth(tos_3, q + p_35), `${nth(order, p_35) ?? ""}${" "}${v ?? ""}${" "}${s_39 ?? ""}`);
+              if (truth_(or_41_42)) {
+                return or_41_42;
               } else {
                 return [];
               }
               ;
             })())) {
-              const t_40 = G__37;
-              next_34.add(t_40);
+              const t_43 = G__40;
+              next_37.add(t_43);
             }
           }
           ;
-          let G__41 = p_32 + 1;
-          let G__42 = next_34;
-          p_32 = G__41;
-          at_33 = G__42;
+          let G__44 = p_35 + 1;
+          let G__45 = next_37;
+          p_35 = G__44;
+          at_36 = G__45;
           continue;
         }
       }
@@ -8107,21 +8301,21 @@ var orders_of = function(goes, figs, end, long$) {
     }
     ;
   });
-  const all_43 = (() => {
-    let i_44 = 0;
-    let acc_45 = [[]];
+  const all_46 = (() => {
+    let i_47 = 0;
+    let acc_48 = [[]];
     while (true) {
-      if (i_44 === long$) {
-        return acc_45;
+      if (i_47 === long$) {
+        return acc_48;
       } else {
-        let G__46 = i_44 + 1;
-        let G__47 = vec(mapcat((function(o) {
+        let G__49 = i_47 + 1;
+        let G__50 = vec(mapcat((function(o) {
           return mapv((function(f) {
             return conj(o, f);
           }), range(n_1));
-        }), acc_45));
-        i_44 = G__46;
-        acc_45 = G__47;
+        }), acc_48));
+        i_47 = G__49;
+        acc_48 = G__50;
         continue;
       }
       ;
@@ -8129,29 +8323,40 @@ var orders_of = function(goes, figs, end, long$) {
       break;
     }
   })();
-  const good_48 = filterv((function(o) {
-    const and_49_50 = o.includes(0);
-    if (truth_(and_49_50)) {
+  const often_51 = (function(o, f) {
+    return count(filterv((function(x) {
+      return x === f;
+    }), o));
+  });
+  const good_52 = filterv((function(o) {
+    const and_53_54 = o.includes(0);
+    if (truth_(and_53_54)) {
       if (new Set(o).size > 1) {
-        if (every_QMARK_((function(i) {
-          return not((() => {
-            const and_51_52 = nth(late_2, nth(o, i));
-            if (truth_(and_51_52)) {
-              return nth(late_2, nth(o, mod(i + 1, long$)));
-            } else {
-              return and_51_52;
-            }
-            ;
-          })());
-        }), range(long$))) {
-          return every_QMARK_((function(i) {
-            if (nth(o, i) === nth(o, i + 1)) {
-              return true;
-            } else {
-              return !(nth(o, i) === nth(o, i + 2));
-            }
-            ;
-          }), range(long$ - 2));
+        if (every_QMARK_((function(f) {
+          return often_51(o, f) <= often_51(o, 0);
+        }), range(1, n_1))) {
+          if (every_QMARK_((function(i) {
+            return not((() => {
+              const and_55_56 = nth(late_2, nth(o, i));
+              if (truth_(and_55_56)) {
+                return nth(late_2, nth(o, mod(i + 1, long$)));
+              } else {
+                return and_55_56;
+              }
+              ;
+            })());
+          }), range(long$))) {
+            return every_QMARK_((function(i) {
+              if (nth(o, i) === nth(o, i + 1)) {
+                return true;
+              } else {
+                return !(nth(o, i) === nth(o, i + 2));
+              }
+              ;
+            }), range(long$ - 2));
+          } else {
+            return false;
+          }
         } else {
           return false;
         }
@@ -8159,30 +8364,30 @@ var orders_of = function(goes, figs, end, long$) {
         return false;
       }
     } else {
-      return and_49_50;
+      return and_53_54;
     }
     ;
-  }), all_43);
-  const times_53 = (function(o) {
-    let q_54 = 0;
-    let k_55 = 0;
+  }), all_46);
+  const times_57 = (function(o) {
+    let q_58 = 0;
+    let k_59 = 0;
     while (true) {
-      if (q_54 + long$ > end) {
-        return k_55;
+      if (q_58 + long$ > end) {
+        return k_59;
       } else {
         if (truth_(some((function(v) {
-          return goes_on_31(o, q_54, v);
+          return goes_on_34(o, q_58, v);
         }), [1, 2, 3]))) {
-          let G__56 = q_54 + long$;
-          let G__57 = k_55 + 1;
-          q_54 = G__56;
-          k_55 = G__57;
+          let G__60 = q_58 + long$;
+          let G__61 = k_59 + 1;
+          q_58 = G__60;
+          k_59 = G__61;
           continue;
         } else {
-          let G__58 = q_54 + 1;
-          let G__59 = k_55;
-          q_54 = G__58;
-          k_55 = G__59;
+          let G__62 = q_58 + 1;
+          let G__63 = k_59;
+          q_58 = G__62;
+          k_59 = G__63;
           continue;
         }
       }
@@ -8192,11 +8397,24 @@ var orders_of = function(goes, figs, end, long$) {
     }
     ;
   });
-  return vec(sort_by((function(x) {
+  const found_64 = vec(sort_by((function(x) {
     return -get(x, "on");
   }), mapv((function(o) {
-    return { "order": o, "on": times_53(o) };
-  }), good_48)));
+    return { "order": o, "on": times_57(o) };
+  }), good_52)));
+  const main_65 = filterv((function(x) {
+    return every_QMARK_((function(f) {
+      return often_51(get(x, "order"), f) < often_51(get(x, "order"), 0);
+    }), range(1, n_1));
+  }), found_64);
+  if (truth_(some((function(x) {
+    return get(x, "on") > 1;
+  }), main_65))) {
+    return main_65;
+  } else {
+    return found_64;
+  }
+  ;
 };
 var parts_of = function(n, beats, amount) {
   const ps_1 = PARTS.slice(0, n);

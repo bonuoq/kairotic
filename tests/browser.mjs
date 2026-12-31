@@ -150,7 +150,8 @@ const appSuites = [
   ["relays", relays, "the relay tests ran"],
   ["layers", layers, "the layer tests ran"],
   ["theory", theory, "the theory tests ran"],
-  ["cac", cac, "the cac tests ran"],
+  // it composes whole chorales: about 200 s, and near 4 minutes by a slow runner
+  ["cac", cac, "the cac tests ran", 360000],
   ["components", components, "the component tab tests ran"],
   ["oneround", oneround, "the one-round example tests ran"],
   ["oneline", oneline, "the one-line example tests ran"],

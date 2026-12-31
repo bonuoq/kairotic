@@ -506,13 +506,37 @@ El motor tenía las figuras y no el orden: nada en él sabía cuál había venid
 | una voz dice las mismas notas en el pulso siguiente | *0,92 %* | 0,40 % | 0,09 % |
 
 Así que las figuras de la pieza hacen una **frase**: cuatro de ellas en un orden, ①①③④, que una voz dice sin parar y que vuelve en otras notas, en esa voz o en otra. El camino por la pieza se elige con ella (`engine/figure.cljc`: `walk` sabe en qué lugar de la
-frase está), sobre la misma melodía, los mismos acordes y los mismos bajos. Donde una figura no cabe como es, puede cambiar uno de sus movimientos: sale hacia otra nota, o un paso es más largo o más corto en la misma dirección. Por eso cuatro pulsos, contando
-el último movimiento, casi nunca vuelven enteros. Una frase no dice dos veces seguidas una figura que volvería a su nota, ni una figura, otra y la primera de nuevo, que salía como las mismas notas dos pulsos después.
+frase está), sobre la misma melodía, los mismos acordes y los mismos bajos. Donde una figura no cabe como es, podía cambiar uno de sus movimientos: salía hacia otra nota, o un paso era más largo o más corto en la misma dirección (el apartado siguiente dice qué puede cambiar desde entonces). Por eso cuatro pulsos, contando
+el último movimiento, casi nunca volvían enteros. Una frase no dice dos veces seguidas una figura que volvería a su nota, ni una figura, otra y la primera de nuevo, que salía como las mismas notas dos pulsos después.
 Y un motivo que una voz diría dos veces seguidas desde la misma nota pesa 0,05 (`SAME`, en `engine/motive.cljc`), aquí y en las voces que vienen dadas.
 
 La página enseña la frase y las otras que podría haber, con cuántas veces cabría cada una: un clic pone otra, o ninguna, y se puede escribir una de dos a seis figuras por sus números. Sirve a *enseñar lo posible* y a *el músico decide*. Sin frase, las figuras guían como antes.
 
 Lo que cuesta: las cuatro figuras más usadas, con sus intervalos exactos, son el 36 % de las de una pieza, cuando eran el 40 (47 en Bach, con este recuento). Las notas que se quedan, las 3ªs de un pulso a otro y los saltos no están más lejos de Bach que antes. Las tablas de los apartados anteriores se hicieron sin frase.
+
+### Saltos que se adaptan, y ningún motivo cortado en una disonancia
+
+Llorenç oyó dos cosas en esas frases: los saltos de un motivo deberían tener un tamaño variable, para que quepa en más sitios, como en la respuesta de una fuga; y ningún motivo debería quedar cortado de una nota de paso o escapada a un silencio,
+sin una nota estructural a la que llegar. Las dos se contaron antes, en 35 preludios.
+
+- **Los saltos sí se adaptan.** De las 1654 figuras de tres o cuatro notas, tomadas donde una vuelve en su pieza con su ritmo y sus direcciones: un grado dentro de ella conserva su tamaño 89 veces de cada 100, una 3ª 67, un salto mayor 49. De las figuras con un salto que vuelven
+  con otro tamaño, en 85 de cada 100 solo han cambiado saltos. Siguen hacia el pulso siguiente en la misma dirección 74 veces de cada 100.
+- **El corte era nuestro.** De los silencios de una voz en Bach, 1,7 de cada 100 vienen tras una nota ajena al acorde. Aquí eran casi la mitad: una figura que ha perdido su primera nota se ponía detrás de otra que todavía tenía que llegar a la suya.
+
+Así que en una frase los saltos de una figura (una 3ª o más) pueden ser de cualquier tamaño, en la misma dirección, y puede salir hacia otra nota (`kin-of`). Uno de sus grados puede ser una 3ª, o su último movimiento ir al revés, y las dos cosas cuestan (`STRAINS`). Y una figura que acaba en una nota ajena
+al acorde **llega a la suya en el pulso siguiente**: donde la sigue una que empieza tarde, suena la nota del pulso en lugar del silencio, y no se da la que solo diría esa nota otra vez (`CUT`, `:lands`, en `engine/motive.cljc`; el camino de `engine/figure.cljc` también lo sabe). Vale allí donde van los
+motivos de este estudio, también en `cac figuration` por motivos. En los mismos 12 corales de arriba, dos sorteos de cada uno:
+
+| | *Bach* | antes | ahora |
+|---|---|---|---|
+| silencios tras una nota ajena al acorde | *1,7 %* | 149 de 305 | 0 de 169 |
+| grupos de dos pulsos que vuelven en orden | *60,5 % (39,7)* | 32,4 % (11,7) | 41,3 % (16,9) |
+| …de tres | *25,9 % (5,3)* | 12,7 % (0,4) | 27,3 % (0,8) |
+| …de cuatro | *13,6 % (0,2)* | 0 | 16,7 % (0) |
+| una voz dice las mismas notas en el pulso siguiente | *0,92 %* | 0,09 % | 0,14 % |
+
+Las dos cosas traen las frases: solo con la llegada, y con lo que una frase podía cambiar antes, tres pulsos llegaban a 20,5 y cuatro a 12,9; los saltos y lo que cuestan hacen el resto. Con figuras tan libres, una frase podía decir la segunda figura más que la principal; ahora un orden dice la principal más veces que cualquier otra, ①①③④, donde cabe uno así, como en una pieza. Lo que cuesta: hay cerca de la mitad de silencios, porque buena parte eran esos cortes, y algunas figuras que empezaban tras uno siguen ahora desde la figura anterior. La respuesta de
+una fuga no se ha contado, solo los preludios.
 
 ### Acordes que pasan dentro del pulso
 

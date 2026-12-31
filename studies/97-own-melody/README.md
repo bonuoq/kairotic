@@ -498,13 +498,37 @@ The engine had the figures and not the order: nothing in it knew which one had c
 | a voice says the same notes again on the next beat | *0.92 %* | 0.40 % | 0.09 % |
 
 So the figures of the piece make a **phrase**: four of them in an order, ①①③④, that one voice says without a stop and that comes again on other notes, in that voice or in another. The way through the piece is chosen with it (`engine/figure.cljc`: `walk` knows where in the
-phrase it is), over the same melody, chords and basses. Where a figure does not go as it is, one of its moves may change: it leaves for another note, or a step is longer or shorter the same way. That is why four beats, the last move
-included, still hardly ever come again whole. A phrase never says twice running a figure that would come back to its note, nor one figure, another and the first again, which came out as the same notes two beats later.
+phrase it is), over the same melody, chords and basses. Where a figure does not go as it is, one of its moves could change: it left for another note, or a step was longer or shorter the same way (the next section says what may change since). That is why four beats, the last move
+included, still hardly ever came again whole. A phrase never says twice running a figure that would come back to its note, nor one figure, another and the first again, which came out as the same notes two beats later.
 And a motive that a voice would say twice running from the same note weighs 0.05 (`SAME`, in `engine/motive.cljc`), here and in voices given from elsewhere.
 
 The page shows the phrase and the others there could be, with how many times each could go: a click has another, or none, and one of two to six figures can be written by its numbers. It serves *show what is possible* and *the musician decides*. With no phrase, the figures lead as they did.
 
 What it costs: the four commonest figures, with their exact intervals, are 36 % of a piece's where they were 40 (47 in Bach, by this count). Notes that stay, 3rds from beat to beat and leaps are no further from Bach than they were. The tables of the sections above were made with no phrase.
+
+### Leaps that adapt, and no motive cut on a dissonance
+
+Llorenç heard two things in those phrases: the leaps of a motive should be of a variable size, so that it fits in more places, as in the answer of a fugue; and no motive should be cut from a passing or an escaped note to a rest,
+with no structural note to land on. Both were counted first, in 35 preludes.
+
+- **The leaps do adapt.** Of the 1654 figures of three or four notes, taken where one comes again in its piece with its rhythm and its directions: a step inside it keeps its size 89 times in 100, a 3rd 67, a wider leap 49. Of the figures with a leap that come again
+  with another size, 85 in 100 have changed only leaps. They go on to the next beat the same way 74 times in 100.
+- **The cut was ours.** Of the silences of a voice in Bach, 1.7 in 100 come after a note foreign to the chord. Here it was almost half: a figure that has lost its first note was put after one that had still to land.
+
+So in a phrase the leaps of a figure (a 3rd or more) may be of any size, the same way, and it may leave for another note (`kin-of`). One of its steps may be a 3rd, or its last move go the other way, and each costs (`STRAINS`). And a figure that ends on a note foreign to
+the chord **lands on the next beat**: where one that begins late follows it, the note of the beat sounds in place of the rest, and one that would only say that note again is not had (`CUT`, `:lands`, in `engine/motive.cljc`; the walk in `engine/figure.cljc` knows it too). This holds wherever the
+motives of this study go, `cac figuration` by motives included. On the same 12 chorales as above, two draws each:
+
+| | *Bach* | before | now |
+|---|---|---|---|
+| silences after a note foreign to the chord | *1.7 %* | 149 of 305 | 0 of 169 |
+| groups of two beats that come again in order | *60.5 % (39.7)* | 32.4 % (11.7) | 41.3 % (16.9) |
+| …of three | *25.9 % (5.3)* | 12.7 % (0.4) | 27.3 % (0.8) |
+| …of four | *13.6 % (0.2)* | 0 | 16.7 % (0) |
+| a voice says the same notes again on the next beat | *0.92 %* | 0.09 % | 0.14 % |
+
+Both bring the phrases: with the landing alone, and what a phrase could change before, three beats came to 20.5 and four to 12.9; the leaps and what they cost do the rest. With figures so free, a phrase could say the second figure more than the main one; an order now says the main one more often than any other, ①①③④, where one so goes, as it is in a piece. What it costs: silences are about half as many, since a good part of them were those cuts, and some figures that began after one now go on from the figure before. The answer of
+a fugue itself was not counted, only the preludes.
 
 ### Chords that pass inside a beat
 
