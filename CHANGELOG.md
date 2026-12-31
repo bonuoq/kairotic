@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Entering a line with the engine stopped no longer empties it** (#117, #650). With ▶ off, entering a `grove @`, `lab~ @` or `patch @` forgot what every box
+  held: the `cac` boxes inside were empty, and so was main on the way back. Now it is as with ▶ on: the line is shown where its box uses it, with
+  what its boxes hold, and what is changed inside comes out in main.
 - **Motives that land, and leaps that adapt** (#342, #323; `@kairotic/cac` 0.30.0; Study 97). In `cac prelude`, and in `cac figuration` by motives, a voice no longer
   falls silent on a passing or an escaped note: it goes to the note of the next beat. In a phrase of figures the leaps may be of another size, the same way,
   as they are in the Orgelbüchlein when a motive comes again. Phrases of three and four beats come again as often as Bach's. The same melody and seed give another prelude than before.
