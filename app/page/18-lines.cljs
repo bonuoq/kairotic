@@ -585,7 +585,7 @@
   []
   (if-not (and (playing-elsewhere?) (not @perf) (= (norm (:pos @world)) (newest-tip)))
     []
-    (let [off (off-screen-patch (playing-line)) nodes (:nodes @hist) a (active-line)
+    (let [off (off-screen-patch (engine-line)) nodes (:nodes @hist) a (active-line)
           [k1 k2 k3 v] @instances-cache]
       (if (and (identical? k1 off) (identical? k2 nodes) (= k3 a))
         v
@@ -849,15 +849,15 @@
 (defn switch-line!
   "Puts line lid on screen: its segments become the history, at the point its tab was left (or its newest).
    The engine goes on playing the line where ▶ was pressed (decision 6): the boxes of the one on screen are
-   known to it under the prefix of their line, so nothing of what they show or hold meets the other's. With
-   the engine stopped, what the boxes showed is forgotten, as when another work opens. False when it cannot
-   be now (in Perform or the scratch patch)."
+   known to it under the prefix of their line, so nothing of what they show or hold meets the other's. The same
+   with the engine stopped: it holds main (or the line that last played), and what its boxes show stays.
+   False when it cannot be now (in Perform or the scratch patch)."
   [lid]
   (cond
     (= lid (active-line)) true
     (or @perf @scratch) false
     :else
-    (let [from (active-line) on? (eng/running?)]
+    (let [from (active-line)]
       (keep-line-scroll! from)
       (swap! line-state (fn [st] (-> st (assoc-in [:pos from] (:pos @world)) (assoc :active lid))))
       (reset! world {:pos nil :auto true :prev-pos nil :jumped-at 0})
@@ -866,14 +866,13 @@
                               (assoc :nodes (get-in h [:other lid] {}))
                               (update :other dissoc lid))))
       (reset! cache {})
-      (when-not on? (reset-patch-state!))
       (reset! view-path [])
       (swap! ui merge nothing-chosen {:drag nil :wire nil :merge-pick false})
       (let [saved (get-in @line-state [:pos lid])]
         (swap! world assoc :pos (if (and saved (node (first saved))) saved (newest-tip))))
-      ;; while the engine plays, the boxes now on screen come into its patch: they start empty here, not when
+      ;; the boxes now on screen come into the engine's patch, if they were not in it: they start empty here, not when
       ;; the trees are sent (30 ms later), so what they show from now on stays
-      (when on? (forget-entering!))
+      (forget-entering!)
       (publish-presence!)
       (transport-info!)
       (render-all!)

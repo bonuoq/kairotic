@@ -615,12 +615,17 @@
 ;; (they travel without ▶), as a part of the engine's patch apart from the line that plays: its boxes are
 ;; known by the prefix @<its line> (:@l3x.b1), so ids of two lines never meet. Its audio boxes stay out:
 ;; only the line that plays sounds.
+;; With the engine stopped it is the same: messages travel without ▶, so the engine still holds the patch of a
+;; line (the last that played, main at first), and entering a line it uses shows it where it is used, with what
+;; its boxes hold.
 
 (defn playing-line [] (when (eng/running?) (:playing @line-state)))
 
+(defn engine-line "The line whose patch the engine holds, playing or stopped." [] (or (:playing @line-state) main-line))
+
 (defn playing-elsewhere?
-  "Is the engine playing a line other than the one on screen?"
-  [] (let [p (playing-line)] (and p (not= p (active-line)))))
+  "Does the engine hold (and, running, play) a line other than the one on screen?"
+  [] (not= (engine-line) (active-line)))
 
 (defn view-prefix
   "Where the engine knows the line on screen while another plays: inside the line that plays, where it uses
@@ -668,22 +673,23 @@
       (-> p (update :boxes (fn [bx] (into (sorted-map) (remove (fn [[id _]] (audio id)) bx))))
           (update :lines (fn [ls] (vec (remove (fn [[a _ b _]] (or (audio a) (audio b))) ls))))))))
 
-(defonce engine-patch-cache (atom [nil nil nil nil]))
+(defonce engine-patch-cache (atom [nil nil nil nil nil]))
 
 (defn engine-patch
   "The patch the engine runs: the work on screen, or, while another line plays, that line — with the one on
-   screen beside it (silent, under its prefix) when it does not use it already. The same object while neither
+   screen beside it (under its prefix, and silent while the engine runs) when it does not use it already. The same object while neither
    changes (the engine flattens it again only when it is another)."
   []
   (if (and (playing-elsewhere?) (empty? (view-instances)))
-    (let [off (off-screen-patch (playing-line)) here (work-patch) k (first (view-prefix))
-          [a b c v] @engine-patch-cache]
-      (if (and (identical? a off) (identical? b here) (= c k))
+    (let [off (off-screen-patch (engine-line)) here (work-patch) k (first (view-prefix))
+          on? (eng/running?)
+          [a b c d v] @engine-patch-cache]
+      (if (and (identical? a off) (identical? b here) (= c k) (= d on?))
         v
-        (let [v (assoc-in off [:boxes k] {:text "patch" :x 0 :y 0 :data (silent here)})]
-          (reset! engine-patch-cache [off here k v])
+        (let [v (assoc-in off [:boxes k] {:text "patch" :x 0 :y 0 :data (if on? (silent here) here)})]
+          (reset! engine-patch-cache [off here k on? v])
           v)))
-    (if (playing-elsewhere?) (off-screen-patch (playing-line)) (without-new-ghosts (work-patch)))))
+    (if (playing-elsewhere?) (off-screen-patch (engine-line)) (without-new-ghosts (work-patch)))))
 
 (declare played!)
 

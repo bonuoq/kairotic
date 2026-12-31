@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Entering a line with the engine stopped no longer empties it** (#117, #650). With ▶ off, entering a `grove @`, `lab~ @` or `patch @` forgot what every box
+  held: the `cac` boxes inside were empty, and so was main on the way back. Now it is as with ▶ on: the line is shown where its box uses it, with
+  what its boxes hold, and what is changed inside comes out in main.
 - **The paper of a patch has no size of its own** (#650). It grows with the boxes on its four sides, and there is always room around them, half of
   what the pane shows: a box can be put above or to the left of the first ones, without moving the rest out of the way. What is on screen stays where
   it is while the paper grows. Places above and left of where the patch began are written below 0. Presentations keep their corner.

@@ -583,4 +583,25 @@ export async function lines(page, check) {
   await page.waitForTimeout(200);
   check("... and coming back, main is where it was left", Math.abs((await corner()) - 2200) < 2, await corner());
   await cljs(page, `(delete ${far} ${sec})`);
+
+  // with the engine stopped, a line entered from its box is the one that box uses: what its boxes hold stays, and
+  // so does what those of main show (they were emptied: a grove @ entered to look at its layers had nothing in it)
+  await cljs(page, "(when (eng/running?) (stop))");
+  await cljs(page, '(go-line "main")');
+  await cljs(page, '(do (box :b951 "msg 5" 40 2600) (box :b952 "patch @held" 40 2660) (box :b953 "number" 40 2720))');
+  await cljs(page, "(enter-line :b952)");
+  await cljs(page, '(do (box :b1 "inlet" 40 30) (box :b2 "* 2" 40 90) (box :b3 "number" 40 150) (box :b4 "+ 1" 40 210) (box :b9 "outlet" 40 270))');
+  await cljs(page, '(do (connect :b1 0 :b2 0) (connect :b2 0 :b3 0) (connect :b3 0 :b4 0) (connect :b4 0 :b9 0))');
+  await cljs(page, "(back-line)");
+  await cljs(page, "(do (connect :b951 0 :b952 0) (connect :b952 0 :b953 0))"); await settle();
+  await cljs(page, "(send! :b951 :bang)");
+  check("a patch @name works with the engine stopped", (await until(page, "[(eng/running?) (second (last-shown :b953))]", "[false 11]")) === "[false 11]", await cljs(page, "(last-shown :b953)"));
+  await cljs(page, "(enter-line :b952)"); await settle();
+  check("... and entered, its boxes show what they hold", (await cljs(page, "(second (last-shown :b3))")) === "10", await cljs(page, "[(fid :b3) (last-shown :b3)]"));
+  check("... the transport still says the engine is stopped", (await page.textContent("#transport-info")) === "engine stopped");
+  await cljs(page, "(send! :b2 7)");
+  await until(page, "(second (last-shown :b3))", "14");
+  await cljs(page, "(back-line)"); await settle();
+  check("... what is played inside comes out in main, whose boxes keep what they showed", (await cljs(page, "(second (last-shown :b953))")) === "15", await cljs(page, "(last-shown :b953)"));
+  await cljs(page, "(delete :b951 :b952 :b953)");
 }
