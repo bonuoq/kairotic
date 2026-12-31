@@ -719,7 +719,7 @@
   "The calls that make the patch, as the Code tab writes it: a form of them alone changes it by the difference."
   #{"box" "to" "name-box" "connect" "disconnect" "move" "text!" "delete" "present" "unpresent" "view" "resize" "show-layers"
     "pin-ref" "layer" "mark" "unmark" "project" "recipe" "code" "stroke" "axis" "tuning" "grid-x" "grid-y"
-    "tree!" "values!" "presets!"})
+    "tree!" "layer!" "values!" "presets!"})
 
 (defn form-head "The name a list form starts with, or nil." [f] (second (re-find #"^\(\s*([^\s()\[\]{}\"]+)" f)))
 

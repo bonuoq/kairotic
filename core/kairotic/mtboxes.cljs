@@ -12,7 +12,8 @@
             [kairotic.mt :as mt]
             [kairotic.continuum :as ct]
             [kairotic.quantize :as qz]
-            [kairotic.treecanvas :as tc]))
+            [kairotic.treecanvas :as tc]
+            [kairotic.retouch :as rt]))
 
 ;; ───────── tree: EDN data in the patch ─────────
 ;; Reading EDN evaluates nothing, so a tree box is safe in a shared room (no trust needed).
@@ -48,16 +49,26 @@
 
 (defn- with-tree [t] {:tree t :source (if (some? t) (mt/pp t) "")})
 
+(defn- edited
+  "What an edit leaves of the layer a tree was written on (kairotic.retouch): the layer as it came, now that the tree is no
+   longer it, and what was already changed by hand."
+  [d d2]
+  (cond-> d2 (:layer d) (assoc :layer (rt/layer-of d)) (:touches d) (assoc :touches (:touches d))))
+
 (defn step [d [op & args]]
   (let [d (or d {:tree nil :source ""})]
     (case op
-      :source (let [[text] args t (parse text)] (if (some? t) {:tree t :source (str text)} (assoc d :source (str text))))
+      :source (let [[text] args t (parse text)] (if (some? t) (edited d {:tree t :source (str text)}) (assoc d :source (str text))))
       :load (let [[x] args]
-              (cond (and (map? x) (contains? x :tree)) (with-tree (:tree x))
+              (cond (and (map? x) (contains? x :tree)) (merge (with-tree (:tree x)) (select-keys x [:layer :touches]))
                     (and (map? x) (string? (:source x))) (step nil [:source (:source x)])
                     :else d))
+      ;; the layer it was written on and what was changed by hand on it: {:layer t (or :same) :touches […]}; nil, none
+      :layer (merge (dissoc d :layer :touches) (select-keys (first args) [:layer :touches]))
       :edit (let [[ops] args]
-              (try (with-tree (reduce mt/apply-op (tree-of d) ops))
+              (try (let [t (reduce mt/apply-op (tree-of d) ops)]
+                     ;; another tree in the place of all of it: no longer that layer
+                     (if (some (fn [[op path]] (and (= :set op) (empty? path))) ops) (with-tree t) (edited d (with-tree t))))
                    (catch :default _ d)))
       d)))
 
@@ -67,7 +78,9 @@
    :load (fn [x] (step nil [:load x]))
    ;; in the Code tab, the tree as one call: (tree! :b2 [:voice …])
    :code (fn [id d] (when-let [t (tree-of d)]
-                      (concat [(str "(tree! " id)] (map (fn [l] (str "  " l)) (str/split-lines (mt/pp t))) [")"])))})
+                      (concat [(str "(tree! " id)] (map (fn [l] (str "  " l)) (str/split-lines (mt/pp t))) [")"]
+                              ;; the layer it was written on, and what was changed by hand (kairotic.retouch)
+                              (when (:layer d) [(str "(layer! " id " " (pr-str (select-keys d [:layer :touches])) ")")]))))})
 
 (comp/define! "tree"
   {:doc "A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} \"c4/1 e4 g4/2\"]]), seen as its continuum (each voice on the staves of its lens; click a note, then the keys of a score, to edit it; click the paper for a cursor (on a grid: 1 2 4 8), where a…g writes a new note, + − change its length, and a bar number for the meter from there; every voice is barred alike, each measure whole; ⌘/Ctrl+wheel or a pinch anywhere on its paper, with the patch at 100 % or closer, zooms its time, a drag of the paper or ⇧+wheel moves it, ⌘0 shows it whole (yours alone, not in the work); (continuum! :bN :dissolve), discussion #217), its text in the code window ({ } in its header) — one box (discussion #92, #650); a `score` or a `roll` box wired from it shows it engraved or as a piano roll. It sends its tree, expanded, whenever it changes (and again on a bang); `tree manual` only on a bang. To compose it with the boxes around it, apart from the work, rewrite it as `grove @name`: the tree goes into that sub-patch with its history. A reader~ wired from it plays it (its notes as a buffer). On its inlet it takes edits [:edit [[:attrs path {…}] …]], which change it, and whole trees, shown as a ghost of it (its frame dashed) and written only when kept (✓ keep in its header, (keep! :bN); ✕ or (discard! :bN) forgets it), with what made them as their why; it takes [:take {…}] (from a follow box: where a performance played each note), kept only for you, or [:take {…} :work] in the tree. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses the lens its continuum and its MEI are written through (discussion #380), as (lens :bN …) does."

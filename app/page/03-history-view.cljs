@@ -272,18 +272,36 @@
       (vary-meta t assoc :ghost true)
       t)))
 
+(defonce came (atom {}))   ; engine id → the tree that last came on the inlet of a tree box and was the one it holds
+
 (defn ghost-tree!
   "A tree t on the inlet of tree box id (#650): shown as a ghost of it, until it is kept or discarded. The tree the
-   box holds already forgets its ghost; the one it shows already changes nothing."
+   box holds already forgets its ghost; the one it shows already changes nothing. What was changed by hand in the tree
+   that came before is put back on this one, and what no longer meets the same notes is asked about (kairotic.retouch)."
   [id x]
   (let [t (without-meta x)
         written (get-in (patch-in (or (:patch @perf) (patch-at (:pos @world))) (cmd-path)) [:boxes id])
-        same? (fn [d] (= t (try (without-meta (mt/expand (mtb/tree-of d))) (catch :default _ nil))))]
+        plain (fn [t] (try (without-meta (mt/expand t)) (catch :default _ nil)))
+        ;; (its own tree come back, changed, is not a layer: what was written by hand is already in it)
+        own? (= (:from (meta x)) (fid id))
+        held (:data written)
+        ;; a tree that came before its layer was kept beside it: the last one that came, while the page is open
+        held (if (or own? (:layer held) (nil? (get @came (fid id)))) held (assoc held :layer (get @came (fid id))))
+        d (cond own? {:tree t}
+                (:layer held) (try (rt/again held t) (catch :default e (js/console.error e) {:tree t :layer :same}))
+                :else {:tree t :layer :same})
+        t (without-meta (:tree d))
+        same? (fn [d2] (and (= t (plain (mtb/tree-of d2)))
+                            (or (nil? (:layer d2)) (nil? (:layer d)) (= (plain (rt/layer-of d2)) (plain (rt/layer-of d))))))
+        rs (when (seq (:touches d)) (frequencies (map :state (rt/report d))))
+        yours (when rs (str " · " (count (:touches d)) " of yours put back" (when (:asked rs) (str ", " (:asked rs) " to look at (✎?)"))
+                            (when (:waiting rs) (str ", " (:waiting rs) " without a place now"))))]
+    (when-not own? (when (= t (plain (mtb/tree-of (:data written)))) (swap! came assoc (fid id) t)))
     (cond
       (same? (:data written)) (when (get-in @ghost [:boxes id]) (discard! id))
       (same? (get-in @ghost [:boxes id :data])) nil
-      :else (preview! {:data {id (assoc (:data written) :tree t :source (mt/pp t))}
-                       :why (or (:why (meta x)) (str "a tree that came on the inlet of " (name id)))
+      :else (preview! {:data {id (merge (dissoc (:data written) :layer :touches) d {:tree t :source (mt/pp t)})}
+                       :why (str (or (:why (meta x)) (str "a tree that came on the inlet of " (name id))) yours)
                        ;; the box it came from, when only one is wired there: with more, it is not known which
                        :by (let [from (distinct (keep (fn [[a _ b _]] (when (= b id) a)) (:lines (current))))]
                              (when (= 1 (count from)) (first from)))}))))
@@ -405,6 +423,7 @@
     (eng/forget! f)
     (swap! forgotten-now assoc f nil)
     (swap! live-trees dissoc f)
+    (swap! came dissoc f)
     (swap! dismissed-trees dissoc f)
     (swap! sent-trees dissoc f)
     (swap! sent-data dissoc f)

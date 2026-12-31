@@ -368,6 +368,10 @@ export async function cac(page, check) {
   const restsAt = (i) => `(let [ns (drop 2 (nth ${shownTree(nc)} ${i})) ts (reductions + 0 (map (comp :dur second) ns))] (vec (keep (fn [[t n]] (when (= :rest (first n)) [t (:dur (second n))])) (map vector ts ns))))`;
   const rests = await until(page, `[${[2, 3, 4, 5].map(restsAt).join(" ")}]`, (x) => x === "[[] [[2 1]] [[2 1]] [[2 1]]]", 20000);
   check("... where the bass rests the alto and the tenor rest, and the melody stays as it is", rests === "[[] [[2 1]] [[2 1]] [[2 1]]]", rests);
+  // (the g5 written by hand above is still there, over another melody, and asked about: kairotic.retouch; let go, the melody's own)
+  const hand = await cljs(page, `[${pitchesOf(nc, 2)} (mapv (juxt :mine :now :state) (retouches ${nc}))]`);
+  check("... a note changed by hand stays over what is written again, and is asked about", hand === '[["c5" "d5" "e5" "g5" "d5" "c5"] [["g5" "f5 e5" :asked]]]', hand);
+  await cljs(page, `(settle! ${nc} :layer)`);
   const heard = await cljs(page, pitchesOf(nc, 2));
   check("... its notes between the bass's units too", heard === '["c5" "d5" "e5" "f5" "e5" "d5" "c5"]', heard);
   // figures that leave no way: where, and why

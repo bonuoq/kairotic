@@ -23,6 +23,8 @@ half opacity, a ⚠, a letter on a button, the text of a badge.
 
 - **A `class @name` box** is written: a solid outline; its `@name` is a link (solid underline) and its badge sits apart
   after a thin rule. **Pinned** to a point of its line: the badge is filled in kairos, the outline stays as any box's.
+- **✎ over a note** of a `tree`, in soft ink: you changed it by hand after the tree came made. **✎?**, in ink: the layer it came from now says
+  another thing there. Your note stays and sounds; the ? asks, it does not correct.
 - **A ghost** (a futurible, a preview, a tree a wire would rewrite): violet and dashed, wire included; its why under it.
 - **A presented box**, seen outside the presentation: a small mark in its top-right corner (an attribute, not a state).
 - **The box a wire would be dropped on**: blue, solid, tinted. The wire you are drawing stays dashed.

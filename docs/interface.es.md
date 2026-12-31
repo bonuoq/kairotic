@@ -24,6 +24,8 @@ luz, un ⚠, una letra en un botón, el texto de una insignia.
 - **Una caja `clase @nombre`** está escrita: trazo continuo; su `@nombre` es un enlace (subrayado continuo) y su
   insignia va aparte, tras una raya fina. **Fijada** a un punto de su línea: la insignia se rellena en óxido y el
   trazo queda como el de cualquier caja.
+- **✎ sobre una nota** de un `tree`, en tinta suave: la has cambiado a mano después de que el tree llegara hecho. **✎?**, en tinta: la capa
+  de la que vino dice ahora otra cosa ahí. Tu nota se queda y suena; el ? pregunta, no corrige.
 - **Un fantasma** (un futurible, una vista previa, un tree que un cable reescribiría): violeta y discontinuo, también
   su cable; su porqué debajo.
 - **Una caja presentada**, vista fuera de la presentación: una marca pequeña en su esquina superior derecha (es un

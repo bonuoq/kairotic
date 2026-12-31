@@ -551,6 +551,32 @@
 
 (declare written-tuplets pieces*)
 
+(defn- touches-svg
+  "The signs of what was changed by hand in a tree that came made (kairotic.retouch/report, with :open and the box): ✎ over
+   its note, ✎? where the layer now says another thing; the open one, with what can be done with it (✓ yours, ✕ the layer's)."
+  [touches box voices evs-of p w h spb opts]
+  (let [{:keys [step base]} (layout w h) [_ t1] (:span p) sx (time-x w h t1 (:view opts)) seen? (seen-fn (:view opts) t1)]
+    (apply str
+           (for [{:keys [n i beat state why open]} (filter (fn [t] (some #(= (:i t) %) voices)) touches)
+                 :let [t (* beat spb)] :when (seen? t t)
+                 :let [e (first (filter (fn [e] (< (js/Math.abs (- (:beat e) beat)) 1e-6)) (evs-of i)))
+                       d (when e (first (filter (fn [d] (= (:id d) (:id e))) (:notes p))))
+                       x (sx (if d (:x d) t)) yn (if d (:y d) 8)
+                       ;; clear of the head, and of a stem that goes up
+                       y (max 12 (- base (* step (+ yn (if (and d (< yn 4) (> (:stem d) 0.01)) 8.4 2.4)))))
+                       asked (= :asked state)
+                       ;; what to do with it: above the sign, or below it where there is no room, clear of the notes beside it
+                       cy (if (> y 30) (- y 17) (+ y 17)) x1 (max 2 (min (- x 66) (- w 142)))
+                       chip (fn [kind label title cx] (let [cw (+ 10 (* 6.4 (count label)))]
+                                                        (str "<g class=\"hchip" (when (= kind "mine") " on") "\" data-chip=\"" kind "\" data-box=\"" (esc (name box)) "\" data-n=\"" n "\">"
+                                                             "<rect x=\"" (f1 cx) "\" y=\"" (f1 (- cy 11)) "\" width=\"" (f1 cw) "\" height=\"14\" rx=\"3\"></rect><text x=\"" (f1 (+ cx (/ cw 2))) "\" y=\"" (f1 cy) "\" text-anchor=\"middle\">" (esc label) "</text>"
+                                                             "<title>" (esc title) "</title></g>")))]]
+             (str "<g class=\"ct-touch" (when asked " asked") "\" data-box=\"" (esc (name box)) "\" data-n=\"" n "\"><rect x=\"" (f1 (- x 9)) "\" y=\"" (f1 (- y 12)) "\" width=\"18\" height=\"15\"/>"
+                  "<text text-anchor=\"middle\" x=\"" (f1 x) "\" y=\"" (f1 y) "\">" (if asked "✎?" "✎") "</text><title>" (esc why) "</title></g>"
+                  (when open
+                    (str (chip "mine" "✓ yours" (str why " Leave yours" (when asked ", and do not ask again") ".") x1)
+                         (chip "layer" "✕ layer's" (str why " Take yours away: the layer's comes back.") (+ x1 62)))))))))
+
 (defn svg
   "A tree drawn as a continuum in a box of w × h, as SVG text (its parts have classes ct-…): every voice, on the staves
    of a lens (one staff a voice by default, each with its clef), one above the other. opts: {:res … :take id} (by
@@ -630,7 +656,10 @@
                                                 (str "<g class=\"ct-tuplet\" data-n=\"" tn "\" data-depth=\"" dp "\">"
                                                      "<path d=\"M" (f1 xa) " " (f1 (+ y hk)) "V" (f1 y) "H" (f1 (- xm 6)) "M" (f1 (+ xm 6)) " " (f1 y) "H" (f1 xb) "V" (f1 (+ y hk)) "\"/>"
                                                      "<text text-anchor=\"middle\" x=\"" (f1 xm) "\" y=\"" (f1 (+ y (* 0.4 step))) "\">" tn "</text></g>"))))))
-                    body (str (lane-svg p w lh opts) tups slot cur keyhit)]
+                    hand (when (seq (:touches opts))
+                           (touches-svg (:touches opts) (:box opts) (:voices l) (fn [v] (kept preps tree [:voice-evs take v] #(voice-events tree take v)))
+                                        p w lh (/ 60 (or (:tempo a) (:tempo (mt/attrs tree)) 60)) opts))
+                    body (str (lane-svg p w lh opts) tups slot cur keyhit hand)]
                 (if (= n 1)
                   body
                   (str "<g class=\"ct-lane\" data-staff=\"" (esc (:name l)) "\" transform=\"translate(0," (f1 (* i lh)) ")\">" body "</g>"))))

@@ -4075,6 +4075,8 @@ A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} "c
 - `(tree! :bN [:voice …])`: writes a tree into it, as edits of the nodes that change
 - `(tree-edit! :bN [:attrs [0 1 2] {…}])`: edits nodes by their path: [:set p x] [:attrs p {…}] [:insert p x] [:remove p]
 - `(node-at :bN [0 1])`: the node at a path
+- `what you change in a tree that came on its inlet · ✎ and ✎?`: is kept apart from that tree (its layer). When the layer is made again (another cadence in a cac box), your changes are put back on it: a pitch, a length, a note added or taken away, a voice. A pencil is over each; ✎? where the layer now says another thing than when you wrote it. Yours stays; click the sign: ✓ yours, or ✕ the layer's. In the header, ✎ 3 · 1? counts them, and a click goes through them
+- `(retouches :bN) · (settle! :bN 0 :mine) · (settle! :bN 0 :layer) · (settle! :bN :layer)`: what you changed, with its why; number 0 stays, or goes and the layer's comes back; or all of them
 - `how it is shown: its continuum`: its notes on the staves of its lens, between a roll and a score (continuum!); a score box and a roll box connected to its outlet are cameras on it, each with its own view
 - `in a continuum: click a note`: the same keys as in a score: ↑ ↓ a…g # + − ← → Delete. Every voice is drawn on the staves of its lens ((lens :bN :closed)), one above the other (#650)
 - `on a selected note`: ↑ ↓ pitch (⇧ octave) · a…g the nearest note of that name · # another name (c#4 → db4) · ⌥+Enter or ⌥+click its other names as ghosts (← → Enter) · ⇧⌥+click names its stretch again by the key · a click on the key signature: the key · + − duration · ← → next · Delete → rest

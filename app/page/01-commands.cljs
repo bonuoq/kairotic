@@ -11,7 +11,7 @@
 (def nothing-chosen
   "What is chosen in the patch on screen, let go: it is merged into ui when another patch comes on screen (a line, a
    work, an embedded patch). A cursor left in a tree of the other one would go on taking the keys, Esc among them."
-  {:sel nil :insp nil :nsel nil :tsel nil :ccur nil :calts nil})
+  {:sel nil :insp nil :nsel nil :tsel nil :ccur nil :calts nil :ctouch nil})
 
 ;; What is selected: [:box id] · [:boxes #{id …}] (several, by ⇧+click or a frame) · [:line l] · nil.
 ;; :insp is the box whose inspector is open (⌘/Ctrl+click): a plain click selects and moves, nothing more.
@@ -772,6 +772,56 @@
     (doseq [w (mt/warnings t2)] (repl-print! "out" (esc (str "; ⚠ " w))))
     (dispatch! [:in id [:edit (vec ops)]])
     (mt/summary t2)))
+
+(declare preview! as-one-event!)
+
+;; ───── what was changed by hand in a tree that came made (kairotic.retouch, #650) ─────
+
+(defn layer!
+  "What a tree box's tree was written on, beside it: (layer! :b3 {:layer t :touches […]}), the tree as it came (:same, as it
+   still is) and what was changed by hand in it. The code of the work writes it after (tree! …); (layer! :b3 nil) forgets it."
+  [id d]
+  (need-tree-box id)
+  (dispatch! [:in id [:layer (select-keys d [:layer :touches])]])
+  (if (:layer d) :layer :none))
+
+(defonce ^:private touch-reports (atom {}))   ; box → [its data, their report]: read again only when they change
+
+(defn touched
+  "What was changed by hand in the data d of tree box id (or of its ghost), as kairotic.retouch/report gives it."
+  [id d]
+  (if-not (:layer d) []
+    (let [[d0 r] (get @touch-reports id)]
+      (if (and d0 (identical? d d0)) r
+        (let [r (try (rt/report d) (catch :default e (js/console.error e) []))]
+          (swap! touch-reports (fn [m] (assoc (if (> (count m) 200) {} m) id [d r])))
+          r)))))
+
+(defn retouches
+  "What was changed by hand in the tree of a tree box since it came made, one map each: (retouches :b3). :state :kept (the
+   layer has not changed there), :asked (it has: yours stays, marked ✎?), :same (the layer writes it too) or :waiting (the
+   layer has no place for it now); :why says it in words; :n is its number for (settle! :b3 n :mine)."
+  [id]
+  (touched id (or (get-in @ghost [:boxes id :data]) (:data (need-tree-box id)))))
+
+(defn settle!
+  "What to do with what was changed by hand, now that its layer was made again: (settle! :b3 2 :mine), number 2 of
+   (retouches :b3) stays and is no longer asked about; (settle! :b3 2 :layer), it goes and the layer's notes come back;
+   (settle! :b3 :mine), (settle! :b3 :layer): all of them. In a ghost, the ghost changes; written, one event."
+  ([id how] (settle! id nil how))
+  ([id n how]
+   (let [b (need-tree-box id) g (get-in @ghost [:boxes id]) d (or (:data g) (:data b))]
+     (when-not (#{:mine :layer} how) (fail "Say :mine (yours stays) or :layer (the layer's comes back)"))
+     (when-not (:layer d) (fail (str id " holds no layer: its tree did not come on its inlet")))
+     (when (and n (not (contains? (vec (rt/touches d)) n))) (fail (str "There is no " n " in (retouches " id ")")))
+     (swap! ui assoc :ctouch nil)
+     (let [d2 (rt/settle d how n) d2 (assoc d2 :source (mt/pp (:tree d2)))]
+       (if (contains? g :data)
+         (preview! {:data {id d2} :why (:why g) :by (:by g)})
+         (as-one-event! (fn []
+                          (when (not= (:tree d2) (tree-data id)) (tree! id (:tree d2)))
+                          (layer! id d2))))
+       (count (rt/touches d2))))))
 
 (defn node-at "The node of a tree box at a path: (node-at :b2 [0 1])." [id path] (mt/node-at (tree-data id) path))
 
@@ -1758,7 +1808,10 @@
            (when (contains? g :source) (code id (:source g)))
            (when (contains? g :data)
              (if (tree-box? (get-in (current) [:boxes id]))
-               (tree! id (let [d (:data g)] (if (and (map? d) (contains? d :tree)) (:tree d) d)))
+               (let [d (:data g) was (:data (get-in (current) [:boxes id]))]
+                 (tree! id (if (and (map? d) (contains? d :tree)) (:tree d) d))
+                 ;; the layer it brings, and what was changed by hand on it (kairotic.retouch)
+                 (when (or (:layer d) (:layer was)) (layer! id d)))
                (dispatch! [:data id (:data g)])))))))))
     (render-scene (current))
     (mapv first taken)))
