@@ -91,19 +91,60 @@
 (defonce line-zoom (atom {}))   ; line → the scale its patch is seen at (only in this tab, as its scroll: #650)
 (defn zoom-now "The scale the patch of the line on screen is seen at: 1 is its own size." [] (get @line-zoom (active-line) 1))
 
+;; The paper has no size of its own (#650): it reaches past the boxes on its four sides, half of what the pane shows, so
+;; there is always room for one more, above and on the left too. Its corner moves with the boxes, and what is on screen
+;; stays where it is.
+(defonce paper (atom {:x 0 :y 0 :z 1}))   ; the patch point at its corner, and the scale it was last drawn at
+(defonce paper-view (atom nil))           ; [x y] to be shown at the corner of the pane as soon as it is on screen
+(declare pres-mode)
+
+(defn view-corner "The patch point at the top left corner of the pane." []
+  (let [w ($ "canvas-wrap") {:keys [x y z]} @paper]
+    [(+ x (/ (.-scrollLeft w) z)) (+ y (/ (.-scrollTop w) z))]))
+
+(defn paper-span
+  "One side of the paper, [from to v]: the boxes go from lo to hi, with room m around them, and the pane shows len from v.
+   What is on screen stays on the paper, unless nothing of it is near a box any more (or in presentation)."
+  [lo hi m v len held?]
+  (let [lo (- (min 0 lo) m) hi (max (+ (max 0 hi) m) (+ lo len))
+        v (if (or held? (<= (+ v len) lo) (>= v hi)) (max lo (min v (- hi len))) v)]
+    [(* 20 (js/Math.floor (/ (min lo v) 20))) (max hi (+ v len)) v]))
+
 (defn size-paper!
-  "The paper of the patch, which goes as far as [mx my]: at least the pane, with room to keep going, drawn at the zoom
-   of the line on screen. The canvas scrolls as always; only its viewBox and its size say the zoom."
-  [mx my]
-  (let [cv ($ "canvas") st (.-style cv) wrap ($ "canvas-wrap") z (zoom-now)
-        ;; at least as wide as the pane (wider with the panel on the right hidden: issue #40)
-        w (max 900 (/ (.-clientWidth wrap) z) (+ mx 160)) h (max 680 (+ my 200) (/ (.-clientHeight wrap) z))]
-    (.setAttribute cv "viewBox" (str "0 0 " w " " h))
-    (.setAttribute cv "preserveAspectRatio" "xMinYMin meet")
-    (set! (.-width st) (str (* w z) "px"))
-    (set! (.-height st) (str (* h z) "px"))
-    (.toggle (.-classList cv) "far" (< z 0.5))
-    (set! (.-textContent ($ "zoom-pct")) (str (js/Math.round (* 100 z)) " %"))))
+  "The paper of the patch, for boxes from [x0 y0] to [x1 y1], drawn at the zoom of the line on screen, with the point view
+   at the corner of the pane (without it, what is there now). The canvas scrolls as always; its viewBox and its size say
+   where it begins and the zoom."
+  ([bounds] (size-paper! bounds nil))
+  ([[x0 y0 x1 y1] view]
+   (let [cv ($ "canvas") st (.-style cv) wrap ($ "canvas-wrap") z (zoom-now) was @paper pres? (boolean @pres-mode)
+         cw (.-clientWidth wrap) ch (.-clientHeight wrap) vw (/ cw z) vh (/ ch z)
+         [vx vy] (or view @paper-view (view-corner))
+         [ox ex vx] (paper-span x0 x1 (if pres? 0 (max 160 (/ vw 2))) vx vw pres?)
+         [oy ey vy] (paper-span y0 y1 (if pres? 0 (max 160 (/ vh 2))) vy vh pres?)
+         w (- ex ox) h (- ey oy) bg (.querySelector cv ".bg")
+         ;; what floats over the patch (a field, the inspector) stays by its box, at its own size
+         floats (when (not= [ox oy z] [(:x was) (:y was) (:z was)])
+                  (doall (for [el (array-seq (.-children wrap)) :when (and (not (identical? el cv)) (seq (.. el -style -left)))]
+                           [el (+ (:x was) (/ (js/parseFloat (.. el -style -left)) (:z was)))
+                               (+ (:y was) (/ (js/parseFloat (.. el -style -top)) (:z was)))])))]
+     (.setAttribute cv "viewBox" (str ox " " oy " " w " " h))
+     (.setAttribute cv "preserveAspectRatio" "xMinYMin meet")
+     (set! (.-width st) (str (* w z) "px"))
+     (set! (.-height st) (str (* h z) "px"))
+     (.setAttribute bg "x" ox)
+     (.setAttribute bg "y" oy)
+     (reset! paper {:x ox :y oy :z z})
+     (doseq [[el x y] floats]
+       (set! (.. el -style -left) (str (* (- x ox) z) "px"))
+       (set! (.. el -style -top) (str (* (- y oy) z) "px")))
+     (if (pos? cw)
+       (let [l (* (- vx ox) z) t (* (- vy oy) z)]
+         (reset! paper-view nil)
+         (when (> (js/Math.abs (- l (.-scrollLeft wrap))) 0.6) (set! (.-scrollLeft wrap) l))
+         (when (> (js/Math.abs (- t (.-scrollTop wrap))) 0.6) (set! (.-scrollTop wrap) t)))
+       (reset! paper-view [vx vy]))
+     (.toggle (.-classList cv) "far" (< z 0.5))
+     (set! (.-textContent ($ "zoom-pct")) (str (js/Math.round (* 100 z)) " %")))))
 
 (defn wrap-px
   "Where a point of the patch is inside the patch pane, in pixels (it may be zoomed, or an embed, shown scaled)."
@@ -1374,11 +1415,11 @@
     (html-save-focus!)
     (write-scene! (str (apply str lines) (time-threads-svg p)) bxs temp)
     (mount-html-slots!)
-    ;; the paper grows with what is on it (with room to keep going), so nothing at the edge is cut off
-    (let [[mx my] (reduce (fn [[mx my] [id b]]
-                            (let [[x y] (box-pos id b) [w h] (box-dims id b)]
-                              [(max mx (+ x w)) (max my (+ y h))]))
-                          [0 0] (:boxes p))
+    ;; the paper grows with what is on it, on its four sides (with room to keep going), so nothing is cut off
+    (let [[lx ly mx my] (reduce (fn [[lx ly mx my] [id b]]
+                                  (let [[x y] (box-pos id b) [w h] (box-dims id b)]
+                                    [(min lx x) (min ly y) (max mx (+ x w)) (max my (+ y h))]))
+                                [0 0 0 0] (:boxes p))
           cv ($ "canvas") st (.-style cv)]
       (if (and embed-mode (seq (:boxes p)))
         ;; embedded: the whole patch in the frame, scaled (a patch only shrinks; a presentation fills it)
@@ -1393,7 +1434,7 @@
           (.setAttribute cv "preserveAspectRatio" (if fill? "xMidYMid meet" "xMinYMin meet"))
           (set! (.-width st) "100%")
           (set! (.-height st) "100%"))
-        (size-paper! mx my)))
+        (size-paper! [lx ly mx my])))
     (render-crumbs!)
     ;; scores already drawn are put back in their box, with the chosen stroke marked
     (doseq [slot (array-seq (.querySelectorAll ($ "scene") ".score-slot"))]

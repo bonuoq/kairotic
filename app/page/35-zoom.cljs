@@ -18,29 +18,29 @@
                   [(min ax x) (min ay y) (max bx (+ x w)) (max by (+ y h))]))
               [js/Infinity js/Infinity (- js/Infinity) (- js/Infinity)] bs))))
 
+(def zoom-lit (atom nil))   ; the timer that lets the buttons fade again
+(defn zoom-lit! "The buttons are solid while the zoom changes, and for a moment after." []
+  (js/clearTimeout @zoom-lit)
+  (.add (.-classList ($ "zoom-ctl")) "on")
+  (reset! zoom-lit (js/setTimeout (fn [] (.remove (.-classList ($ "zoom-ctl")) "on")) 1200)))
+
 (defn zoom-set!
   "The patch at scale z, the point [px py] of it staying at [cx cy], pixels inside the pane."
   [z [px py] [cx cy]]
-  (let [w (zoom-pane) z (max zoom-min (min zoom-max z)) z0 (zoom-now)
-        ;; what floats over the patch (a field, the inspector) stays by its box, at its own size
-        floats (doall (for [el (array-seq (.-children w)) :when (and (not (identical? el svg)) (seq (.. el -style -left)))]
-                        [el (/ (js/parseFloat (.. el -style -left)) z0) (/ (js/parseFloat (.. el -style -top)) z0)]))]
+  (let [z (max zoom-min (min zoom-max z))]
+    (when (not= z (zoom-now)) (zoom-lit!))
     (swap! line-zoom assoc (active-line) z)
-    (let [[_ _ mx my] (patch-bounds)] (size-paper! (or mx 0) (or my 0)))
-    (doseq [[el x y] floats] (set! (.. el -style -left) (str (* x z) "px")) (set! (.. el -style -top) (str (* y z) "px")))
-    (set! (.-scrollLeft w) (- (* px z) cx))
-    (set! (.-scrollTop w) (- (* py z) cy))
+    (size-paper! (or (patch-bounds) [0 0 0 0]) [(- px (/ cx z)) (- py (/ cy z))])
     nil))
 
 (defn zoom-at "A point of the screen → [the patch point under it, its place in the pane]." [x y]
-  (let [w (zoom-pane) r (.getBoundingClientRect w) c [(- x (.-left r)) (- y (.-top r))] z (zoom-now)]
-    [[(/ (+ (.-scrollLeft w) (first c)) z) (/ (+ (.-scrollTop w) (second c)) z)] c]))
+  (let [r (.getBoundingClientRect (zoom-pane)) [cx cy :as c] [(- x (.-left r)) (- y (.-top r))] [vx vy] (view-corner) z (zoom-now)]
+    [[(+ vx (/ cx z)) (+ vy (/ cy z))] c]))
 
 ;; ───── the wheel ─────
 ;; One ladder: the patch comes closer up to 100 %, and from there, over a tree, it is its time that opens. Away, the same
 ;; steps back: the tree's time whole first, then the patch. A gesture belongs to what it began on until it pauses, and it
-;; stops at 100 % on its way. The point of the patch it began over stays under the pointer: near an edge of the paper it
-;; may leave it for some steps, and it comes back.
+;; stops at 100 % on its way. The point of the patch it began over stays under the pointer.
 
 (defonce zoom-gesture (atom nil))   ; {:on :tree|:patch :t ms :held bool :at [x y] :p a point of the patch}
 
@@ -95,12 +95,12 @@
   []
   (let [w (zoom-pane)]
     (if (zoom-whole?)
-      (let [{:keys [z l t]} @zoom-back]
-        (reset! zoom-back nil) (zoom-set! z [0 0] [0 0]) (set! (.-scrollLeft w) l) (set! (.-scrollTop w) t))
+      (let [{:keys [z view]} @zoom-back]
+        (reset! zoom-back nil) (zoom-set! z view [0 0]))
       (when-let [[x0 y0 x1 y1] (patch-bounds)]
         (let [cw (.-clientWidth w) ch (.-clientHeight w) pad 24
               z (min 1 (/ (- cw (* 2 pad)) (- x1 x0)) (/ (- ch pad 62) (- y1 y0)))
-              was {:z (zoom-now) :l (.-scrollLeft w) :t (.-scrollTop w)}]
+              was {:z (zoom-now) :view (view-corner)}]
           (zoom-set! z [x0 y0] [pad pad])
           (reset! zoom-back (assoc was :at [(active-line) (zoom-now)])))))))
 
@@ -127,8 +127,8 @@
             (set! (.. zoom-tip -style -left) (str (if over (- x 14 (.-offsetWidth zoom-tip)) (+ x 14)) "px"))
             (set! (.. zoom-tip -style -top) (str (+ y 16) "px")))))))
 
-(defn zoom-forget! "Another work opens at its own size." []
-  (reset! line-zoom {}) (reset! zoom-back nil))
+(defn zoom-forget! "Another work opens at its own size, from its corner." []
+  (reset! line-zoom {}) (reset! zoom-back nil) (reset! paper-view [0 0]))
 (add-watch work ::zoom (fn [_ _ o n] (when (not= (select-keys o [:kind :id]) (select-keys n [:kind :id])) (zoom-forget!))))
 
 (def zoom-steps [0.1 0.25 0.5 0.75 1 1.5 2 3])
