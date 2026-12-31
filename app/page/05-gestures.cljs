@@ -325,7 +325,7 @@
       (:id (first (filter (fn [pc] (= (:src pc) (:src ts))) pieces)))))
 
 (defn select-tree-note! [score-id piece from]
-  (swap! ui assoc :sel nil :nsel nil :ccur nil :calts nil :tsel {:score score-id :from from :src (:src piece) :id (:id piece)})
+  (swap! ui assoc :sel nil :nsel nil :ccur nil :calts nil :ctouch nil :tsel {:score score-id :from from :src (:src piece) :id (:id piece)})
   (render-scene (current)))
 
 (defn writable-target
@@ -1445,6 +1445,12 @@
               "keep" (gesture! (str "(keep! " id ")"))
               "bake" (gesture! (str "(bake! " id ")"))
               "discard" (gesture! (str "(discard! " id ")"))
+              ;; what was changed by hand (kairotic.retouch): through those asked about, or all if none is; and what to do with one
+              "touches" (let [rs (filter :beat (touched id (:data b))) rs (or (seq (filter #(= :asked (:state %)) rs)) rs) ns (mapv :n rs) {:keys [box n]} (:ctouch @ui)
+                              i (when (= box id) (first (keep-indexed (fn [i x] (when (= x n) i)) ns))) k (if i (inc i) 0)]
+                          (swap! ui assoc :ctouch (when (< k (count ns)) {:box id :n (nth ns k)}))
+                          (render-scene (current)))
+              ("mine" "layer") (gesture! (str "(settle! " id " " (.. el -dataset -n) " :" (.. el -dataset -chip) ")"))
               "code" (js/setTimeout (fn [] (open-code-editor! id)) 0)
               ("analysis" "lyrics")
               (let [l (keyword (.. el -dataset -chip)) now (shown-layers b) ks (if (now l) (disj now l) (conj now l))]
@@ -1547,6 +1553,13 @@
         (closest e ".score-slot")
         (let [[id b] (el-box (closest e ".score-slot"))]
           (when b (score-click! e id b x y)))
+
+        ;; the sign over a note changed by hand (✎, ✎?): what to do with it, beside it; again, away
+        (closest e ".ct-touch[data-n]")
+        (let [el (closest e ".ct-touch[data-n]") id (keyword (.. el -dataset -box)) n (js/parseInt (.. el -dataset -n) 10)]
+          (.preventDefault e)
+          (swap! ui (fn [u] (assoc u :drag nil :ctouch (when (not= {:box id :n n} (:ctouch u)) {:box id :n n}))))
+          (render-scene (current)))
 
         ;; one of the other names of a note, shown with ⌥: written (#88)
         (and (closest e ".ct-alt[data-alt]") (closest e ".ct-root") (:calts @ui))

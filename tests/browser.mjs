@@ -15,6 +15,7 @@ import { grip } from "./grip.mjs";
 import { feedback } from "./feedback.mjs";
 import { canvasmsg } from "./canvasmsg.mjs";
 import { views } from "./views.mjs";
+import { retouch } from "./retouch.mjs";
 import { html } from "./html.mjs";
 import { zorder } from "./zorder.mjs";
 import { ids } from "./ids.mjs";
@@ -131,6 +132,7 @@ const appSuites = [
   ["feedback", feedback, "the feedback tests ran"],
   ["canvasmsg", canvasmsg, "the canvas message tests ran"],
   ["views", views, "the view tests ran"],
+  ["retouch", retouch, "the tests of what is changed by hand ran"],
   ["html", html, "the html box tests ran"],
   ["zorder", zorder, "the z-order tests ran"],
   ["ids", ids, "the box id tests ran"],

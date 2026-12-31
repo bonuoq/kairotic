@@ -180,7 +180,7 @@ Un compás que no cuadra es un aviso (⚠ en la REPL y en la caja), no un error,
 | `mt play [loop] [speed s]` | toca el último árbol al recibir un bang: Hz (0) e ids de voz (1) para `synth~`, parámetros `[nombre valor]` (2), dinámicas y textos (3); a una velocidad (`msg :speed -1`: el árbol al revés) |
 | `score` · `roll` | **cámaras** sobre un árbol: el último árbol que llegó a su entrada, grabado como partitura o dibujado como piano roll; no guardan música, no tienen salida y no cambian nada (una score tiene su propia lente y sus capas) |
 | `canvas hz` · `canvas` | un árbol en su entrada **se muestra en vivo** sobre su buffer; `(keep! :bN)` lo escribe en el buffer como un evento de la historia |
-| `tree` | un árbol en su entrada es **un fantasma** de ella (un marco discontinuo), que se envía y se oye; ✓ keep en su cabecera, o `(keep! :bN)`, lo escribe como un evento de la historia, con lo que lo hizo como su porqué; ✕ o `(discard! :bN)` lo olvida |
+| `tree` | un árbol en su entrada es **un fantasma** de ella (un marco discontinuo), que se envía y se oye; ✓ keep en su cabecera, o `(keep! :bN)`, lo escribe como un evento de la historia, con lo que lo hizo como su porqué; ✕ o `(discard! :bN)` lo olvida. Lo que habías cambiado a mano en el árbol que llegó antes vuelve a ponerse sobre el nuevo, con un lápiz ✎ encima, o ✎? donde el nuevo dice otra cosa que cuando escribiste lo tuyo: `(retouches :bN)`, `(settle! :bN 0 :mine)` |
 
 Una partitura (una caja `score`) muestra un árbol escrito en `:measure` como notación medida (grupos irregulares, acordes,
 silencios, dinámicas, articulaciones, textos, cambios de compás). Sin compases, y para los trazos de un `canvas hz`,

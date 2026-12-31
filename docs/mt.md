@@ -177,7 +177,7 @@ write.
 | `mt play [loop] [speed s]` | plays the last tree on a bang: Hz (0) and voice ids (1) for `synth~`, parameters `[name value]` (2), dynamics and texts (3); at a speed (`msg :speed -1`: the tree backwards) |
 | `score` · `roll` | **cameras** on a tree: the tree that last came on their inlet, engraved as a score or drawn as a piano roll; they hold no music, have no outlet and change nothing (a score has its own lens and layers) |
 | `canvas hz` · `canvas` | a tree on their inlet is **shown live** over their buffer; `(keep! :bN)` writes it into the buffer as one event of the history |
-| `tree` | a tree on its inlet is **a ghost** of it (a dashed frame), sent on and heard; ✓ keep in its header, or `(keep! :bN)`, writes it as one event of the history, with what made it as its why; ✕ or `(discard! :bN)` forgets it |
+| `tree` | a tree on its inlet is **a ghost** of it (a dashed frame), sent on and heard; ✓ keep in its header, or `(keep! :bN)`, writes it as one event of the history, with what made it as its why; ✕ or `(discard! :bN)` forgets it. What you had changed by hand in the tree that came before is put back on the new one, with a pencil ✎ over it, or ✎? where the new one says another thing than when you wrote yours: `(retouches :bN)`, `(settle! :bN 0 :mine)` |
 
 A score (a `score` box) shows a tree written in `:measure`s as measured notation (tuplets, chords, rests, dynamics,
 articulations, texts, changes of meter). Without measures, and for the strokes of a `canvas hz`, it shows them

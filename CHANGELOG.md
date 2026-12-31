@@ -7,6 +7,12 @@
   numbers move, and is gone along while it sounds. One page starts from Jung Hee Choi's *Tonecycle*.
 - **A polyphonic `faust~` stopped while a player feeds it no longer leaves a note on.** A player plays a little ahead, so ■ or `:stop` could release a
   note before the moment it started, and it went on for ever.
+- **What you change by hand in a tree that came made stays when its layer is made again** (#650, #323). A `tree` box keeps the tree that came on its
+  inlet, as it came, beside what you wrote in it. Ask `cac` for another cadence, and the ghost has the new layer with your notes on it: pitches,
+  lengths, notes added or taken away, voices, attributes. Each has a pencil, ✎; ✎? where the layer now says another thing than when you wrote
+  yours. Your note stays there, and a click on the sign says what was there and what is now: ✓ yours, ✕ the layer's. `(retouches :b3)` lists
+  them and `(settle! :b3 0 :mine)` decides. **What changes:** ✓ keep replaced the whole tree. `(settle! :b3 :layer)` leaves the layer alone,
+  and a tree that comes back to its own box, changed, still replaces it.
 - **Entering a line with the engine stopped no longer empties it** (#117, #650). With ▶ off, entering a `grove @`, `lab~ @` or `patch @` forgot what every box
   held: the `cac` boxes inside were empty, and so was main on the way back. Now it is as with ▶ on: the line is shown where its box uses it, with
   what its boxes hold, and what is changed inside comes out in main. The ▶ on the tab of another line begins with what its own boxes

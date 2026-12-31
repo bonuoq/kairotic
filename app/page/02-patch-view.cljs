@@ -857,6 +857,11 @@
               [[:discard "✕" (str "Discard the ghost, writing nothing: (discard! " id ")")]
                [:keep "✓ keep" (str "Ghost: " (:why g) ". Keep it, as one event of the history: (keep! " id ")") true]]
               [])
+      ;; what was changed by hand in it since it came made; ? how many the layer no longer agrees with
+      (seq (when (= "tree" (box-class (:text b))) (touched id (:data b))))
+      (conj (let [rs (touched id (:data b)) q (count (filter #(= :asked (:state %)) rs))]
+              [:touches (str "✎ " (count rs) (when (pos? q) (str " · " q "?")))
+               (str (count rs) " changed by hand since it came made" (when (pos? q) (str ", " q " where the layer now says another thing")) ": (retouches " id "). A click goes through them.")]))
       ;; its code or its data as text (#650: a code box too, whose code no longer shows in the patch)
       (comp/source-of b)
       (conj [:code "{ }" (str (if (= :code (display-of b)) "Its code" "Its data as text") ", in the code window (⌘↓ too): (source " id ")") (= id (code-win-box))])
@@ -897,11 +902,15 @@
 
 (defn box-header [id b w]
   (let [tree-box? (= "tree" (box-class (:text b)))
-        [chips x1] (chips-svg id (header-chips id b) (- w 4))]
+        [chips x1] (chips-svg id (header-chips id b) (- w 4))
+        ;; what does not fit between the text and the chips is left out, from its end, by its parts
+        room (- x1 16 (* chip-ch (count (:text b))))
+        fits (fn [s] (loop [ps (str/split (str s) #" · ")]
+                       (cond (empty? ps) "" (<= (* chip-ch (count (str/join " · " ps))) room) (str/join " · " ps) :else (recur (pop (vec ps))))))]
     (str "<rect class=\"head\" x=\"0.5\" y=\"0.5\" width=\"" (- w 1) "\" height=\"" (- hdr 1) "\"></rect>"
          "<text class=\"lbl\" x=\"8\" y=\"14\">" (esc (:text b)) "</text>"
          "<text class=\"lbl info\" x=\"" (- x1 (if (seq chips) 2 4)) "\" y=\"14\" text-anchor=\"end\">"
-         (esc (cond
+         (esc (fits (cond
                 (= :code (display-of b)) (str (:language (box-def b)))
                 tree-box? (if-let [t (mtb/tree-of (:data b))] (summary-of t) "empty")
                 ;; a score holds no music: the tree it shows, or nothing yet
@@ -912,7 +921,7 @@
                         (kept-tree b) (str "kept · " (summary-of (kept-tree b))
                                            (when-let [f (:from (:recipe b))] (str " · from " f)))
                         :else (str (when (= :score (display-of b)) (if (cv/generic? (canvas-data b)) "approx. · " (str "quantized" (when (:quant (canvas-data b)) " (quant)") " · alt-click: divisions, ⌥⌘: starts a bar · "))) (cv/summary (canvas-data b))
-                                   (when (:recipe b) (str " · changed since kept (remake! " id ")")))))) "</text>"
+                                   (when (:recipe b) (str " · changed since kept (remake! " id ")"))))))) "</text>"
          chips)))
 
 (declare gesture! line-name)
@@ -1097,7 +1106,7 @@
   (let [ts (:tsel @ui)
         cc (:ccur @ui)
         k [(:data b) (get @my-takes id) (:lens b) w h ts (when (= id (:box cc)) cc) (get (:ctview @ui) id)
-           (when (= id (:box (:calts @ui))) (:calts @ui))]
+           (when (= id (:box (:calts @ui))) (:calts @ui)) (when (= id (:box (:ctouch @ui))) (:ctouch @ui))]
         c (get @ct-drawn id)]
     (if (and c (= (first c) k))
       (do (swap! ct-pieces assoc id (nth c 2)) (second c))
@@ -1125,6 +1134,10 @@
                           (= id (:box (:ccur @ui))) (assoc :cursor (select-keys (:ccur @ui) [:staff :beat :grid :cell]))
                           ;; the other names of the selected note, as ghosts beside it (⌥, #88)
                           (and selected (= id (:box (:calts @ui)))) (assoc :alts (assoc (select-keys (:calts @ui) [:names :focus]) :id selected))
+                          ;; what was changed by hand in a tree that came made: ✎, or ✎? where the layer now says another thing
+                          (:layer (:data b))
+                          (assoc :box id :touches (map (fn [r] (assoc r :open (= [id (:n r)] ((juxt :box :n) (:ctouch @ui)))))
+                                                       (filter (fn [r] (and (:beat r) (#{:kept :asked} (:state r)))) (touched id (:data b)))))
                           ;; once rehearsed ((learn! :bN)), how sure a follower can be at each note
                           (:profiles (mt/attrs t))
                           (assoc :confidence (fl/confidence (ct/events t) (:profiles (mt/attrs t)) (:takes (mt/attrs t)))))) (catch :default e (str "<text class=\"wait\" x=\"12\" y=\"26\">" (esc (str "Could not draw: " (.-message e))) "</text>")))
