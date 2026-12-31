@@ -62,6 +62,13 @@ export async function faustpoly(page, check) {
   const quiet = await until(page, peak, (x) => Number(x) < 0.005, 5000);
   check("... and after their release it is silent", Number(quiet) < 0.005, quiet);
 
+  // a player plays a little ahead: a :stop pressed meanwhile is told to be earlier than the note it ends
+  const node = `(get-in @eng/rt [:nodes ${f}])`;
+  await cljs(page, `(let [t (.-currentTime (.-context @(:faust ${node})))] (kairotic.faust/voices! ${node} {:pairs [[:late 330]] :vel 0.8} (+ t 0.12)) (kairotic.faust/voices! ${node} {:pairs []} (+ t 0.03)))`);
+  await page.waitForTimeout(1500);
+  const hung = await cljs(page, peak);
+  check("a note released before the moment it starts does not go on for ever", Number(hung) < 0.005, hung);
+
   // any tuning: 275 Hz is a MIDI pitch of 60.86, played as written
   await cljs(page, `(send! ${f} [:gain 1]) (send! ${f} 275)`);
   const hz = await until(page, `(:hz (get-in @eng/rt [:states ${pitch}]))`, (x) => Math.abs(Number(x) - 275) < 2, 8000);

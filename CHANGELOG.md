@@ -5,6 +5,8 @@
 - **Study 98: a notebook of acoustics by ear, *Two tones that beat*** (#650). From a beat that can be counted to roughness, to the intervals where a
   timbre rests, to a scale made of them. The second tone is tuned by ear on a strip with no numbers; the curve of roughness is worked out as the
   numbers move, and is gone along while it sounds. One page starts from Jung Hee Choi's *Tonecycle*.
+- **A polyphonic `faust~` stopped while a player feeds it no longer leaves a note on.** A player plays a little ahead, so ■ or `:stop` could release a
+  note before the moment it started, and it went on for ever.
 - **The paper of a patch has no size of its own** (#650). It grows with the boxes on its four sides, and there is always room around them, half of
   what the pane shows: a box can be put above or to the left of the first ones, without moving the rest out of the way. What is on screen stays where
   it is while the paper grows. Places above and left of where the patch began are written below 0. Presentations keep their corner.
