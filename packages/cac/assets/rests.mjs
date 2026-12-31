@@ -41,14 +41,20 @@ function kernels(rules, ob, units, figured, style = (rules.STYLES && rules.STYLE
 // where the stretch voice U sounds in at unit t began
 const entrance = (U, t) => { let a = t; while (a > 0 && !none(U[a - 1])) a--; return a; };
 
-// what voice i, U, does at unit t over the bass: the first rule that refuses it, {rule, why}, or null
-function ownFault(kernel, i, U, t) {
+// of a melody given, what is asked against the bass: no parallel octaves or 5ths. How it leaps, begins or ends is its own, and
+// so is a 5th or an octave by direct motion
+const OUTER = { parallels: /^parallel/ };
+
+// what voice i, U, does at unit t over the bass: the first rule that refuses it, {rule, why}, or null. only: {rule: which of
+// its reasons}, no other is asked
+function ownFault(kernel, i, U, t, only = null) {
   const a = entrance(U, t), v = kernel(a).voices[i], x = v.world.at(U.slice(a, t), t - a, U[t]);
   for (const r of v.rules) {
     // (a voice that comes in later does not begin the piece)
     if (r.id === "edges" && a > 0 && t === a && t < U.length - 1) continue;
+    if (only && !only[r.id]) continue;
     const why = r.check(x);
-    if (why) return { rule: r.id, why };
+    if (why && (!only || only[r.id].test(why))) return { rule: r.id, why };
   }
   return null;
 }
@@ -59,9 +65,25 @@ export function ownFaults(rules, ob, i, U, style) {
   return U.flatMap((c, t) => { const f = none(c) ? null : ownFault(kernel, i, U, t); return f ? [{ unit: t, ...f }] : []; });
 }
 
+const withBass = (why) => `${why} (the soprano and the bass)`;
+
+/** Four voices that never rest under a melody given, judged: the kernel's own verdict, which asks nothing of that melody, and the
+ *  melody's parallel octaves and 5ths with the bass, whichever comes first ("unit 2: …"), or null. style: as fromNotes was given it. */
+export function under(rules, ob, R, style) {
+  const why = ob.judge(R), at = why ? Number((/^unit (\d+):/.exec(why) || [])[1]) : Infinity;
+  if (Number.isNaN(at)) return why;
+  const kernel = kernels(rules, ob, ob.units, ob.figured, style);
+  for (let t = 0; t < Math.min(at, R.soprano.length); t++) {
+    const f = ownFault(kernel, 0, R.soprano, t, OUTER);
+    if (f) return `unit ${t + 1}: ${withBass(f.why)}`;
+  }
+  return why;
+}
+
 /**
  * R ({soprano, alto, tenor}, {top, middle} or {top}: a code a unit, null where the voice rests) judged by ob, fromNotes's.
- * given: the soprano's own rules are not asked (four voices, a melody given: as the kernel judges it).
+ * given: of the soprano only its parallel octaves and 5ths with the bass are asked (four voices, a melody given: the kernel, which
+ * writes under it, asks it nothing).
  * → {why: the first fault ("unit 3: …") or null, unit, rule, chords: [figures of what sounds, null where only the bass
  * does], silent: {voice: [the units it rests in, from 0]}}.
  */
@@ -105,7 +127,8 @@ export function judge(rules, ob, R, { given = false } = {}) {
   function faultAt(t) {
     const on = soundingAt(t), all = on.length === k;
     for (const i of on) {
-      const f = given && k === 3 && i === 0 ? null : ownFault(kernel, i, V[i], t);
+      const own = ownFault(kernel, i, V[i], t, given && k === 3 && i === 0 ? OUTER : null);
+      const f = own && k === 3 && i === 0 && /^parallel/.test(own.why) ? { ...own, why: withBass(own.why) } : own;
       if (f) return f;
     }
     const since = on.map((i) => entrance(V[i], t)), from = Math.max(...since);
@@ -139,4 +162,4 @@ export function judge(rules, ob, R, { given = false } = {}) {
 }
 
 // (a box loads the module's default export: api/import-module)
-export default { rests, judge, ownFaults };
+export default { rests, judge, under, ownFaults };
