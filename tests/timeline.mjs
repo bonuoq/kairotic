@@ -100,10 +100,11 @@ export async function timeline(page, check) {
   await cljs(page, "(delete :b10)");
   // any box with @ is a line box: lab~ @name as well as patch @name
   await cljs(page, '(box :b8 "lab~ @tl-lab" 440 150)'); await settle();
-  const xy = (sel) => page.evaluate((sel) => { const el = document.querySelector(sel); el.scrollIntoView({ block: "center", inline: "center" });
-    const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
   const d1 = Number(await cljs(page, "(depth-of (norm (:pos @world)))"));
-  const h = await xy('#canvas .time-handle[data-timeline="b4"]');
+  // (from the corner of the patch, where the handle and the box are both in sight: with room on every side, centring the
+  // handle leaves the box out of the pane)
+  await cljs(page, "(zoom-set! 1 [0 0] [0 0])");
+  const h = await page.evaluate(() => { const r = document.querySelector('#canvas .time-handle[data-timeline="b4"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
   const tgt = await page.evaluate(() => { const r = document.querySelector('#canvas .box[data-box="b8"] rect.body').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
   await page.mouse.move(h[0], h[1]); await page.mouse.down(); await page.mouse.move(tgt[0], tgt[1], { steps: 6 }); await page.mouse.up(); await settle();
   check("dragging from the ◷ handle of a timeline to a line box (a lab~ @) makes its line a track, one event, its newest point from 0",

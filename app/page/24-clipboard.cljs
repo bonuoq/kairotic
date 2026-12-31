@@ -54,8 +54,8 @@
         order (sort-by id-z (keys (:boxes c)))
         m (zipmap order (map (fn [i] (keyword (str "b" (+ start i)))) (range)))
         nb (into {} (for [[id b] (:boxes c)]
-                      [(m id) (-> b (update :x (fn [x] (max 0 (js/Math.round (+ x dx)))))
-                                    (update :y (fn [y] (max 0 (js/Math.round (+ y dy)))))
+                      [(m id) (-> b (update :x (fn [x] (js/Math.round (+ x dx))))
+                                    (update :y (fn [y] (js/Math.round (+ y dy))))
                                     ;; placed in the patch, not in the presentation
                                     (dissoc :present))]))
         end-of (fn [x] (or (m x) (when (contains? (:boxes p) x) x)))

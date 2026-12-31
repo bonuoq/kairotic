@@ -831,24 +831,20 @@
 
 ;; ───────────────────────── the line on screen ─────────────────────────
 
-(defonce line-scroll (atom {}))   ; line → [left top] of the patch when its tab was left (only in this tab)
+(defonce line-scroll (atom {}))   ; line → the patch point at the corner of the pane when its tab was left (only in this tab)
 
 (defn keep-line-scroll! "Remembers where the patch of line lid is scrolled to." [lid]
-  (when-let [w ($ "canvas-wrap")] (swap! line-scroll assoc lid [(.-scrollLeft w) (.-scrollTop w)])))
+  (swap! line-scroll assoc lid (view-corner)))
 
 (defn restore-line-scroll!
   "The patch of line lid where it was left; the first time, scrolled to its boxes (a line entered from far down
    another one looked empty: it kept that one's scroll)."
   [lid]
-  (when-let [w ($ "canvas-wrap")]
-    (let [[l t] (or (get @line-scroll lid)
-                    (let [bs (:boxes (current))]
-                      (if (seq bs)
-                        (let [ps (map (fn [[id b]] (box-pos id b)) bs)]
-                          (mapv (fn [k] (* (zoom-now) (max 0 (- (apply min (map k ps)) 20)))) [first second]))
-                        [0 0])))]
-      (set! (.-scrollLeft w) l)
-      (set! (.-scrollTop w) t))))
+  (let [bs (map (fn [[id b]] (let [[x y] (box-pos id b) [w h] (box-dims id b)] [x y (+ x w) (+ y h)])) (:boxes (current)))
+        side (fn [f k] (apply f (map k bs)))
+        [x0 y0 :as bounds] (if (seq bs) [(side min first) (side min second) (side max #(nth % 2)) (side max #(nth % 3))] [20 20 20 20])]
+    (when-not embed-mode
+      (size-paper! bounds (or (get @line-scroll lid) [(- x0 20) (- y0 20)])))))
 
 (defn switch-line!
   "Puts line lid on screen: its segments become the history, at the point its tab was left (or its newest).

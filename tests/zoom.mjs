@@ -75,6 +75,47 @@ export async function zoom(page, check) {
   const during = await top(); await page.mouse.move(pane.x + 9, pane.y + 8); await page.mouse.up();
   check("the zoom buttons do not catch what is dragged over them", during !== "zoom-pct" && (await top()) === "zoom-pct", during);
 
+  // the paper has no size of its own: room on its four sides, and it grows above and on the left too
+  const room = () => page.evaluate(() => { const w = document.getElementById("canvas-wrap"), p = w.getBoundingClientRect();
+    const rs = [...document.querySelectorAll("#scene .box rect.body")].map((b) => b.getBoundingClientRect()), z = (f, k) => f(...rs.map((r) => r[k]));
+    return [z(Math.min, "left") - p.left + w.scrollLeft, z(Math.min, "top") - p.top + w.scrollTop,
+            w.scrollWidth - (z(Math.max, "right") - p.left + w.scrollLeft), w.scrollHeight - (z(Math.max, "bottom") - p.top + w.scrollTop)].map(Math.round); });
+  const margins = await room();
+  check("there is room on the four sides of the patch", margins.every((m) => m >= 160), String(margins));
+  await cljs(page, "(zoom-set! 1 [-100 -60] [0 0])");
+  // (its body: a box in hand has its grip drawn above it)
+  const osc = () => page.evaluate(() => { const r = document.querySelector('#scene .box[data-box="b9802"] rect.body').getBoundingClientRect(); return { x: r.x, y: r.y }; });
+  await cljs(page, "(move :b9802 60 60)");
+  let o = await osc(); const o0 = o;
+  await page.mouse.move(o.x + 30, o.y + 8); await page.mouse.down();
+  await page.mouse.move(pane.x + 34, pane.y + 14, { steps: 6 });
+  o = await osc();
+  check("a box is dragged past where the paper began, and stays under the pointer", Math.abs(o.x - (pane.x + 4)) < 3 && Math.abs(o.y - (pane.y + 6)) < 3, JSON.stringify([o0, o, pane]));
+  await page.mouse.up();
+  const put = JSON.parse((await cljs(page, "((juxt :x :y) (get-in (current) [:boxes :b9802]))")).replace(" ", ","));
+  check("... its place written, below 0", put[0] < 0 && put[1] < 0, String(put));
+  const o2 = await osc();
+  check("... and what is on screen has not moved", Math.abs(o2.x - o.x) < 2 && Math.abs(o2.y - o.y) < 2, JSON.stringify([o, o2]));
+  const more = await room();
+  check("... with room again beyond it", more.every((m) => m >= 160), String(more));
+  await page.mouse.dblclick(pane.x + 3, pane.y + 150);
+  await page.waitForSelector("#box-edit", { timeout: 2000 }).catch(() => {});
+  const field = await page.evaluate(() => document.getElementById("box-edit")?.getBoundingClientRect().x);
+  check("... and the field of a new box opens there, where it was asked for", Math.abs(field - (pane.x + 3)) < 4, `${field} ${pane.x}`);
+  await page.keyboard.press("Escape");
+
+  // its buttons: half there, solid under the pointer and while the zoom changes
+  const solid = () => page.evaluate(() => +getComputedStyle(document.getElementById("zoom-pct")).opacity);
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.mouse.move(pane.x + 200, pane.y + 100); await page.waitForTimeout(1300);
+  check("the zoom buttons are at half opacity", (await solid()) === 0.5, String(await solid()));
+  await page.hover("#zoom-pct");
+  check("... solid under the pointer", (await solid()) === 1);
+  await page.mouse.move(pane.x + 200, pane.y + 100);
+  await wheel(pane.x + 200, pane.y + 100, 100, 1);
+  check("... and while the zoom changes", (await solid()) === 1);
+  await cljs(page, "(zoom-to! 1 false)");
+
   // closer never enters a box; each line keeps its zoom; what is written nowhere
   await page.click("#zoom-in");
   check("+ goes on over 100 %", (await z()) === 1.5 && (await cljs(page, '(line-name (active-line))')) === '"zoomtest"');
