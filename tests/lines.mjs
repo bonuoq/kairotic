@@ -604,4 +604,20 @@ export async function lines(page, check) {
   await cljs(page, "(back-line)"); await settle();
   check("... what is played inside comes out in main, whose boxes keep what they showed", (await cljs(page, "(second (last-shown :b953))")) === "15", await cljs(page, "(last-shown :b953)"));
   await cljs(page, "(delete :b951 :b952 :b953)");
+
+  // the ▶ on the tab of another line: its boxes, whose ids may be those of main, do not show what main's hold, and
+  // what they hold goes with them; and the same on the way back (#938)
+  await cljs(page, '(do (box :b971 "* 2" 40 2600) (box :b972 "number" 40 2660) (connect :b971 0 :b972 0))');
+  await cljs(page, "(send! :b971 4)"); await until(page, "(second (last-shown :b972))", "8");
+  await cljs(page, '(new-line "same ids")'); await settle();
+  await cljs(page, '(do (box :b970 "number" 40 20) (box :b971 "* 3" 40 80) (box :b972 "number" 40 140) (connect :b971 0 :b972 0))');
+  await cljs(page, "(send! :b970 5)"); await until(page, "(second (last-shown :b970))", "5");
+  await cljs(page, "(play-line)"); await settle();
+  check("another line played on its own with the engine stopped: its boxes do not show main's", (await cljs(page, "[(fid :b972) (last-shown :b972) (second (last-shown :b970))]")) === "[:b972 nil 5]", await cljs(page, "[(fid :b972) (last-shown :b972) (last-shown :b970)]"));
+  await cljs(page, "(send! :b971 4)"); await until(page, "(second (last-shown :b972))", "12");
+  await cljs(page, "(stop)"); await cljs(page, '(go-line "main")'); await settle();
+  await cljs(page, "(play)"); await settle();
+  check("... nor main's its, when main plays again", (await cljs(page, "[(fid :b972) (last-shown :b972)]")) === "[:b972 nil]", await cljs(page, "[(fid :b972) (last-shown :b972)]"));
+  await cljs(page, "(stop)");
+  await cljs(page, "(delete :b971 :b972)");
 }

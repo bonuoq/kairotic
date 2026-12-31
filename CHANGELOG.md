@@ -9,7 +9,12 @@
   note before the moment it started, and it went on for ever.
 - **Entering a line with the engine stopped no longer empties it** (#117, #650). With ▶ off, entering a `grove @`, `lab~ @` or `patch @` forgot what every box
   held: the `cac` boxes inside were empty, and so was main on the way back. Now it is as with ▶ on: the line is shown where its box uses it, with
-  what its boxes hold, and what is changed inside comes out in main.
+  what its boxes hold, and what is changed inside comes out in main. The ▶ on the tab of another line begins with what its own boxes
+  hold, never with what main's did under the same ids.
+- **`cac judge` goes on reading where a voice rests** (#323, `@kairotic/cac` 0.31.0). A silence in any voice where a note of the bass sounds stopped it (*a
+  note out of the key, or a voice silent*), even in what `cac inner` writes. Now the voices that sound are judged, by the same rules: nothing is
+  compared across a silence, a voice that comes in later does not begin the piece, and a chord is not asked to be whole of a voice that rests.
+  It says which voices are silent, and in how many units (`:silent` on outlet 1). A note out of the key is now said by its name, its voice and its unit.
 - **Motives that land, and leaps that adapt** (#342, #323; `@kairotic/cac` 0.30.0; Study 97). In `cac prelude`, and in `cac figuration` by motives, a voice no longer
   falls silent on a passing or an escaped note: it goes to the note of the next beat. In a phrase of figures the leaps may be of another size, the same way,
   as they are in the Orgelbüchlein when a motive comes again. Phrases of three and four beats come again as often as Bach's. The same melody and seed give another prelude than before.

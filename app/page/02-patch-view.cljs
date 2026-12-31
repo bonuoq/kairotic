@@ -1643,11 +1643,33 @@
     (js/requestAnimationFrame (fn [_] (live!)))))
 
 (declare play-data!)
+(declare reset-patch-state! refill-data! sent-shape)
+
+(defn hold-line!
+  "The engine holds line lid from now on, as its root. The boxes of two lines may share their ids, and a root's are known
+   by them alone: what the line before showed and held is forgotten, or the new one's boxes would show it. What the line
+   on screen holds goes with it to the name the engine knows it by now, and the data boxes send theirs again."
+  [lid]
+  (when (not= lid (engine-line))
+    (let [prefix (fn [] (let [s (name (eng/flat-id (view-prefix) :x))] (subs s 0 (dec (count s)))))
+          old (prefix) held (select-keys @eng/rt [:shows :states]) trees @live-trees [lines texts recomputes] @sent-shape
+          _ (swap! line-state assoc :playing lid)
+          new (prefix)
+          renamed (fn [k] (when (str/starts-with? (name k) old) (keyword (str new (subs (name k) (count old))))))
+          carried (fn [m] (into {} (for [[k v] m :let [k (renamed k)] :when k] [k v])))]
+      (reset-patch-state!)
+      (swap! eng/rt merge {:shows (carried (:shows held)) :states (carried (:states held))})
+      (reset! live-trees (carried trees))
+      ;; (they are not new there: emit-trees! would empty them)
+      (reset! sent-shape [(vec (for [[a o b i] lines :let [a (renamed a) b (renamed b)] :when (and a b)] [a o b i])) (carried texts) (carried recomputes)])
+      (refill-data!))))
+
 (defn play-from!
   "Starts the engine on line lid (it plays from now on, whatever tab is on screen: #117, decision 6)."
   [lid]
   (risky! "▶ play")
   (let [was-on (eng/running?)]
+    (hold-line! lid)
     (swap! line-state assoc :playing lid)
     (eng/start! engine-patch true)
     (transport-info!)
