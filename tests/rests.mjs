@@ -64,6 +64,20 @@ const two = R.fromNotes({ notes: line("c3 c3 b2 c3"), key: "C", voices: 2, style
 is("two voices, the upper one entering late", S.judge(R, two, codes(two, ["- e4 d4 e4"])).why === null, S.judge(R, two, codes(two, ["- e4 d4 e4"])).why);
 is("... its end still judged", /ends on an octave or a 3rd/.test(S.judge(R, two, codes(two, ["- e4 g4 g4"])).why || ""), S.judge(R, two, codes(two, ["- e4 g4 g4"])).why);
 
+// a melody given, four voices: its parallels with the bass are said, with or without a silence, and nothing else is asked of it
+const given = (bass, voices, style = "chorale-4") => {
+  const ob = R.fromNotes({ notes: line(bass), key: "C", voices: 4, style, soprano: line(voices[0]) }), x = codes(ob, voices);
+  return { kernel: ob.judge(x), under: S.under(R, ob, x, style), judged: S.judge(R, ob, x, { given: true }).why };
+};
+const clear = given("c3 f2 g2 c3", ["e4 f4 d4 e4", "c4 c4 b3 c4", "g3 a3 g3 g3"], "bach-4");
+is("a melody without parallels with the bass: the kernel's verdict", clear.under === clear.kernel && clear.judged === clear.kernel, JSON.stringify(clear));
+const oct = given("c3 d3 e3 c3", ["c5 d5 e5 e5", "g4 f4 g4 g4", "e4 a3 c4 c4"]);
+is("parallel octaves between the melody and the bass", /^unit 2: parallel octaves \(the soprano and the bass\)$/.test(oct.under) && oct.under === oct.judged, JSON.stringify(oct));
+const fifth = given("c3 d3 e3 c3", ["g4 a4 b4 g4", "e4 f4 g4 e4", "c4 d4 g3 c4"]);
+is("... and parallel 5ths, said before what comes later", /^unit 2: parallel 5ths \(the soprano and the bass\)$/.test(fifth.under), JSON.stringify(fifth));
+const leap = given("c3 f2 g2 c3", ["e4 c5 b4 c5", "c4 a4 g4 g4", "g3 f4 d4 e4"]);
+is("... its leaps, its beginning and its end stay its own", !/soprano and the bass/.test(leap.under || ""), JSON.stringify(leap));
+
 // a continuo whose right hand rests
 const vs = (s) => s.split(" ").map((p) => (p === "-" ? null : { midi: midi(p), name: p }));
 const cont = (top, middle) => C.judge(R, { soprano: null, top: vs(top), middle: vs(middle), bass: line("c3 b2 c3 c3"), key: "C", style: "continuo-2" });

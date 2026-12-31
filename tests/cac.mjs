@@ -143,7 +143,7 @@ export async function cac(page, check) {
       return until(page, `(:sub (second (last-shown ${jb})))`, (x) => re.test(x), 6000); };
     const a = await said(["e4 f4 d4 e4", "c4 - b3 c4", "g3 a3 g3 g3", "c3 f2 g2 c3"], /alto silent in 1/);
     check("cac judge: where a voice rests, the others are judged, and it says so", /alto silent in 1/.test(a) && !/out of the key/.test(a), a);
-    const b = await said(["g4 a4 g4 g4", "e4 - e4 e4", "c4 d4 c4 c4", "c3 d3 e3 c3"], /parallel octaves/);
+    const b = await said(["g4 f4 g4 g4", "e4 - e4 e4", "c4 d4 c4 c4", "c3 d3 e3 c3"], /parallel octaves/);
     check("... and finds the tenor's octaves with the bass while the alto rests", /unit 2: .*parallel octaves.*alto silent in 1/.test(b), b);
   }
   // cac judge with canon-2: two voices judged by the canon's rules, the notes that break one marked (:why); entering
@@ -682,5 +682,13 @@ export async function cac(page, check) {
     const held = await until(page, `(:hold (second (last-shown ${ops[3][0]})))`, (x) => x === '["veu" "bass"]');
     check("... and the melody still answers to its part, soprano", held === '["veu" "bass"]', held);
     await cljs(page, `(do ${[from, ...ops.flat()].map((b) => `(delete ${b})`).join(" ")})`);
+  }
+  // the parallels between the melody and the bass, in four voices: a melody given is not asked how it goes, but these are said
+  {
+    const j = (await cljs(page, '(box "cac judge" 13800 100)')).trim(), v = (name, ps) => `[:voice {:name "${name}"} ${ps.split(" ").map((p) => `[:note {:pitch "${p}" :dur 1}]`).join(" ")}]`;
+    await cljs(page, `(send! ${j} [:piece {:key "C"} ${v("soprano", "c5 d5 e5 e5")} ${v("alto", "g4 f4 g4 g4")} ${v("tenor", "e4 a3 c4 c4")} ${v("bass", "c3 d3 e3 c3")}])`);
+    const said = await until(page, `(str (:sub (second (last-shown ${j}))))`, (x) => /unit 2/.test(x), 20000);
+    check("cac judge: parallel octaves between the melody and the bass are said", /✗ unit 2: parallel octaves \(the soprano and the bass\)/.test(said), said);
+    await cljs(page, `(delete ${j})`);
   }
 }

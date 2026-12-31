@@ -30,11 +30,11 @@
 ;; (Analysis).
 (let [origins ["npm:@kairotic/rules@0.48.0/dist/rules.mjs" "kairotic/packages/rules/rules.mjs"]
       canon-origins ["npm:@kairotic/rules@0.48.0/dist/canon.mjs" "kairotic/packages/rules/canon.mjs"]
-      inner-origins ["npm:@kairotic/cac@0.32.0/dist/inner.mjs" "kairotic/packages/cac/inner.mjs"]
-      continuo-origins ["npm:@kairotic/cac@0.32.0/dist/continuo.mjs" "kairotic/packages/cac/continuo.mjs"]
-      figures-origins ["npm:@kairotic/cac@0.32.0/dist/figures.mjs" "kairotic/packages/cac/figures.mjs"]
-      rests-origins ["npm:@kairotic/cac@0.32.0/dist/rests.mjs" "kairotic/packages/cac/rests.mjs"]
-      aside-origins ["npm:@kairotic/cac@0.32.0/dist/aside.mjs" "kairotic/packages/cac/aside.mjs"]
+      inner-origins ["npm:@kairotic/cac@0.33.0/dist/inner.mjs" "kairotic/packages/cac/inner.mjs"]
+      continuo-origins ["npm:@kairotic/cac@0.33.0/dist/continuo.mjs" "kairotic/packages/cac/continuo.mjs"]
+      figures-origins ["npm:@kairotic/cac@0.33.0/dist/figures.mjs" "kairotic/packages/cac/figures.mjs"]
+      rests-origins ["npm:@kairotic/cac@0.33.0/dist/rests.mjs" "kairotic/packages/cac/rests.mjs"]
+      aside-origins ["npm:@kairotic/cac@0.33.0/dist/aside.mjs" "kairotic/packages/cac/aside.mjs"]
       ;; how long the page may count, and search when it cannot (ms): past them the page would freeze (a long bass
       ;; without figures in four parts takes minutes to count), so the box gives up counting and finds a realization
       ;; by search, or says it found none in time
@@ -1016,7 +1016,9 @@
                                            n (when count? (if (fn? (.-countWithin ob)) (.countWithin ob count-ms) (.count ob)))]
                                        {:ob ob :count (some-> n str) :module m
                                         ;; (a voice that rests: what sounds is judged, rests.mjs)
-                                        :rested (fn [R] (.judge (aget ms 3) m ob R #js {:given (boolean (some some? soprano))}))})))))))
+                                        :rested (fn [R] (.judge (aget ms 3) m ob R #js {:given (boolean (some some? soprano))}))
+                                        ;; (four voices, the highest taken as given: its parallels with the bass are looked at too)
+                                        :judged-under (when (and (= voices 4) (some some? soprano)) (fn [R] (.under (aget ms 3) m ob R (or sj js/undefined))))})))))))
            ;; the styles there are: each with its version, the parts it writes, what it extends
            :styles (fn [_ _box]
                      (-> (api/import-module origins)
@@ -1248,6 +1250,7 @@
                                      rested (when (and (nil? foreign) (some #(some nil? %) codes)) (js->clj ((:rested st) R) :keywordize-keys true))
                                      why (cond foreign (let [[i k e] foreign] (str "unit " (inc i) ": a note out of the key, " (or (:name e) (api/midi-name (:pitch e))) " (the " k ")"))
                                                rested (:why rested)
+                                               (:judged-under st) ((:judged-under st) R)
                                                :else (.judge ob R))
                                      chords (cond foreign nil rested (:chords rested) :else (some-> (.chords ob R) js->clj))
                                      silent (:silent rested)]
@@ -1343,7 +1346,7 @@
                   (= inlet :task)
                   (if (:error value)
                     {:state st :show {:main (str "cac " (name op)) :sub (str "✗ " (:error value))}}
-                    (again (assoc st :ob (:ob (:value value)) :rested (:rested (:value value)) :count (:count (:value value)))))
+                    (again (assoc st :ob (:ob (:value value)) :rested (:rested (:value value)) :judged-under (:judged-under (:value value)) :count (:count (:value value)))))
                   ;; (a change first: [:voices 3] is a vector with a keyword first, as a tree's node is)
                   over? (if (:tree st) (build (dissoc st :ob :bass-judge :continuo :drawn :sent) (:tree st)) {:state st})
                   ;; the continuo cac inner offers: sent when it is chosen (its row, [:choose 0] or [:choose "continuo"]), and

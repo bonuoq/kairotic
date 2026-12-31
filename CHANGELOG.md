@@ -7,6 +7,10 @@
   numbers move, and is gone along while it sounds. One page starts from Jung Hee Choi's *Tonecycle*.
 - **A polyphonic `faust~` stopped while a player feeds it no longer leaves a note on.** A player plays a little ahead, so ■ or `:stop` could release a
   note before the moment it started, and it went on for ever.
+- **`cac judge` hears the parallels between the melody and the bass** (#323, `@kairotic/cac` 0.33.0). In four voices the highest is taken as a melody
+  given and nothing was asked of it, so its parallel octaves and 5ths with the bass went by with a ✓. Now they are said, with their unit. How
+  it leaps, begins and ends is still its own. **What changes:** a passage with them goes from ✓ to ✗. Of 2,272 phrases of Bach's chorales, read by quarters,
+  16 have one; one of the 270 that kept every rule of `bach-4` no longer does.
 - **What you change by hand in a tree that came made stays when its layer is made again** (#650, #323). A `tree` box keeps the tree that came on its
   inlet, as it came, beside what you wrote in it. Ask `cac` for another cadence, and the ghost has the new layer with your notes on it: pitches,
   lengths, notes added or taken away, voices, attributes. Each has a pencil, ✎; ✎? where the layer now says another thing than when you wrote
