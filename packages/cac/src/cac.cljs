@@ -30,10 +30,11 @@
 ;; (Analysis).
 (let [origins ["npm:@kairotic/rules@0.48.0/dist/rules.mjs" "kairotic/packages/rules/rules.mjs"]
       canon-origins ["npm:@kairotic/rules@0.48.0/dist/canon.mjs" "kairotic/packages/rules/canon.mjs"]
-      inner-origins ["npm:@kairotic/cac@0.30.0/dist/inner.mjs" "kairotic/packages/cac/inner.mjs"]
-      continuo-origins ["npm:@kairotic/cac@0.30.0/dist/continuo.mjs" "kairotic/packages/cac/continuo.mjs"]
-      figures-origins ["npm:@kairotic/cac@0.30.0/dist/figures.mjs" "kairotic/packages/cac/figures.mjs"]
-      aside-origins ["npm:@kairotic/cac@0.30.0/dist/aside.mjs" "kairotic/packages/cac/aside.mjs"]
+      inner-origins ["npm:@kairotic/cac@0.31.0/dist/inner.mjs" "kairotic/packages/cac/inner.mjs"]
+      continuo-origins ["npm:@kairotic/cac@0.31.0/dist/continuo.mjs" "kairotic/packages/cac/continuo.mjs"]
+      figures-origins ["npm:@kairotic/cac@0.31.0/dist/figures.mjs" "kairotic/packages/cac/figures.mjs"]
+      rests-origins ["npm:@kairotic/cac@0.31.0/dist/rests.mjs" "kairotic/packages/cac/rests.mjs"]
+      aside-origins ["npm:@kairotic/cac@0.31.0/dist/aside.mjs" "kairotic/packages/cac/aside.mjs"]
       ;; how long the page may count, and search when it cannot (ms): past them the page would freeze (a long bass
       ;; without figures in four parts takes minutes to count), so the box gives up counting and finds a realization
       ;; by search, or says it found none in time
@@ -205,6 +206,9 @@
                                       [(into [:voice {:name "bass"}] (concat (bass-line ob bass (clj->js (mapv #(if (or (nil? %1) (and (signed? %2) (not (signed? %1)))) %2 %1) asked made))) end))]))))
       ;; what it warns of, or says: [{:note (the bass's, from 1) :voice :rule :why}]; and how many, in words
       notes-of-units (fn [ob xs] (mapv (fn [x] (-> x (assoc :note (inc (.-note (aget (.-units ob) (:unit x)))) :unit (inc (:unit x))))) xs))
+      ;; where voices rest, as cac judge says it: {"alto" [3 5]} (units from 1), and in words
+      from-1 (fn [silent] (into (sorted-map) (map (fn [[v ts]] [(name v) (mapv inc ts)]) silent)))
+      silences-said (fn [silent] (when (seq silent) (str " · " (str/join ", " (map (fn [[v ts]] (str (name v) " silent in " (count ts))) (sort-by (comp name key) silent))))))
       how-many (fn [n] (case n 0 "no warnings" 1 "1 warning" (str n " warnings")))
       ;; where nothing can go on, and why: d the kernel's dead end, for whoever wrote the bass (a person, or Claude)
       dead-words (fn [ob st d]
@@ -966,7 +970,7 @@
                                                                                       invert (assoc :invert (if (number? invert) [invert] invert)))))
                                                               :keywordize-keys true)}))))))
            :build (fn [{:keys [notes key voices fill count? style tree-style soprano hands]} _box]
-                    (-> (js/Promise.all #js [(api/import-module origins) (api/import-module continuo-origins) (api/import-module figures-origins)])
+                    (-> (js/Promise.all #js [(api/import-module origins) (api/import-module continuo-origins) (api/import-module figures-origins) (api/import-module rests-origins)])
                         (.then (fn [ms]
                                  ;; (a style written with its name is defined: from then on it may be named, and extended)
                                  ;; (the style the tree says, if it writes as many parts as there are now)
@@ -991,7 +995,9 @@
                                            _ (when count? (.sounding (aget ms 2) ob))
                                            ;; counted within count-ms (nil: too long to count here); judging needs no count
                                            n (when count? (if (fn? (.-countWithin ob)) (.countWithin ob count-ms) (.count ob)))]
-                                       {:ob ob :count (some-> n str) :module m})))))))
+                                       {:ob ob :count (some-> n str) :module m
+                                        ;; (a voice that rests: what sounds is judged, rests.mjs)
+                                        :rested (fn [R] (.judge (aget ms 3) m ob R #js {:given (boolean (some some? soprano))}))})))))))
            ;; the styles there are: each with its version, the parts it writes, what it extends
            :styles (fn [_ _box]
                      (-> (api/import-module origins)
@@ -1215,12 +1221,19 @@
                                (let [ks (kernel-keys (:n st))
                                      ;; each upper voice, at the start of each unit: the note sounding then (at)
                                      ;; (where the bass rests there is no unit: nothing is judged there)
-                                     codes (mapv (fn [ns] (mapv (fn [x] (some->> (at ns (:t x)) :pitch (.code ob))) (units-of (:bass st)))) (:uppers st))
+                                     heard (mapv (fn [ns] (mapv #(at ns (:t %)) (units-of (:bass st)))) (:uppers st))
+                                     codes (mapv (fn [es] (mapv #(some->> % :pitch (.code ob)) es)) heard)
                                      R (clj->js (zipmap (reverse ks) codes))
-                                     why (if (some #(some nil? %) codes) "a note out of the key, or a voice silent" (.judge ob R))
-                                     chords (when-not (some #(some nil? %) codes) (.chords ob R))]
-                                 {:state st :show {:main (str "cac judge" (when-let [s (some-> (.-style ob) .-style)] (str " · " s))) :sub (if why (str "✗ " why) "✓ by the rules")}
-                                  :out [[1 {:ok (nil? why) :style (style-name ob) :why why :chords (some-> chords js->clj)}]]})
+                                     ;; a note the key does not have is said; where a voice rests, the others are judged
+                                     foreign (first (sort-by first (for [[k es cs] (map vector (reverse ks) heard codes) [i e c] (map vector (range) es cs) :when (and e (nil? c))] [i k e])))
+                                     rested (when (and (nil? foreign) (some #(some nil? %) codes)) (js->clj ((:rested st) R) :keywordize-keys true))
+                                     why (cond foreign (let [[i k e] foreign] (str "unit " (inc i) ": a note out of the key, " (or (:name e) (api/midi-name (:pitch e))) " (the " k ")"))
+                                               rested (:why rested)
+                                               :else (.judge ob R))
+                                     chords (cond foreign nil rested (:chords rested) :else (some-> (.chords ob R) js->clj))
+                                     silent (:silent rested)]
+                                 {:state st :show {:main (str "cac judge" (when-let [s (some-> (.-style ob) .-style)] (str " · " s))) :sub (str (if why (str "✗ " why) "✓ by the rules") (silences-said silent))}
+                                  :out [[1 (cond-> {:ok (nil? why) :style (style-name ob) :why why :chords chords} (seq silent) (assoc :silent (from-1 silent)))]]})
                                :else
                                (let [r (rng (:seed st 1))
                                      ;; not counted (too many): found by search — :any with more chance in its order
@@ -1296,14 +1309,14 @@
                   ;; voices written again with each :why on its note
                   (and (= inlet :task) (:continuo (:value value))) (again (assoc st :continuo (:continuo (:value value))))
                   (and (= inlet :task) (:judged (:value value)))
-                  (let [{:keys [ok why warnings facts chords style version]} (:judged (:value value)) bass (:bass st) us (units-of bass)
+                  (let [{:keys [ok why warnings facts chords style version silent]} (:judged (:value value)) bass (:bass st) us (units-of bass)
                         nth-note (vec (mapcat (fn [i nt] (repeat (:units nt) (inc i))) (range) (:notes bass)))
                         out-of (fn [xs] (mapv #(assoc % :note (nth nth-note (:unit %)) :unit (inc (:unit %))) xs))
                         hands (reverse (remove #(= % (:melody st)) (:uppers st)))
                         voices (concat (when (:melody st) [["melody" (:melody st)]]) (map vector ["right hand 1" "right hand 2"] hands) [["bass" (:notes bass)]])]
                     {:state st
-                     :show {:main (str "cac judge · " style) :sub (if ok (str "✓ by the rules · " (how-many (count warnings))) (str "✗ " why))}
-                     :out [[1 {:ok ok :style (str style (when version (str " " version))) :why why :warnings (out-of warnings) :facts (out-of facts) :chords chords}]
+                     :show {:main (str "cac judge · " style) :sub (if ok (str "✓ by the rules · " (how-many (count warnings)) (silences-said silent)) (str "✗ " why (silences-said silent)))}
+                     :out [[1 {:ok ok :style (str style (when version (str " " version))) :why why :warnings (out-of warnings) :facts (out-of facts) :chords chords :silent (from-1 silent)}]
                            [0 (into [:piece (merge {:style (or (style-of st args) (tree-style (:tree st)))} (select-keys (api/tree-attrs (:tree st)) [:key]))]
                                     (map (fn [[nm ns]] (with-whys (into [:voice {:name nm}] (given-line (if (= nm "bass") (map #(cond-> (assoc % :pitch (:midi %)) (:key %) (assoc :local (:key %)) (nil? (:fig %)) (dissoc :fig)) ns) ns) (:u bass) (tree-end (:tree st))))
                                                                   us (filter #(= nm (:voice %)) warnings)))
@@ -1311,7 +1324,7 @@
                   (= inlet :task)
                   (if (:error value)
                     {:state st :show {:main (str "cac " (name op)) :sub (str "✗ " (:error value))}}
-                    (again (assoc st :ob (:ob (:value value)) :count (:count (:value value)))))
+                    (again (assoc st :ob (:ob (:value value)) :rested (:rested (:value value)) :count (:count (:value value)))))
                   ;; (a change first: [:voices 3] is a vector with a keyword first, as a tree's node is)
                   over? (if (:tree st) (build (dissoc st :ob :bass-judge :continuo :drawn :sent) (:tree st)) {:state st})
                   ;; the continuo cac inner offers: sent when it is chosen (its row, [:choose 0] or [:choose "continuo"]), and
