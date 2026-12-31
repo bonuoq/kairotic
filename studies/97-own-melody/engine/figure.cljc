@@ -111,7 +111,7 @@
                       ns (when (some? (:fifths y)) (m/judged B (.slice steps 0 -1) y hits (if (== v 3) [0] [0 3])))]
                   (when (and ns (empty? hits))
                     (let [ms (mapv (fn [n] (:midi n)) (.slice ns 1))]
-                      (.push out {:voice v :from s0 :to to :moves moves :lo (reduce min 999 ms) :hi (reduce max 0 ms) :last (.at ms -1) :come (js/Math.abs (or come 0))}))))))))))
+                      (.push out {:voice v :from s0 :to to :moves moves :lo (reduce min 999 ms) :hi (reduce max 0 ms) :last (.at ms -1) :open (nil? (aget has (mod (.at steps -2) 7))) :late late :strain (or (:strain f) 0) :come (js/Math.abs (or come 0))}))))))))))
     out))
 
 (defn fits
@@ -157,7 +157,7 @@
                   (doseq [g (or (aget by (str v " " (if (== v 3) (:low-step here) (nth (:s a) v)) " " (if (== v 3) (:low-step next) (nth (:s b) v)))) [])]
                     (when (and (or (== v 1) (> (aget am 1) (:hi g)) (== v 3)) (or (== v 2) (< (aget am 2) (:lo g)) (== v 3)) (or (not (== v 3)) (> (aget am 2) (:hi g)))
                                (every? (fn [u] (or (== u v) (== (aget am u) (aget bm u)) (== (:last g) (aget bm v)) (let [x (perfect (:last g) (aget am u))] (or (== x -1) (not (== x (perfect (aget bm v) (aget bm u)))))))) [1 2]))
-                      (let [c (+ base (if (== v 1) 0 (nth ways 1)) (if (== v 2) 0 (nth ways 2)) (* 0.25 (:come g)) (if (== v 3) 0.5 0) (if (== (:from g) (:to g)) returns 0)) k (+ (* 4 (:figure g)) v) had (aget best k)]
+                      (let [c (+ base (if (== v 1) 0 (nth ways 1)) (if (== v 2) 0 (nth ways 2)) (:strain g) (* 0.25 (:come g)) (if (== v 3) 0.5 0) (if (== (:from g) (:to g)) returns 0)) k (+ (* 4 (:figure g)) v) had (aget best k)]
                         (when (or (nil? had) (< c (:cost had))) (aset best k {:cost c :go g}))))))
                 (doseq [x (js/Object.values best)] (put ia ib (:cost x) (:figure (:go x)) (:go x)))))))))
     {:a A :b B :cost cost :figure figure :go go :size (count bs)}))
@@ -168,20 +168,23 @@
 (defn- walk
   "The cheapest way, with what each figure is worth on each beat: the crossings taken, one a beat, or nil. orders: the phrases of figures; each beat in one is worth `bonus` more. {:way [crossing] :in [state after the beat]}"
   [beats first-costs worth orders bonus kin]
-  (let [n (count beats) back [] long (reduce max 1 (map count orders)) S (inc (* (count orders) 3 long)) state (fn [o v p] (+ 1 (* (+ (* o 3) (dec v)) long) p))]
+  (let [n (count beats) back [] long (reduce max 1 (map count orders)) places (inc (* (count orders) 3 long)) S (* 4 places) state (fn [o v p] (+ 1 (* (+ (* o 3) (dec v)) long) p))]
     (loop [q 0 now (vec (mapcat (fn [c] (into [c] (.fill (js/Array. (dec S)) js/Infinity))) first-costs))]
       (if (== q n)
-        (let [end (reduce (fn [b i] (if (< (aget now i) (aget now b)) i b)) 0 (range 0 (count now) S))]
+        (let [end (reduce (fn [b i] (if (and (< (mod i S) 4) (< (aget now i) (aget now b))) i b)) 0 (range (count now)))]
           (when (js/Number.isFinite (aget now end))
             (loop [q (dec n) at end way [] in []]
               (if (< q 0) {:way (vec (.reverse way)) :in (vec (.reverse in))}
-                  (let [[from came] (aget back q) k (aget from at)] (.push way k) (.push in (mod at S)) (recur (dec q) (+ (* S (aget (:a (nth beats q)) k)) (aget came at)) way in))))))
+                  (let [[from came] (aget back q) k (aget from at)] (.push way k) (.push in (js/Math.floor (/ (mod at S) 4))) (recur (dec q) (+ (* S (aget (:a (nth beats q)) k)) (aget came at)) way in))))))
         (let [X (nth beats q) A (:a X) B (:b X) C (:cost X) F (:figure X) go (:go X) w (worth q) size (* S (:size X)) then (.fill (js/Array. size) js/Infinity) from (.fill (js/Array. size) -1) came (.fill (js/Array. size) 0) m (count A)
-              reach (fn [k c s0 s1] (let [b (+ (* S (aget B k)) s1)] (when (< c (aget then b)) (aset then b c) (aset from b k) (aset came b s0))))]
+              
+              ;; the best way to a crossing from a place in the phrases. A state is a place and the voice that ended its beat on a note foreign to the chord, or 0: that voice has to land, so no figure that would begin again on the same note after a rest
+              best (fn [k s0] (let [g (aget go k) shut (if (and g (:late g) (== (:come g) 0)) (:voice g) -1) a (+ (* S (aget A k)) (* 4 s0))] (loop [i 0 b -1] (if (== i 4) b (recur (inc i) (if (and (not (== i shut)) (js/Number.isFinite (aget now (+ a i))) (or (< b 0) (< (aget now (+ a i)) (aget now (+ a b))))) i b))))))
+              reach (fn [k worth s0 s1] (let [o (best k s0)] (when (>= o 0) (let [c (- (+ (aget now (+ (* S (aget A k)) (* 4 s0) o)) (aget C k)) worth) g (aget go k) b (+ (* S (aget B k)) (* 4 s1) (if (and g (:open g)) (:voice g) 0))] (when (< c (aget then b)) (aset then b c) (aset from b k) (aset came b (+ (* 4 s0) o)))))))]
           (loop [k 0]
             (when (< k m)
-              (let [x (aget F k) n-f (count w) own (< x n-f) f (if own x (- x n-f)) a (* S (aget A k)) c (aget C k) mine (if (< f 0) 0 (if own (aget w f) (- kin)))]
-                (when (and own (js/Number.isFinite (aget now a))) (reach k (- (+ (aget now a) c) mine) 0 0))
+              (let [x (aget F k) n-f (count w) own (< x n-f) f (if own x (- x n-f)) mine (if (< f 0) 0 (if own (aget w f) (- kin)))]
+                (when own (reach k mine 0 0))
                 (when (>= f 0)
                   (let [v (:voice (aget go k))]
                     (loop [o 0]
@@ -190,17 +193,23 @@
                           (loop [p 0]
                             (when (< p L)
                               (when (and (== (aget order p) f) (not (and (== (aget order (inc p)) f) (== (:from (aget go k)) (:to (aget go k))))))
-                                (let [s0 (if (== p 0) 0 (state o v (dec p))) x (aget now (+ a s0))]
-                                  (when (js/Number.isFinite x) (reach k (- (+ x c) mine bonus) s0 (if (== p (dec L)) 0 (state o v p))))))
+                                (reach k (+ mine bonus) (if (== p 0) 0 (state o v (dec p))) (if (== p (dec L)) 0 (state o v p))))
                               (recur (inc p)))))
                         (recur (inc o)))))))
               (recur (inc k))))
           (.push back [from came]) (recur (inc q) then))))))
 
-(defn kin-of "A figure as a phrase can have it where it does not go as it is: it leaves for another note, or one of its moves is a step longer or shorter, the same way; never so that it lands on the note it left." [f]
-  (let [ms (:moves f) n (count ms) out [] add (fn [xs] (when (not (some (fn [y] (== (:id y) (id-of (:pattern f) xs))) out)) (let [y (read-figure (id-of (:pattern f) xs) (count (:pattern f)))] (when (and (not (:why y)) (not (== (:id y) (:id f))) (not (home? y))) (.push out y)))))]
-    (doseq [last [1 -1 2 -2 3 -3 4 -4]] (add (assoc ms (dec n) last)))
-    (doseq [i (range (dec n)) d [1 -1]] (let [x (+ (nth ms i) d)] (when (> (* x (nth ms i)) 0) (add (assoc ms i x)))))
+(def STRAINS "What it costs more that a figure in a phrase has a step made a 3rd, or goes on to the next beat the other way: its leaps are free." {:step 1 :way 0.5})
+(defn kin-of
+  "A figure as a phrase can have it where it does not go as it is: its leaps, a 3rd or more, are of another size, the same way, and it leaves for another note; or, at a cost (`:strain`), one of its steps is a 3rd. It
+   never lands on the note it left. (Of the figures with a leap that come again in a prelude of the Orgelbüchlein with other sizes, 85 % have changed only leaps; a step inside a figure keeps its size 89 times in 100, a 3rd 67, a wider leap 49.)"
+  [f]
+  (let [ms (:moves f) n (count ms) end (nth ms (dec n)) out []
+        add (fn [xs strain] (let [y (read-figure (id-of (:pattern f) xs) (count (:pattern f))) strain (+ strain (if (> (* end (.at xs -1)) 0) 0 (:way STRAINS)))]
+                              (when (and (not (:why y)) (not (== (:id y) (:id f))) (not (home? y)) (not (some (fn [x] (== (:id x) (:id y))) out))) (.push out (assoc y :strain strain)))))
+        lands [end 1 -1 2 -2 3 -3 4 -4] sizes (fn [x] (if (>= (js/Math.abs x) 2) (mapv (fn [d] (* d (js/Math.sign x))) [1 2 3 4 5 7]) [x])) inner (.slice ms 0 -1)]
+    (doseq [xs (reduce (fn [acc x] (vec (mapcat (fn [had] (mapv (fn [d] (conj had d)) (sizes x))) acc))) [[]] inner) last lands] (add (conj xs last) 0))
+    (doseq [[i x] (map-indexed vector inner)] (when (== (js/Math.abs x) 1) (add (assoc ms i (* 2 x)) (:step STRAINS))))
     out))
 (def LONG "How many beats a phrase of figures lasts, unless it is written by hand." 4)
 (def BONUS "What each beat of a phrase is worth more; set on seven chorales that are not in the measure (README)." 3)
@@ -209,18 +218,21 @@
 (defn- phrases-in "Where the phrases are: [{:from (a beat) :voice}]. in: the walk's state after each beat." [in lead]
   (vec (keep (fn [q] (when (and (> (nth in q) 0) (or (== q 0) (== (nth in (dec q)) 0))) {:from q :voice (:voice (nth lead q))})) (range (count in)))))
 (defn orders-of
-  "The phrases of figures there could be, those that go in the most places first: [{:order [a figure's place] :on (how many times it goes, one after another)}]. The first figure is in every one, and another; none
-   says twice running a figure that lands on the note it left, nor one that begins late, nor a figure, another and the first again, which would come back to its notes."
+  "The phrases of figures there could be, those that go in the most places first: [{:order [a figure's place] :on (how many times it goes, one after another)}]. The first figure is in every one, more often than any other (or as often,
+   where there is no such order that goes twice), as it is the commonest in a piece; none says twice running a figure that lands on the note it left, nor one that begins late, nor a figure, another and the first again, which would come back to its notes."
   [goes figs end long]
-  (let [n (count figs) late (mapv (fn [f] (p/late? (:pattern f))) figs) tos (mapv (fn [gs] (let [by {}] (doseq [[f xs] (map-indexed vector gs) g xs] (let [k (str f " " (:voice g) " " (:from g))] (.add (or (aget by k) (aset by k (js/Set.))) (:to g)))) by)) goes)
+  (let [n (count figs) late (mapv (fn [f] (p/late? (:pattern f))) figs) tos (mapv (fn [gs] (let [by {}] (doseq [[f xs] (map-indexed vector gs) g xs] (doseq [k (into [(str f " " (:voice g) " " (:from g))] (if (and (:late g) (== (:come g) 0)) [] [(str f " " (:voice g) " " (+ (:from g) 0.5))]))] (.add (or (aget by k) (aset by k (js/Set.))) (+ (:to g) (if (:open g) 0.5 0))))) by)) goes)
         froms (mapv (fn [gs] (let [by {}] (doseq [[f xs] (map-indexed vector gs) g xs] (let [k (str f " " (:voice g))] (.add (or (aget by k) (aset by k (js/Set.))) (:from g)))) by)) goes)
         goes-on (fn [order q v] (loop [p 0 at (get (nth froms q) (str (nth order 0) " " v))]
                                   (cond (or (nil? at) (== (.-size at) 0)) false (== p (count order)) true
-                                        :else (let [next (js/Set.)] (doseq [s at t (or (get (nth tos (+ q p)) (str (nth order p) " " v " " s)) [])] (.add next t)) (recur (inc p) next)))))
+                                        :else (let [next (js/Set.)]   ; (a half more: it ended on a note foreign to the chord, which can not be followed by a rest)
+                                                (doseq [s at t (or (get (nth tos (+ q p)) (str (nth order p) " " v " " s)) [])] (.add next t)) (recur (inc p) next)))))
         all (loop [i 0 acc [[]]] (if (== i long) acc (recur (inc i) (vec (mapcat (fn [o] (mapv (fn [f] (conj o f)) (range n))) acc)))))
-        good (filterv (fn [o] (and (.includes o 0) (> (.-size (js/Set. o)) 1) (every? (fn [i] (not (and (nth late (nth o i)) (nth late (nth o (mod (inc i) long)))))) (range long)) (every? (fn [i] (or (== (nth o i) (nth o (inc i))) (not (== (nth o i) (nth o (+ i 2)))))) (range (- long 2))))) all)
+        often (fn [o f] (count (filterv (fn [x] (== x f)) o)))
+        good (filterv (fn [o] (and (.includes o 0) (> (.-size (js/Set. o)) 1) (every? (fn [f] (<= (often o f) (often o 0))) (range 1 n)) (every? (fn [i] (not (and (nth late (nth o i)) (nth late (nth o (mod (inc i) long)))))) (range long)) (every? (fn [i] (or (== (nth o i) (nth o (inc i))) (not (== (nth o i) (nth o (+ i 2)))))) (range (- long 2))))) all)
         times (fn [o] (loop [q 0 k 0] (if (> (+ q long) end) k (if (some (fn [v] (goes-on o q v)) [1 2 3]) (recur (+ q long) (inc k)) (recur (inc q) k)))))]
-    (vec (sort-by (fn [x] (- (:on x))) (mapv (fn [o] {:order o :on (times o)}) good)))))
+    (let [found (vec (sort-by (fn [x] (- (:on x))) (mapv (fn [o] {:order o :on (times o)}) good))) main (filterv (fn [x] (every? (fn [f] (< (often (:order x) f) (often (:order x) 0))) (range 1 n))) found)]
+      (if (some (fn [x] (> (:on x) 1)) main) main found))))
 
 (defn parts-of "On how many beats each of some figures is to lead." [n beats amount]
   (let [ps (.slice PARTS 0 n) all (reduce + 0 ps)] (mapv (fn [x] (/ (* beats (get amounts amount) x) all)) ps)))
