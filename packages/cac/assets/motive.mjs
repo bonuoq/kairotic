@@ -2952,12 +2952,25 @@ var of_which = function(Ms, moves, late) {
   }), null, map_indexed(vector, Ms));
 };
 var note_at = function(line, at) {
-  return some((function(n) {
-    if (get(n, "at") <= at && ends(n) > at) {
-      return n;
+  const k_1 = count(line);
+  let i_2 = 0;
+  while (true) {
+    if (i_2 < k_1) {
+      const n_3 = line[i_2];
+      if (n_3.at <= at && ends(n_3) > at) {
+        return n_3;
+      } else {
+        let G__4 = i_2 + 1;
+        i_2 = G__4;
+        continue;
+      }
+      ;
     }
     ;
-  }), line);
+    ;
+    break;
+  }
+  ;
 };
 var pc_perfect = function(a, b) {
   const d_1 = mod(a - b, 12);
@@ -4871,31 +4884,28 @@ var world3 = function(P, r, pins, how) {
       return Boolean(truth_(a_180) ? truth_(b_181) ? !(get(a_180, "midi") == null) && get(a_180, "midi") === get(b_181, "midi") : b_181 : a_180);
     }), [0, 1, 2, 3]);
   }), range(count(beats_159)));
-  const stuck_at_182 = (function(q, x, y) {
+  const bare_182 = (function(t) {
+    return filterv((function(s) {
+      return !(s === "");
+    }), mapv((function(s) {
+      return s.slice(0, s.lastIndexOf(" "));
+    }), get(t, "says").split(" + ")));
+  });
+  const stuck_at_183 = (function(q, x, y) {
     if (get(how, "same") === false) {
       return 1;
     } else {
-      const bare_183 = (function(t) {
-        return mapv((function(s) {
-          return s.slice(0, s.lastIndexOf(" "));
-        }), get(t, "says").split(" + "));
-      });
-      const now_184 = bare_183(x);
-      const then_185 = bare_183(y);
-      if (truth_(some((function(s) {
-        if (!(s === "")) {
-          const and_186_187 = then_185.includes(s);
-          if (truth_(and_186_187)) {
-            return nth(nth(stands_179, q), Number(nth(s, 0)));
-          } else {
-            return and_186_187;
-          }
-          ;
+      const now_184 = x.bare;
+      const then_185 = y.bare;
+      if (truth_(now_184.some((function(s) {
+        const and_186_187 = then_185.includes(s);
+        if (truth_(and_186_187)) {
+          return stands_179[q][Number(s[0])];
         } else {
-          return false;
+          return and_186_187;
         }
         ;
-      }), now_184))) {
+      })))) {
         return SAME;
       } else {
         return 1;
@@ -4935,35 +4945,39 @@ var world3 = function(P, r, pins, how) {
     }), [f, get(f, "with")])).join("");
   });
   const cut_at_192 = (function(x, y) {
-    if (truth_(some((function(v) {
-      return get(x, "open").includes(v);
-    }), get(y, "again").split("")))) {
-      return CUT;
-    } else {
+    if (y.again === "" || x.open === "") {
       return 1;
+    } else {
+      if (truth_(some((function(v) {
+        return x.open.includes(v);
+      }), y.again.split("")))) {
+        return CUT;
+      } else {
+        return 1;
+      }
     }
     ;
   });
   const turn_193 = (function(x, y) {
-    if (get(x, "voice") === 0 || get(y, "voice") === 0) {
+    if (x.voice === 0 || y.voice === 0) {
       return 1;
     } else {
-      return (get(x, "says") === get(y, "says") ? again_the_same : 1) * (get(x, "late") > 0 && get(x, "late") === get(y, "late") ? late_again : 1) * (truth_((() => {
-        const or_194_195 = get(x, "free");
+      return (x.says === y.says ? again_the_same : 1) * (x.late > 0 && x.late === y.late ? late_again : 1) * (truth_((() => {
+        const or_194_195 = x.free;
         if (truth_(or_194_195)) {
           return or_194_195;
         } else {
-          return get(y, "free");
+          return y.free;
         }
         ;
       })()) ? 0.6 : (() => {
-        const v_196 = get(x, "voice");
-        const w_197 = get(x, "with");
-        const v2_198 = get(y, "voice");
-        const w2_199 = get(y, "with");
+        const v_196 = x.voice;
+        const w_197 = x.with;
+        const v2_198 = y.voice;
+        const w2_199 = y.with;
         return again_178(w_197 > 0 && w2_199 > 0 ? both_go_on : goes_on, v_196, v2_198, (function(v) {
           return nth(in_voice, v);
-        })) * again_178(keeps_177, get(x, "rhythm"), get(y, "rhythm"), (function(rh) {
+        })) * again_178(keeps_177, x.rhythm, y.rhythm, (function(rh) {
           const or_200_201 = get(get(manner_10, "rhythms"), rh);
           if (truth_(or_200_201)) {
             return or_200_201;
@@ -4988,7 +5002,7 @@ var world3 = function(P, r, pins, how) {
         g_209["weight"] = get(g_209, "weight") + get(f_205, "weight");
         get(g_209, "figures").push(f_205);
       } else {
-        by_203.set(k_208, { "told": get(f_205, "told"), "open": o_206, "again": again_207, "weight": get(f_205, "weight"), "figures": [f_205] });
+        by_203.set(k_208, { "told": get(f_205, "told"), "bare": bare_182(get(f_205, "told")), "open": o_206, "again": again_207, "weight": get(f_205, "weight"), "figures": [f_205] });
       }
     }
     ;
@@ -5007,23 +5021,25 @@ var world3 = function(P, r, pins, how) {
     }), gs);
   });
   const facing_214 = mapv((function(q) {
-    return mapv((function(a) {
-      return mapv((function(b) {
-        return cut_at_192(a, b) * stuck_at_182(q, get(a, "told"), get(b, "told")) * turn_193(get(a, "told"), get(b, "told"));
-      }), nth(groups_202, q + 1));
-    }), nth(groups_202, q));
+    const then_215 = nth(groups_202, q + 1);
+    return nth(groups_202, q).map((function(a) {
+      const x_216 = get(a, "told");
+      return then_215.map((function(b) {
+        return cut_at_192(a, b) * stuck_at_183(q, a, b) * turn_193(x_216, b.told);
+      }));
+    }));
   }), range(n_210 - 1));
-  const sum_over_215 = (function(k, f) {
-    let i_216 = 0;
-    let s_217 = 0;
+  const sum_over_217 = (function(k, f) {
+    let i_218 = 0;
+    let s_219 = 0;
     while (true) {
-      if (i_216 === k) {
-        return s_217;
+      if (i_218 === k) {
+        return s_219;
       } else {
-        let G__218 = i_216 + 1;
-        let G__219 = s_217 + f(i_216);
-        i_216 = G__218;
-        s_217 = G__219;
+        let G__220 = i_218 + 1;
+        let G__221 = s_219 + f(i_218);
+        i_218 = G__220;
+        s_219 = G__221;
         continue;
       }
       ;
@@ -5032,24 +5048,24 @@ var world3 = function(P, r, pins, how) {
     }
     ;
   });
-  const after_220 = (() => {
-    let q_221 = n_210 - 2;
-    let acc_222 = [ones_213(nth(groups_202, n_210 - 1))];
+  const after_222 = (() => {
+    let q_223 = n_210 - 2;
+    let acc_224 = [ones_213(nth(groups_202, n_210 - 1))];
     while (true) {
-      if (q_221 < 0) {
-        return acc_222;
+      if (q_223 < 0) {
+        return acc_224;
       } else {
-        const next_223 = nth(groups_202, q_221 + 1);
-        const then_224 = nth(acc_222, 0);
-        const k_225 = count(next_223);
-        let G__226 = q_221 - 1;
-        let G__227 = into([scaled_211(mapv((function(row2) {
-          return sum_over_215(k_225, (function(i) {
-            return row2[i] * get(next_223[i], "weight") * then_224[i];
+        const next_225 = nth(groups_202, q_223 + 1);
+        const then_226 = nth(acc_224, 0);
+        const k_227 = count(next_225);
+        let G__228 = q_223 - 1;
+        let G__229 = into([scaled_211(mapv((function(row2) {
+          return sum_over_217(k_227, (function(i) {
+            return row2[i] * get(next_225[i], "weight") * then_226[i];
           }));
-        }), nth(facing_214, q_221)))], acc_222);
-        q_221 = G__226;
-        acc_222 = G__227;
+        }), nth(facing_214, q_223)))], acc_224);
+        q_223 = G__228;
+        acc_224 = G__229;
         continue;
       }
       ;
@@ -5057,25 +5073,25 @@ var world3 = function(P, r, pins, how) {
       break;
     }
   })();
-  const before_228 = (() => {
-    let q_229 = 1;
-    let acc_230 = [ones_213(nth(groups_202, 0))];
+  const before_230 = (() => {
+    let q_231 = 1;
+    let acc_232 = [ones_213(nth(groups_202, 0))];
     while (true) {
-      if (q_229 === n_210) {
-        return acc_230;
+      if (q_231 === n_210) {
+        return acc_232;
       } else {
-        const past_231 = nth(groups_202, q_229 - 1);
-        const then_232 = nth(acc_230, q_229 - 1);
-        const rows_233 = nth(facing_214, q_229 - 1);
-        const k_234 = count(past_231);
-        let G__235 = q_229 + 1;
-        let G__236 = conj(acc_230, scaled_211(mapv((function(j) {
-          return sum_over_215(k_234, (function(i) {
-            return rows_233[i][j] * get(past_231[i], "weight") * then_232[i];
+        const past_233 = nth(groups_202, q_231 - 1);
+        const then_234 = nth(acc_232, q_231 - 1);
+        const rows_235 = nth(facing_214, q_231 - 1);
+        const k_236 = count(past_233);
+        let G__237 = q_231 + 1;
+        let G__238 = conj(acc_232, scaled_211(mapv((function(j) {
+          return sum_over_217(k_236, (function(i) {
+            return rows_235[i][j] * get(past_233[i], "weight") * then_234[i];
           }));
-        }), range(count(nth(groups_202, q_229))))));
-        q_229 = G__235;
-        acc_230 = G__236;
+        }), range(count(nth(groups_202, q_231))))));
+        q_231 = G__237;
+        acc_232 = G__238;
         continue;
       }
       ;
@@ -5083,22 +5099,22 @@ var world3 = function(P, r, pins, how) {
       break;
     }
   })();
-  return { "motives": Ms_5, "used": used_7, "beats": beats_159, "groups": groups_202, "facing": facing_214, "after": after_220, "count": reduce((function(a, fs) {
+  return { "motives": Ms_5, "used": used_7, "beats": beats_159, "groups": groups_202, "facing": facing_214, "after": after_222, "count": reduce((function(a, fs) {
     return a * max(1, count(fs) - (get(manner_10, "still") > 0 ? 0 : 1));
   }), 1, beats_159), "through": mapv((function(q) {
-    const xs_237 = vec(mapcat((function(g, a, b) {
+    const xs_239 = vec(mapcat((function(g, a, b) {
       return mapv((function(f) {
         return assoc(f, "mass", get(f, "weight") * a * b);
       }), get(g, "figures"));
-    }), nth(groups_202, q), nth(before_228, q), nth(after_220, q)));
-    const all_238 = reduce((function(a, x) {
+    }), nth(groups_202, q), nth(before_230, q), nth(after_222, q)));
+    const all_240 = reduce((function(a, x) {
       return a + get(x, "mass");
-    }), 0, xs_237);
+    }), 0, xs_239);
     return vec(sort_by((function(f) {
       return -get(f, "mass");
     }), mapv((function(x) {
-      return assoc(x, "mass", get(x, "mass") / all_238);
-    }), xs_237)));
+      return assoc(x, "mass", get(x, "mass") / all_240);
+    }), xs_239)));
   }), range(n_210)) };
 };
 var draw2 = function(W, rnd) {

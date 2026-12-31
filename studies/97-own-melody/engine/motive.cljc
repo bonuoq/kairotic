@@ -121,7 +121,8 @@
               (if (and x (or (nil? best) (< (rank x) (rank best)))) x best)))
           nil (map-indexed vector Ms)))
 
-(defn note-at "The note of a line that sounds at a time." [line at] (some (fn [n] (when (and (<= (:at n) at) (> (p/ends n) at)) n)) line))
+(defn note-at "The note of a line that sounds at a time." [line at]   ; (asked for thousands of times: a plain loop)
+  (let [k (count line)] (loop [i 0] (when (< i k) (let [n (aget line i)] (if (and (<= (.-at n) at) (> (p/ends n) at)) n (recur (inc i))))))))
 (defn- pc-perfect [a b] (let [d (mod (- a b) 12)] (if (or (== d 0) (== d 7)) d -1)))
 (defn- consonant? [a b] (.includes [0 3 4 5 7 8 9] (mod (- a b) 12)))
 
@@ -494,22 +495,23 @@
         keeps (:keeps manner) again (fn [much a b share] (+ (- 1 much) (if (== a b) (/ much (share b)) 0)))
         ;; the voices whose note is the same on beat q and on the next
         stands (mapv (fn [q] (mapv (fn [v] (let [a (note-at (nth (:lines r) v) (* l/BEAT q)) b (note-at (nth (:lines r) v) (* l/BEAT (inc q)))] (js/Boolean (and a b (some? (:midi a)) (== (:midi a) (:midi b)))))) [0 1 2 3])) (range (count beats)))
-        stuck-at (fn [q x y] (if (== (:same how) false) 1 (let [bare (fn [t] (mapv (fn [s] (.slice s 0 (.lastIndexOf s " "))) (.split (:says t) " + "))) now (bare x) then (bare y)]   ; (without its last move, which goes to the next beat's note)
-                         (if (some (fn [s] (and (not (== s "")) (.includes then s) (nth (nth stands q) (js/Number (nth s 0))))) now) SAME 1))))
+        ;; what a figure says without its last move, which goes to the next beat's note (once a group: there are thousands of pairs)
+        bare (fn [t] (filterv (fn [s] (not (== s ""))) (mapv (fn [s] (.slice s 0 (.lastIndexOf s " "))) (.split (:says t) " + "))))
+        stuck-at (fn [q x y] (if (== (:same how) false) 1 (let [now (.-bare x) then (.-bare y)] (if (.some now (fn [s] (and (.includes then s) (aget (aget stands q) (js/Number (aget s 0)))))) SAME 1))))
         ;; the voices of a figure that end on a note foreign to the chord, which the next beat has to answer
         open-in (fn [f] (.join (mapv (fn [g] (:voice g)) (filterv (fn [g] (and g (:open g))) [f (:with f)])) ""))
         again-in (fn [f] (.join (mapv (fn [g] (:voice g)) (filterv (fn [g] (and g (:late g) (== (nth (:moves g) 0) 0))) [f (:with f)])) ""))
-        cut-at (fn [x y] (if (some (fn [v] (.includes (:open x) v)) (.split (:again y) "")) CUT 1))
-        turn (fn [x y] (if (or (== (:voice x) 0) (== (:voice y) 0)) 1
-                           (* (if (== (:says x) (:says y)) again-the-same 1) (if (and (> (:late x) 0) (== (:late x) (:late y))) late-again 1)
-                              (if (or (:free x) (:free y)) 0.6                    ; (as much as the others come to, so that links keep their share)
-                                  (let [v (:voice x) w (:with x) v2 (:voice y) w2 (:with y)]
-                                    (* (again (if (and (> w 0) (> w2 0)) both-go-on goes-on) v v2 (fn [v] (nth in-voice v))) (again keeps (:rhythm x) (:rhythm y) (fn [rh] (or (get (:rhythms manner) rh) 1)))
+        cut-at (fn [x y] (if (or (== (.-again y) "") (== (.-open x) "")) 1 (if (some (fn [v] (.includes (.-open x) v)) (.split (.-again y) "")) CUT 1)))
+        turn (fn [x y] (if (or (== (.-voice x) 0) (== (.-voice y) 0)) 1
+                           (* (if (== (.-says x) (.-says y)) again-the-same 1) (if (and (> (.-late x) 0) (== (.-late x) (.-late y))) late-again 1)
+                              (if (or (.-free x) (.-free y)) 0.6                    ; (as much as the others come to, so that links keep their share)
+                                  (let [v (.-voice x) w (.-with x) v2 (.-voice y) w2 (.-with y)]
+                                    (* (again (if (and (> w 0) (> w2 0)) both-go-on goes-on) v v2 (fn [v] (nth in-voice v))) (again keeps (.-rhythm x) (.-rhythm y) (fn [rh] (or (get (:rhythms manner) rh) 1)))
                                        (cond (or (== w 0) (== w2 0)) 1 (== v v2) (if (== w w2) 1.7 0.3) (== v2 w) (if (== w2 v) 3 0.3) :else 0.5)))))))
         ;; the figures of a beat that say the same to the next one, together: {:told :weight :figures}
-        groups (mapv (fn [fs] (let [by (js/Map.)] (doseq [f fs] (let [o (open-in f) again (again-in f) k (.join [(:says (:told f)) o again] "|") g (.get by k)] (if g (do (aset g "weight" (+ (:weight g) (:weight f))) (.push (:figures g) f)) (.set by k {:told (:told f) :open o :again again :weight (:weight f) :figures [f]})))) (vec (.values by)))) beats)
+        groups (mapv (fn [fs] (let [by (js/Map.)] (doseq [f fs] (let [o (open-in f) again (again-in f) k (.join [(:says (:told f)) o again] "|") g (.get by k)] (if g (do (aset g "weight" (+ (:weight g) (:weight f))) (.push (:figures g) f)) (.set by k {:told (:told f) :bare (bare (:told f)) :open o :again again :weight (:weight f) :figures [f]})))) (vec (.values by)))) beats)
         n (count beats) scaled (fn [xs] (let [s (reduce + 0 xs)] (mapv (fn [x] (/ x s)) xs))) ones (fn [gs] (mapv (fn [_] 1) gs))
-        facing (mapv (fn [q] (mapv (fn [a] (mapv (fn [b] (* (cut-at a b) (stuck-at q (:told a) (:told b)) (turn (:told a) (:told b)))) (nth groups (inc q)))) (nth groups q))) (range (dec n)))
+        facing (mapv (fn [q] (let [then (nth groups (inc q))] (.map (nth groups q) (fn [a] (let [x (:told a)] (.map then (fn [b] (* (cut-at a b) (stuck-at q a b) (turn x (.-told b)))))))))) (range (dec n)))
         sum-over (fn [k f] (loop [i 0 s 0] (if (== i k) s (recur (inc i) (+ s (f i))))))
         ;; what comes after each group of a beat, and what comes before, a constant apart
         after (loop [q (- n 2) acc [(ones (nth groups (dec n)))]]
