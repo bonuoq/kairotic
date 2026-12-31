@@ -136,6 +136,16 @@ export async function cac(page, check) {
   await cljs(page, `(send! ${jb} ${WRONG})`);
   const bad = await until(page, `(:sub (second (last-shown ${jb})))`, (x) => /parallel/.test(x));
   check("... the book's wrong Galant cadence: its parallel 5ths between the alto and the tenor", /parallel 5ths between the alto and the tenor/.test(bad), bad);
+  // ... a voice that rests where the bass sounds: the others are judged, and it says who is silent; the parallels stay found
+  {
+    const voice = (s) => `[:voice ${s.split(" ").map((p) => (p === "-" ? "[:rest {:dur 1}]" : `[:note {:pitch "${p}" :dur 1}]`)).join(" ")}]`;
+    const said = async (vs, re) => { await cljs(page, `(send! ${jb} [:piece {:key "C major"} ${vs.map(voice).join(" ")}])`);
+      return until(page, `(:sub (second (last-shown ${jb})))`, (x) => re.test(x), 6000); };
+    const a = await said(["e4 f4 d4 e4", "c4 - b3 c4", "g3 a3 g3 g3", "c3 f2 g2 c3"], /alto silent in 1/);
+    check("cac judge: where a voice rests, the others are judged, and it says so", /alto silent in 1/.test(a) && !/out of the key/.test(a), a);
+    const b = await said(["g4 a4 g4 g4", "e4 - e4 e4", "c4 d4 c4 c4", "c3 d3 e3 c3"], /parallel octaves/);
+    check("... and finds the tenor's octaves with the bass while the alto rests", /unit 2: .*parallel octaves.*alto silent in 1/.test(b), b);
+  }
   // cac judge with canon-2: two voices judged by the canon's rules, the notes that break one marked (:why); entering
   // together, free counterpoint
   const FIRST = `[:piece ${voice("up", "c4 d4 e4 f4 e4 d4 c4")} ${voice("lo", "c3 g3 a3 d3 c3 b2 c3")}]`;

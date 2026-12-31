@@ -9,6 +9,7 @@
 // it is said apart, as a fact.
 
 import { onlyWritten, sounding } from "./figures.mjs";
+import { judge as judged, ownFaults, rests } from "./rests.mjs";
 
 // the box's random numbers (Park–Miller, as cac.cljs's)
 const rng = (seed) => { let s = Math.max(1, seed % 2147483647); return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; };
@@ -53,15 +54,12 @@ export function against(soprano, under, units, key) {
 function strict(rules, spec, style, R) {
   const st = rules.strictOf(style);
   if (!st) return [];
-  const P = rules.fromNotes({ ...spec, style: st }).P, out = [];
-  [[P.top, R.top], [P.middle, R.middle]].forEach(([v, U], i) => U.forEach((c, t) => {
-    const why = v.check(U.slice(0, t), t, c);
-    if (why) out.push({ unit: t, voice: HANDS[i], rule: "dissonance", why });
-  }));
-  return out;
+  const ob = rules.fromNotes({ ...spec, style: st });
+  return [R.top, R.middle].flatMap((U, i) => ownFaults(rules, ob, i, U, st).map(({ unit, why }) => ({ unit, voice: HANDS[i], rule: "dissonance", why })));
 }
 const sorted = (ws) => ws.sort((a, b) => a.unit - b.unit);
-const midisOf = (ob, R, bass) => [R.top.map(ob.midi), R.middle.map(ob.midi), bass.flatMap((n) => Array(Math.max(1, n.units || 1)).fill(n.midi))];
+// (NaN where a hand rests: at no interval from anything)
+const midisOf = (ob, R, bass) => [...[R.top, R.middle].map((U) => U.map((c) => (c === null ? NaN : ob.midi(c)))), bass.flatMap((n) => Array(Math.max(1, n.units || 1)).fill(n.midi))];
 
 /**
  * A bass (fromNotes's notes) filled under a free melody: spec {soprano (against's, or null: no melody), bass, key, style
@@ -103,14 +101,17 @@ export function continuo(rules, { soprano = null, bass: given, key, style = "con
 }
 
 /** A continuo written, judged by its style: spec {soprano (or null), top, middle ([{midi, name} a unit, or null]), bass,
- *  key, style}: {ok, why (the first rule broken, or null), warnings, facts, chords, style}. */
+ *  key, style}: {ok, why (the first rule broken, or null), warnings, facts, chords, style, silent (where a hand rests: what
+ *  sounds is judged, rests.mjs)}. */
 export function judge(rules, { soprano = null, top, middle, bass, key, style }) {
   const spec = { notes: bass, ...(key ? { key } : {}) }, ob = rules.fromNotes({ ...spec, style });
   const codes = (v) => v.map((x, t) => (x ? (x.name ? ob.code(x.name) : null) ?? ob.code(x.midi, t) : null));
   const R = { top: codes(top), middle: codes(middle) }, st = ob.style, name = { style: st.style, version: st.version };
-  if ([...R.top, ...R.middle].some((c) => c === null)) return { ok: false, why: "a note out of the key, or a voice silent", warnings: [], facts: [], chords: null, ...name };
-  const no = ob.judge(R), a = soprano ? against(soprano, midisOf(ob, R, bass), ob.units, ob.key) : { warnings: [], facts: [] };
-  return { ok: no === null, why: no === null ? null : String(no.why || no), warnings: sorted([...(no === null ? strict(rules, spec, style, R) : []), ...a.warnings]), facts: a.facts, chords: ob.chords(R), ...name };
+  const out = [top, middle].flatMap((v, i) => v.flatMap((x, t) => (x && [R.top, R.middle][i][t] === null ? [{ t, x, i }] : []))).sort((a, b) => a.t - b.t)[0];
+  if (out) return { ok: false, why: `unit ${out.t + 1}: a note out of the key (${nameOf(out.x)}, the ${HANDS[out.i]})`, warnings: [], facts: [], chords: null, ...name };
+  const J = rests(ob, R) ? judged(rules, ob, R) : { why: ob.judge(R), chords: ob.chords(R), silent: {} };
+  const no = J.why, a = soprano ? against(soprano, midisOf(ob, R, bass), ob.units, ob.key) : { warnings: [], facts: [] };
+  return { ok: no === null, why: no === null ? null : String(no.why || no), warnings: sorted([...(no === null ? strict(rules, spec, style, R) : []), ...a.warnings]), facts: a.facts, chords: J.chords, ...(Object.keys(J.silent).length ? { silent: Object.fromEntries(Object.entries(J.silent).map(([v, ts]) => [HANDS[v === "top" ? 0 : 1], ts])) } : {}), ...name };
 }
 
 // (a box loads the module's default export: api/import-module)
