@@ -1,0 +1,189 @@
+; SPDX-License-Identifier: MPL-2.0
+; Two tones that beat, over a patch (beating.work.edn): from a pulse that can be counted to a tuning made from a timbre. The
+; two tones are the same on every page, so what is changed goes on to the next. Page :rough takes its steps from Andrea
+; Szigetvári's Timbre Solfége Exercises (2016), section 4; page :slow starts from Jung Hee Choi's Tonecycle Base 30 Hz, 2:3:7
+; (2012), with other frequencies and times.
+{:plan/id :beating
+ :title {:en "Two tones that beat" :es "Dos sonidos que baten"}
+ :about {:en "Two tones almost alike, a pulse that no clock gives, and where it leads: roughness, consonance, and a tuning of your own. Set the volume low: these tones do not stop by themselves."
+         :es "Dos sonidos casi iguales, un pulso que no da ningún reloj, y adónde lleva: la aspereza, la consonancia y una afinación tuya. Pon el volumen bajo: estos sonidos no paran solos."}
+ :limits [[["@main" :freq 0] 55 880] [["@main" :ratio 0] 0.95 2.2] [["@main" :partials 0] 1 6] [["@main" :stretch 0] 0.95 1.05]
+          [["@main" :rise 0] 5 960] [["@main" :apart 0] 0.05 10]]
+ :initial :same
+ :states
+ {:same
+  {:title {:en "Almost the same note" :es "Casi la misma nota"}
+   :text {:en ["Two sines sound together. One is at {[@main :freq 0]} Hz, the other {[@main :ratio 0]} times higher. You do not hear two notes: you hear one, that swells and fades."
+               "That is a *beat*. The two waves add up when they go together and take from each other when they are opposed, and that happens as many times a second as there are Hz between them: 220 and 1.02 times 220, 4.4 beats."
+               "Drag the second number. Nearer 1 the pulse is slower; at 1 there is none. The box draws the last second of sound."]
+          :es ["Suenan dos senoides a la vez. Una está a {[@main :freq 0]} Hz, y la otra, {[@main :ratio 0]} veces más arriba. No se oyen dos notas: se oye una, que se hincha y se apaga."
+               "Eso es un *batido*. Las dos ondas se suman cuando van juntas y se restan cuando se oponen, y eso pasa tantas veces por segundo como Hz hay entre ellas: entre 220 y 1,02 veces 220, 4,4 batidos."
+               "Arrastra el segundo número. Cerca de 1, el pulso es más lento; en 1 no lo hay. La caja dibuja el último segundo de sonido."]}
+   :lines ["@main"] :boxes [:scope]
+   :hear :hear-pair
+   :on [{:when {:event :value/changed :of "@main"} :by :hand :to :tune
+         :why {:en "you can make the pulse slower: now stop it by ear" :es "ya sabes frenar el pulso: ahora, páralo de oído"}}
+        {:when {:event :sound/end :of "@main"} :by :hand :to :tune
+         :why {:en "the pulse says how far apart they are: use it to tune" :es "el pulso dice cuánto se separan: úsalo para afinar"}}]}
+
+  :tune
+  {:title {:en "To tune is to stop the pulse" :es "Afinar es parar el pulso"}
+   :text {:en ["Press ▶, then *Put it out of tune*. The second tone goes a little above or below, and you are not told how much."
+               "Drag the strip until the beat slows down and stops. It has no numbers, only your ear. ⇧ moves it more finely. It may stop loud or soft: what counts is that it no longer changes."
+               "When you think it is there, say so. What is left is told in *cents*, hundredths of a semitone. It is how a piano is tuned, or two strings of a violin."]
+          :es ["Pulsa ▶ y luego *Desafínala*. El segundo sonido se va un poco arriba o abajo, y no se te dice cuánto."
+               "Arrastra la banda hasta que el batido se frene y se pare. No tiene números, solo tu oído. Con ⇧ va más fino. Puede pararse fuerte o suave: lo que cuenta es que ya no cambie."
+               "Cuando creas que está, dilo. Lo que falta se dice en *cents*, centésimas de semitono. Así se afina un piano, o dos cuerdas de un violín."]}
+   :lines ["@main"] :boxes [:scope]
+   :tune {:at ["@main" :ratio 0] :to 1 :partials [1 1] :freq ["@main" :freq 0]}
+   :hear :hear-pair
+   :on [{:when {:event :tuned :near true} :by :hand :to :rough
+         :why {:en "in tune, less than 3 cents away: now go the other way, and part them" :es "afinada, a menos de 3 cents: ahora, al revés, sepáralas"}}
+        {:id :slow :when {:event :tuned :near true} :by :hand :to :slow
+         :why {:en "or stay near the unison, where a beat is so slow that it is a form" :es "o quédate cerca del unísono, donde un batido es tan lento que es una forma"}}]}
+
+  :rough
+  {:title {:en "From a pulse to roughness" :es "Del pulso a la aspereza"}
+   :text {:en ["Go along the curve with the sound on, from left to right, slowly. Its height is how rough the two tones are together; the marks below are the semitones."
+               "From 1 to 5 beats a second they can be followed. From 7 to 12 they are fast. From 15 or so they are not counted any more: the sound is *rough*. Further on, the roughness goes, and there are two notes, an interval."
+               "Those steps are Andrea Szigetvári's, in her *Timbre Solfége Exercises*. The curve is a model, worked out from what many listeners said: yours may be another."]
+          :es ["Recorre la curva con el sonido puesto, de izquierda a derecha, despacio. Su altura es lo ásperos que son los dos sonidos juntos; las marcas de abajo son los semitonos."
+               "De 1 a 5 batidos por segundo, se pueden seguir. De 7 a 12 son rápidos. Desde unos 15 ya no se cuentan: el sonido es *áspero*. Más allá la aspereza se va, y quedan dos notas, un intervalo."
+               "Esos tramos son de Andrea Szigetvári, en sus *Timbre Solfége Exercises*. La curva es un modelo, calculado con lo que dijeron muchos oyentes: la tuya puede ser otra."]}
+   :lines ["@main"] :boxes [:scope]
+   :figure {:kind :roughness :freq ["@main" :freq 0] :ratio ["@main" :ratio 0] :partials ["@main" :partials 0] :stretch ["@main" :stretch 0]}
+   :hear :hear-pair
+   :on [{:when {:event :value/changed :of "@main"} :by :hand :to :low
+         :why {:en "the same interval is not as rough everywhere: take it down" :es "el mismo intervalo no es igual de áspero en todas partes: bájalo"}}
+        {:id :slow :when {:event :value/changed :of "@main"} :by :hand :to :slow
+         :why {:en "or go the other way, to beats so slow that they are a rhythm" :es "o ve hacia el otro lado, a batidos tan lentos que son un ritmo"}}]}
+
+  :slow
+  {:title {:en "So slow that it is a rhythm" :es "Tan lento que es un ritmo"}
+   :text {:en ["Seven sines leave the same frequency, {[@main :freq 0]} Hz. For {[@main :rise 0]} seconds they go up, each a little faster than the one below, until there are {[@main :apart 0]} Hz between neighbours; then they come back."
+               "As they are at equal distances, their beats meet, and all seven swell together. Out of a still sound a pulse is born, goes faster, slows down and dissolves. No clock gives it: it is what the seven tones do to one another."
+               "It is an idea of Jung Hee Choi's, at a small scale. In [Tonecycle Base 30 Hz, 2:3:7](https://jungheechoi.com/tonecycle-base-30-hz-237-vocal-version/) there are 77 sines in eleven groups like this one, and each way takes sixteen minutes. Put 960 seconds and 0.09 Hz here, and wait: a pulse comes every eleven seconds. No note ever stands still, and what holds the piece is the proportion between them, as in a raga it is the relation to the drone."]
+          :es ["Siete senoides salen de la misma frecuencia, {[@main :freq 0]} Hz. Durante {[@main :rise 0]} segundos suben, cada una un poco más deprisa que la de debajo, hasta que hay {[@main :apart 0]} Hz entre vecinas; luego vuelven."
+               "Como están a distancias iguales, sus batidos coinciden, y las siete se hinchan a la vez. De un sonido quieto nace un pulso, se acelera, se frena y se disuelve. No lo da ningún reloj: es lo que los siete sonidos se hacen unos a otros."
+               "Es una idea de Jung Hee Choi, a pequeña escala. En [Tonecycle Base 30 Hz, 2:3:7](https://jungheechoi.com/tonecycle-base-30-hz-237-vocal-version/) hay 77 senoides en once grupos como este, y cada camino dura dieciséis minutos. Pon aquí 960 segundos y 0,09 Hz, y espera: llega un pulso cada once segundos. Ninguna nota está quieta, y lo que sostiene la pieza es la proporción entre ellas, como en un raga la relación con el bordón."]}
+   :lines ["@main"] :boxes [:scope]
+   :figure {:kind :seven :rise ["@main" :rise 0] :apart ["@main" :apart 0]}
+   :sets [{:at ["@main" :rise 0] :to 15 :say {:en "15 seconds" :es "15 segundos"}}
+          {:at ["@main" :rise 0] :to 60 :say {:en "a minute" :es "un minuto"}}
+          {:at ["@main" :rise 0] :to 960 :say {:en "sixteen minutes" :es "dieciséis minutos"}}
+          {:at ["@main" :apart 0] :to 2 :say {:en "2 Hz apart" :es "a 2 Hz"}}
+          {:at ["@main" :apart 0] :to 0.09 :say {:en "0.09 Hz apart" :es "a 0,09 Hz"}}]
+   :hear :hear-seven
+   :on [{:when {:event :sound/end :of "@main"} :by :hand :to :low
+         :why {:en "back to two tones: what changes when they are lower" :es "de vuelta a dos sonidos: qué cambia cuando están más graves"}}
+        {:when {:event :value/changed :of "@main"} :by :hand :to :low
+         :why {:en "back to two tones: what changes when they are lower" :es "de vuelta a dos sonidos: qué cambia cuando están más graves"}}]}
+
+  :low
+  {:title {:en "The same interval, lower" :es "El mismo intervalo, en el grave"}
+   :text {:en ["Take a major third, and move it: the lower tone at {[@main :freq 0]} Hz. The interval does not change; the curve does."
+               "Up high, a third is clear. Down low it is muddy: there are fewer Hz between the two, and they fall in the rough part of the curve. That is why chords are written open in the bass, and closed above."]
+          :es ["Pon una tercera mayor y muévela: el sonido grave, a {[@main :freq 0]} Hz. El intervalo no cambia; la curva, sí."
+               "Arriba, una tercera es clara. Abajo se enturbia: entre los dos sonidos hay menos Hz, y caen en la parte áspera de la curva. Por eso los acordes se escriben abiertos en el grave y cerrados arriba."]}
+   :lines ["@main"] :boxes [:scope]
+   :figure {:kind :roughness :freq ["@main" :freq 0] :ratio ["@main" :ratio 0] :partials ["@main" :partials 0] :stretch ["@main" :stretch 0]}
+   :sets [{:at ["@main" :ratio 0] :to 1.25 :say {:en "a major third" :es "una tercera mayor"}}
+          {:at ["@main" :freq 0] :to 440 :say {:en "up, at 440" :es "arriba, a 440"}}
+          {:at ["@main" :freq 0] :to 220 :say {:en "at 220" :es "a 220"}}
+          {:at ["@main" :freq 0] :to 82.5 :say {:en "down, at 82.5" :es "abajo, a 82,5"}}]
+   :hear :hear-pair
+   :on [{:when {:event :value/changed :of "@main"} :by :hand :to :partials
+         :why {:en "so far, two bare sines: give them a timbre" :es "hasta aquí, dos senoides solas: dales un timbre"}}]}
+
+  :partials
+  {:title {:en "Tones with partials" :es "Sonidos con parciales"}
+   :text {:en ["The sound of an instrument is not one sine but many. Give each tone {[@main :partials 0]} of them, from 1 to 6: at two, three, four times its frequency, each softer than the one before."
+               "The box draws them, low on the left and high on the right. Now the partials beat with one another too, so there is more that can be rough, and higher up."
+               "Go near the unison and look: the drawing shows one peak where your ear hears two tones beat."]
+          :es ["El sonido de un instrumento no es una senoide, sino muchas. Dale a cada sonido {[@main :partials 0]}, de 1 a 6: a dos, tres, cuatro veces su frecuencia, cada una más suave que la anterior."
+               "La caja los dibuja, los graves a la izquierda y los agudos a la derecha. Ahora baten también los parciales entre sí, así que hay más cosas que pueden ser ásperas, y más arriba."
+               "Acércate al unísono y mira: el dibujo enseña un solo pico donde tu oído nota que baten dos."]}
+   :lines ["@main"] :boxes [:spectrum :scope]
+   :sets [{:at ["@main" :partials 0] :to 1 :say {:en "a sine" :es "una senoide"}}
+          {:at ["@main" :partials 0] :to 3 :say {:en "three partials" :es "tres parciales"}}
+          {:at ["@main" :partials 0] :to 6 :say {:en "six" :es "seis"}}
+          {:at ["@main" :freq 0] :to 220 :say {:en "at 220 Hz" :es "a 220 Hz"}}
+          {:at ["@main" :ratio 0] :to 1.01 :say {:en "near the unison" :es "cerca del unísono"}}]
+   :hear :hear-pair
+   :on [{:when {:event :value/changed :of "@main"} :by :hand :to :rests
+         :why {:en "the partials make places where nothing beats: find them" :es "los parciales crean lugares donde nada bate: encuéntralos"}}]}
+
+  :rests
+  {:title {:en "Where it rests" :es "Dónde descansa"}
+   :text {:en ["The same curve, with {[@main :partials 0]} partials in each tone. With one there was a hill. With six, there are valleys: intervals where the partials of one tone fall on those of the other, and nothing beats."
+               "Press a valley to go there, or go along the curve and hear each rest come. Nobody chose their names: 3/2 is the fifth, 4/3 the fourth, 5/4 and 6/5 the thirds, 5/3 the sixth."
+               "Take partials away, and see which valleys go first."]
+          :es ["La misma curva, con {[@main :partials 0]} parciales en cada sonido. Con uno había una colina. Con seis hay valles: intervalos donde los parciales de un sonido caen sobre los del otro, y nada bate."
+               "Pulsa un valle para ir allí, o recorre la curva y oye llegar cada descanso. Nadie les eligió el nombre: 3/2 es la quinta, 4/3 la cuarta, 5/4 y 6/5 las terceras, 5/3 la sexta."
+               "Quita parciales y mira qué valles se van primero."]}
+   :lines ["@main"] :boxes [:spectrum]
+   :figure {:kind :roughness :freq ["@main" :freq 0] :ratio ["@main" :ratio 0] :partials ["@main" :partials 0] :stretch ["@main" :stretch 0]}
+   :sets [{:at ["@main" :partials 0] :to 6 :say {:en "six partials" :es "seis parciales"}}]
+   :hear :hear-pair
+   :on [{:when {:event :value/changed :of "@main"} :by :hand :to :piano
+         :why {:en "you know where a fifth rests: hear where a piano puts it" :es "ya sabes dónde descansa una quinta: oye dónde la pone un piano"}}
+        {:id :stretch :when {:event :value/changed :of "@main"} :by :hand :to :stretch
+         :why {:en "or move the partials, and see the valleys go with them" :es "o mueve los parciales y mira cómo se van con ellos los valles"}}]}
+
+  :piano
+  {:title {:en "The fifth of a piano" :es "La quinta de un piano"}
+   :text {:en ["A piano divides the octave into twelve equal steps, so that every key can be played in. Its price is that no interval but the octave rests."
+               "Over 220 Hz, its fifth is 2 cents short: it beats three times in four seconds, and hardly anyone minds. Its major third is 14 cents wide, and beats almost nine times a second. Compare each with the pure one."
+               "It is only heard with partials, for it is they that beat: the third of one tone with the second of the other in a fifth, the fifth with the fourth in a third. There are {[@main :partials 0]} now."]
+          :es ["Un piano divide la octava en doce pasos iguales, para poder tocar en todas las tonalidades. El precio es que ningún intervalo descansa, salvo la octava."
+               "Sobre 220 Hz, a su quinta le faltan 2 cents: bate tres veces en cuatro segundos, y a casi nadie le molesta. A su tercera mayor le sobran 14, y bate casi nueve veces por segundo. Compara cada una con la pura."
+               "Solo se oye si hay parciales, porque son ellos los que baten: en la quinta, el tercero de un sonido con el segundo del otro; en la tercera, el quinto con el cuarto. Ahora hay {[@main :partials 0]}."]}
+   :lines ["@main"] :boxes [:scope]
+   :figure {:kind :roughness :freq ["@main" :freq 0] :ratio ["@main" :ratio 0] :partials ["@main" :partials 0] :stretch ["@main" :stretch 0]}
+   :sets [{:at ["@main" :ratio 0] :to 1.5 :say {:en "pure fifth" :es "quinta pura"}}
+          {:at ["@main" :ratio 0] :to 1.49831 :say {:en "a piano's fifth" :es "quinta de piano"}}
+          {:at ["@main" :ratio 0] :to 1.25 :say {:en "pure third" :es "tercera pura"}}
+          {:at ["@main" :ratio 0] :to 1.25992 :say {:en "a piano's third" :es "tercera de piano"}}
+          {:at ["@main" :partials 0] :to 6 :say {:en "six partials" :es "seis parciales"}}]
+   :hear :hear-pair
+   :on [{:when {:event :value/changed :of "@main"} :by :hand :to :stretch
+         :why {:en "those rests belong to this timbre: change the timbre" :es "esos descansos son de este timbre: cambia el timbre"}}]}
+
+  :stretch
+  {:title {:en "Another timbre, another octave" :es "Otro timbre, otra octava"}
+   :text {:en ["In a string or a voice the partials are at 1, 2, 3, 4… times the lowest. In a bell or a metal plate they are not. Stretch them: 1 is as they were, and {[@main :stretch 0]} is now."
+               "The valleys go with them. At 1.05 the octave, 1200 cents, is no longer a rest: it beats, and what rests is an interval of 1260, wider than any octave. Press one and the other."
+               "So consonance is not only in the interval. It is in the interval and the timbre together: whoever builds the sound can choose what will be in tune."]
+          :es ["En una cuerda o en una voz, los parciales están a 1, 2, 3, 4… veces el más grave. En una campana o en una placa de metal, no. Estíralos: 1 es como estaban, y ahora hay {[@main :stretch 0]}."
+               "Los valles se van con ellos. En 1,05 la octava, 1200 cents, ya no es un descanso: bate, y lo que descansa es un intervalo de 1260, más ancho que ninguna octava. Pulsa la una y el otro."
+               "La consonancia, pues, no está solo en el intervalo. Está en el intervalo y el timbre juntos: quien construye el sonido puede elegir qué va a estar afinado."]}
+   :lines ["@main"] :boxes [:spectrum]
+   :figure {:kind :roughness :freq ["@main" :freq 0] :ratio ["@main" :ratio 0] :partials ["@main" :partials 0] :stretch ["@main" :stretch 0]}
+   :sets [{:at ["@main" :stretch 0] :to 1.05 :say {:en "stretched, 1.05" :es "estirado, 1,05"}}
+          {:at ["@main" :stretch 0] :to 1 :say {:en "as it was" :es "como estaba"}}
+          {:at ["@main" :ratio 0] :to 2 :say {:en "an octave" :es "una octava"}}
+          {:at ["@main" :partials 0] :to 6 :say {:en "six partials" :es "seis parciales"}}]
+   :hear :hear-pair
+   :on [{:when {:event :value/changed :of "@main"} :by :hand :to :yours
+         :why {:en "this timbre has its own rests: make a scale of them" :es "este timbre tiene sus propios descansos: haz con ellos una escala"}}]}
+
+  :yours
+  {:title {:en "Your tuning" :es "Tu afinación"}
+   :text {:en ["A short tune, struck with your timbre and left to ring, so that its notes sound together. Its scale, in semitones: {[@main :tune :scale]}."
+               "Write in it the valleys of your timbre, and then the nearest keys of a piano. The notes are the same steps, moved by a few cents: listen to what is left ringing."
+               "Then change the timbre, stretched {[@main :stretch 0]} with {[@main :partials 0]} partials, and take its valleys again. The tune is yours too: `:degree` counts the notes of the scale from 0.",
+               "{[@main :tune :degree]}"]
+          :es ["Una melodía corta, percutida con tu timbre y dejada sonar, para que sus notas coincidan. Su escala, en semitonos: {[@main :tune :scale]}."
+               "Escribe en ella los valles de tu timbre, y luego las teclas de piano más cercanas. Las notas son los mismos grados, movidos unos cents: escucha lo que queda sonando."
+               "Después cambia el timbre, estirado {[@main :stretch 0]} y con {[@main :partials 0]} parciales, y toma otra vez sus valles. La melodía también es tuya: `:degree` cuenta las notas de la escala desde 0.",
+               "{[@main :tune :degree]}"]}
+   :lines ["@main"] :boxes [:spectrum]
+   :figure {:kind :roughness :freq ["@main" :freq 0] :ratio ["@main" :ratio 0] :partials ["@main" :partials 0] :stretch ["@main" :stretch 0]}
+   :sets [{:at ["@main" :partials 0] :to 6 :say {:en "six partials" :es "seis parciales"}}]
+   :puts [{:at ["@main" :tune :scale] :as "{valleys}" :say {:en "the valleys of your timbre" :es "los valles de tu timbre"}}
+          {:at ["@main" :tune :scale] :as "{piano}" :say {:en "the nearest keys of a piano" :es "las teclas de piano más cercanas"}}]
+   :hear :hear-tune}}
+
+ :tests
+ [{:id :tuned-by-ear :moments [[1 {:event :value/changed :of "@main"}] [2 {:event :user/go :state :same :tr 0}] [9 {:event :tuned :of "@main" :near true}]] :expect [:tune] :offers [:rough :slow]}
+  {:id :not-yet-in-tune :moments [[1 {:event :value/changed :of "@main"}] [2 {:event :user/go :state :same :tr 0}] [9 {:event :tuned :of "@main" :near false}]] :expect [:tune] :offers []}]}

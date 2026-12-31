@@ -144,10 +144,12 @@
 
 (defn voices!
   "Plays the voices {:pairs [[id hz] …] :vel 0…1}: an id that is new starts a note, one that is gone
-   releases it, one whose pitch changed plays it again (one note per id, as synth~)."
+   releases it, one whose pitch changed plays it again (one note per id, as synth~). Never before what it was last told: a
+   player plays a little ahead, and a :stop pressed meanwhile would release a note before it starts, which would then never end."
   [node {:keys [pairs vel]} at]
   (if-let [n @(:faust node)]
-    (let [t (max at (.-currentTime (.-context n)))
+    (let [t (max at (.-currentTime (.-context n))) told @(:told node)
+          t (if (< t told) (+ told 0.005) t)
           old @(:voices node)
           incoming (into {} (for [[id hz] (take (* 2 (or (get-in node [:info :poly]) 8)) pairs)
                                   :when (and (number? hz) (pos? hz) (js/isFinite hz))]
@@ -155,6 +157,7 @@
           v (js/Math.round (* 127 (max 0 (min 1 (if (number? vel) vel 0.8)))))]
       (doseq [[id p] old :when (not= p (get incoming id))] (.keyOff n 0 p 0 t))
       (doseq [[id p] incoming :when (not= p (get old id))] (.keyOn n 0 p (max 1 v) t))
+      (reset! (:told node) t)
       (reset! (:voices node) incoming))
     ;; the node is still being made: what it should play when it is ready
     (reset! (:want node) [{:pairs pairs :vel vel} at])))
@@ -168,7 +171,7 @@
         node {:inlets (if merger (vec (for [i (range ins)] [merger i])) [])
               :outlets (vec (for [o (range outs)] [splitter o]))
               :merger merger :splitter splitter :info inf
-              :faust (atom nil) :pending (atom {}) :alive (atom true) :voices (atom {}) :want (atom nil) :mirrors (atom {})
+              :faust (atom nil) :pending (atom {}) :alive (atom true) :voices (atom {}) :told (atom 0) :want (atom nil) :mirrors (atom {})
               :values (atom (into {} (for [p (:params inf)] [(:label p) (:init p)])))}]
     (when (= :ok (:status r))
       (-> (if (:poly inf) (.createNode (:value r) ac (:poly inf) (:name inf)) (.createNode (:value r) ac (:name inf)))

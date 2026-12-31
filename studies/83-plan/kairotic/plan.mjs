@@ -47,11 +47,11 @@ import { holds, chooser } from "../../80-answer/kairotic/choose.mjs";
 
 const PLAN_KEYS = ["plan/id", "title", "about", "initial", "sources", "judges", "views", "states", "tests", "limits"];
 // (:enter, :exit and a flow's :at are the host's: what a state does to the lines it governs, Study 90;
-// :title, :text, :lines, :boxes, :topic and :puts too: what a page of a notebook says, what it is about and what it can
+// :title, :text, :lines, :boxes, :topic, :puts, :sets, :figure and :tune too: what a page of a notebook says, what it is about and what it can
 // write there; :limits, its numbers. Study 98)
 const STATE_KEYS = ["on", "choose", "show", "run", "final", "phase", "seconds", "ask", "tempo", "count-in", "transpose", "why",
                     "initial", "states", "regions", "flows", "enter", "exit",
-                    "title", "text", "lines", "hear", "boxes", "topic", "puts"];
+                    "title", "text", "lines", "hear", "boxes", "topic", "puts", "sets", "figure", "tune"];
 const FLOW_KEYS = ["seconds", "from", "to", "every", "why", "at"];
 const TR_KEYS = ["id", "when", "to", "do", "priority", "weight", "repeat", "why", "max", "window", "by"];
 const CHOOSE_KEYS = ["seed", "repeat", "otherwise", "delay"];

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Study 98: a notebook of acoustics by ear, *Two tones that beat*** (#650). From a beat that can be counted to roughness, to the intervals where a
+  timbre rests, to a scale made of them. The second tone is tuned by ear on a strip with no numbers; the curve of roughness is worked out as the
+  numbers move, and is gone along while it sounds. One page starts from Jung Hee Choi's *Tonecycle*.
+- **A polyphonic `faust~` stopped while a player feeds it no longer leaves a note on.** A player plays a little ahead, so ■ or `:stop` could release a
+  note before the moment it started, and it went on for ever.
 - **Entering a line with the engine stopped no longer empties it** (#117, #650). With ▶ off, entering a `grove @`, `lab~ @` or `patch @` forgot what every box
   held: the `cac` boxes inside were empty, and so was main on the way back. Now it is as with ▶ on: the line is shown where its box uses it, with
   what its boxes hold, and what is changed inside comes out in main. The ▶ on the tab of another line begins with what its own boxes
