@@ -50,7 +50,7 @@
         x0 (- (+ (:x b) (/ (first (box-dims id b)) 2)) (/ total 2))
         ;; inside what the patch pane shows (shorter now, with the dock under it): not cut by its left or right edge
         x0 (if-let [wr (when-not embed-mode ($ "canvas-wrap"))]
-             (let [z (zoom-now) l (/ (+ (.-scrollLeft wr) 8) z) r (/ (- (+ (.-scrollLeft wr) (.-clientWidth wr)) 8) z)]
+             (let [z (zoom-now) [vx] (view-corner) l (+ vx (/ 8 z)) r (+ vx (/ (- (.-clientWidth wr) 8) z))]
                (max l (min x0 (- r total))))
              x0)
         xs (reductions (fn [x w] (+ x w (/ gap 4))) x0 ws)

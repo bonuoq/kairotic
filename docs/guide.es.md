@@ -73,6 +73,8 @@ los enlaces que compartes lo llevan. Ver [Kairotic Pages](pages.es.md).
 - **Zoom**: ⌘/Ctrl+rueda o un pellizco aleja el patch, para ver su forma, o lo acerca, alrededor del puntero; ⇧⌘0
   (Ctrl+Mayús+0) lo enseña entero y, otra vez, vuelve; ⌘/Ctrl+0 es el 100 %. Los botones de su esquina hacen lo mismo. Las cajas
   se editan a cualquier distancia, y el zoom es solo tuyo, no de la obra.
+- **El papel no tiene una medida fija**: crece con las cajas por los cuatro lados y siempre deja sitio alrededor, también
+  arriba y a la izquierda.
 - **Seleccionar** una caja o una línea con un clic. **⌘/Ctrl+clic** en una caja la edita debajo (sus
   argumentos y su texto). **Supr** borra lo seleccionado.
 - **Seleccionar varias**: ⇧+clic añade una caja a la selección (o la quita); un marco dibujado desde un

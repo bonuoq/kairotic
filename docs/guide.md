@@ -70,6 +70,8 @@ links you share carry it. See [Kairotic Pages](pages.md).
 - **Zoom**: ⌘/Ctrl+wheel or a pinch takes the patch away, to see its shape, or brings it closer, around the pointer; ⇧⌘0
   (Ctrl+Shift+0) shows it whole and, again, goes back; ⌘/Ctrl+0 is 100 %. The buttons in its corner do the same. Boxes are
   edited at any distance, and the zoom is yours, not in the work.
+- **The paper has no size of its own**: it grows with the boxes on its four sides, and there is always room around them, also
+  above and on the left.
 - **Select** a box or a line by clicking it. **⌘/Ctrl+click** a box to edit it below (its arguments,
   and its text). **Delete** removes what is selected.
 - **Select several**: ⇧+click adds a box to the selection (or takes it out); a frame drawn from an
