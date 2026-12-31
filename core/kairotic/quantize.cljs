@@ -441,7 +441,7 @@
 
 (defn- unit-at [rs t] (if-let [r (region-at rs t)] (/ (:L r) (:n r)) 1))
 
-(defn- first-attrs [a first?] (if first? a (dissoc a :gliss :art :dyn :text :tstamp.real :dur.real)))
+(defn- first-attrs [a first?] (if first? a (apply dissoc a :gliss :art :dyn :text :tstamp.real :dur.real mt/lyrics-keys)))
 
 (defn- region-nodes
   "The nodes of the segments that fall in [a, b): notes, chords and rests, cut where the region cuts
@@ -776,8 +776,9 @@
      (vec (for [e (mt/events xt) :when (and (= :note (:kind e)) (not (:grace e)))]
             (let [a (mt/attrs (mt/node-at xt (:path e))) w (mt/spelling-of a)]
               {:on (:t e) :off (+ (:t e) (:dur e)) :voice (:voice e)
-               ;; (and what an analysis wrote on it: the figures over a bass, its degree, its key — the score shows the figures)
-              :attrs (cond-> (merge (select-keys e (into [:art :dyn :text :vel :env :gliss] mt/analysis-keys))
+               ;; (and what an analysis wrote on it: the figures over a bass, its degree, its key — the score shows the figures —; and the
+               ;; text it sings, on the first of the notes it is written in)
+              :attrs (cond-> (merge (select-keys e (into [:art :dyn :text :vel :env :gliss] (concat mt/analysis-keys mt/lyrics-keys)))
                                      (if w
                                        (cond-> {:pitch (sp/->name w)} (:cents a) (assoc :cents (:cents a)))
                                        {:pitch (if (whole? (:pitch e)) (js/Math.round (:pitch e)) (cv/round-to (:pitch e) 2))}))
@@ -814,7 +815,7 @@
          ;; a voice keeps its name; one without (named by mt/events v<depth>-<index>) stays without
          ;; (and keeps how it is written: its :staff, shared with others, and its :clef)
          kept (into {} (keep (fn [v] (let [a (mt/attrs v) k (or (:name a) (:id a))
-                                           w (select-keys a [:staff :clef])]
+                                           w (select-keys a [:staff :clef :lang])]
                                        (when (and k (seq w)) [(str k) w])))
                              (mt/voices-of (mt/expand tree))))
          voices (fn [[nm ns]] (mapv (fn [v] (if-let [w (get kept nm)] (mt/update-attrs v merge w) v))

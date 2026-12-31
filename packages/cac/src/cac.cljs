@@ -30,11 +30,11 @@
 ;; (Analysis).
 (let [origins ["npm:@kairotic/rules@0.48.0/dist/rules.mjs" "kairotic/packages/rules/rules.mjs"]
       canon-origins ["npm:@kairotic/rules@0.48.0/dist/canon.mjs" "kairotic/packages/rules/canon.mjs"]
-      inner-origins ["npm:@kairotic/cac@0.31.0/dist/inner.mjs" "kairotic/packages/cac/inner.mjs"]
-      continuo-origins ["npm:@kairotic/cac@0.31.0/dist/continuo.mjs" "kairotic/packages/cac/continuo.mjs"]
-      figures-origins ["npm:@kairotic/cac@0.31.0/dist/figures.mjs" "kairotic/packages/cac/figures.mjs"]
-      rests-origins ["npm:@kairotic/cac@0.31.0/dist/rests.mjs" "kairotic/packages/cac/rests.mjs"]
-      aside-origins ["npm:@kairotic/cac@0.31.0/dist/aside.mjs" "kairotic/packages/cac/aside.mjs"]
+      inner-origins ["npm:@kairotic/cac@0.32.0/dist/inner.mjs" "kairotic/packages/cac/inner.mjs"]
+      continuo-origins ["npm:@kairotic/cac@0.32.0/dist/continuo.mjs" "kairotic/packages/cac/continuo.mjs"]
+      figures-origins ["npm:@kairotic/cac@0.32.0/dist/figures.mjs" "kairotic/packages/cac/figures.mjs"]
+      rests-origins ["npm:@kairotic/cac@0.32.0/dist/rests.mjs" "kairotic/packages/cac/rests.mjs"]
+      aside-origins ["npm:@kairotic/cac@0.32.0/dist/aside.mjs" "kairotic/packages/cac/aside.mjs"]
       ;; how long the page may count, and search when it cannot (ms): past them the page would freeze (a long bass
       ;; without figures in four parts takes minutes to count), so the box gives up counting and finds a realization
       ;; by search, or says it found none in time
@@ -254,6 +254,21 @@
                               (when (seq m) (assoc m :written (:written st) :over (assoc (:was st) :unit (unit-of st args)))))
                 :prelude (when (seq (:set st)) {:prelude (:set st) :written (:written st) :over (:was st)})
                 nil))
+      ;; ── what a tree given says and the engines do not read, put back in what is written from it (the times are the same):
+      ;; its measures, its tempo, and the name of the voice that comes again, the melody or the bass (its language with it).
+      ;; A continuo's melody goes on being called so: that is how it is known from the right hand above it
+      as-given (fn [op tree out]
+                 (let [vs (voices-of tree) named (fn [v] (let [nm (:voice (first v))] (when (and (string? nm) (not (re-matches #"v\d+-\d*" nm))) nm)))
+                       again (cond-> {} (#{:cadence :bass :inner} op) (assoc "soprano" (named (melody-of vs)))
+                                     (or (= :partimento op) (and (= :inner op) (next vs))) (assoc "bass" (named (first vs))))
+                       taken (set (map #(:name (second %)) (drop 2 out)))
+                       lang-of (fn [nm] (some #(when (and (vector? %) (map? (second %)) (= nm (:name (second %)))) (:lang (second %))) (tree-seq vector? seq tree)))
+                       voice (fn [v] (let [nm (get again (:name (second v))) lang (when nm (lang-of nm))]
+                                       (cond-> v (and nm (not (contains? taken nm))) (assoc-in [1 :name] nm) lang (assoc-in [1 :lang] lang))))
+                       tempo (:tempo (api/tree-attrs tree))]
+                   (with-meta (api/tree-in-bars (into [:piece (cond-> (second out) tempo (assoc :tempo tempo))] (map voice (drop 2 out))) (api/tree-bars tree)) (meta out))))
+      ;; a voice as the tree names it, or by its part: "soprano" the highest, "bass" the lowest, where none is called so
+      part (fn [names v] (cond (some #{v} names) v (empty? names) v (= v "soprano") (first names) (= v "bass") (last names) :else v))
       ;; ── cac cadence and cac bass: from a melody, how its phrase may end and the basses that lead there ──
       cadence-types [:authentic :authentic-6 :plagal :half :phrygian :deceptive]
       phrase-op? (fn [op] (contains? #{"cadence" "bass"} (some-> op name)))
@@ -469,7 +484,7 @@
               manner (fn [st] (or (:manner st) (:manner written) :levels)) motive? (fn [st] (= :motive (manner st)))
               kind (fn [st] (or (:kind st) (:kind written) :varied))
               ;; (the melody is held from the start, unless it is what the sharing ornaments)
-              hold (fn [st] (or (:hold st) (if (and (= :melody (sharing st)) (not (motive? st))) [] [(first (:names st))])))
+              hold (fn [st] (or (when (:hold st) (vec (distinct (map #(part (:names st) %) (:hold st))))) (if (and (= :melody (sharing st)) (not (motive? st))) [] [(first (:names st))])))
               spec-of (fn [st]
                         (let [u (unit-of st args)]
                           (cond-> {:voices (mapv (fn [nm ns] {:name nm :notes (mapv (fn [e] (cond-> {:t (:t e) :dur (:dur e) :midi (:pitch e) :name (or (:name e) (api/midi-name (:pitch e)))}
@@ -495,9 +510,12 @@
                                 own (mapv (fn [ns] (let [x (:voice (first ns))] (when (string? x) x))) vs)
                                 names (if (and (every? some? own) (apply distinct? own)) own (mapv #(if (= % (dec (count vs))) "bass" (str "voice " (inc %))) (range (count vs))))
                                 was {:names names :end (reduce max 0 (map (fn [ns] (+ (:t (peek ns)) (:dur (peek ns)))) vs)) :voices (mapv #(digest (mapv (juxt :t :dur :pitch) %)) vs)}
-                                alike? (fn [x] (and x (= (select-keys was [:names :end]) (select-keys x [:names :end]))))
+                                ;; (what was kept for "soprano" is the melody's by its name now)
+                                part-of (fn [v] (part names v)) placed (fn [m] (into {} (map (fn [[[v i] x]] [[(part-of v) i] x])) m))
+                                alike? (fn [x] (and x (= (:end was) (:end x)) (= names (mapv part-of (:names x)))))
                                 [from before] (cond (alike? (:was st)) [st (:was st)]
                                                     (and (alike? (:over data)) (= (unit-of st args) (get-in data [:over :unit]))) [data (:over data)])
+                                from (cond-> from (:fixed from) (update :fixed placed) (:frozen from) (update :frozen (fn [m] (into {} (map (fn [[b x]] [b (placed x)])) m))))
                                 same (set (map-indexed (fn [i nm] (when (= (nth (:voices was) i) (get (:voices before) i)) nm)) names))
                                 held-to (fn [m] (into {} (filter (fn [[[v] x]] (or (keyword? x) (contains? same v))) m)))
                                 st (-> (dissoc st :hold :panel :got :motives :seed) (merge (select-keys from [:hold :panel :motives :seed]))
@@ -541,7 +559,8 @@
                              (cond-> [] p (conj [:figuration {:turn t :ask "choices" :spec spec :args [(:voice p) (:unit p)]}])
                                      (and (not (motive? st)) (not= of (:levels-of st))) (conj [:figuration {:turn t :ask "levels" :spec spec}]))))
               cell? (fn [v i] (and (some #{v} (:names st)) (number? i) (<= 0 i) (< i (dec (or (get-in st [:got :n]) 0)))))
-              [k a b c] (when (and (vector? value) (not= inlet :task)) value)]
+              [k a b c] (when (and (vector? value) (not= inlet :task)) value)
+              a (if (and a (#{:fix :figures} k)) (part (:names st) (name a)) a)]
           (cond
             (= inlet :task)
             (let [{:keys [arg error value]} value]
@@ -1346,8 +1365,12 @@
                   (= value :any) (emit st :any)
                   (#{:bang :engine} value) (emit st :engine)
                   :else {:state st})))
-                   now (keeps (:state r) args)]
+                   now (keeps (:state r) args)
+                   op (or (some-> (:op args) name keyword) :partimento) given (:tree (:state r))
+                   ;; (a prelude has bars of its own, its melody often longer than it was given)
+                   as (fn [o] (if (and given (not= op :prelude) (= 0 (first o)) (vector? (second o)) (= :piece (first (second o)))) [0 (as-given op given (second o))] o))]
                (cond-> r
+                 (seq (:out r)) (update :out #(mapv as %))
                  (and hand (contains? r :state) (= (:tree state) (:tree (:state r))) (not= now (keeps state args)) (not= now data) (or now (figuration? args) (prelude? args)))
                  (update :effects (fnil conj []) [:keep now :hand]))))
 

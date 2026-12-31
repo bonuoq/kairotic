@@ -385,6 +385,12 @@ registerProcessor('kairotic-tap', KairoticTap);
   "The events of a musical tree, in time order: {:kind :note|… :t :dur (beats) :pitch (MIDI) :voice :path}, with every other
    key of its node (a bass note's :fig, :key…)."
   [tree] (mt/events tree))
+(defn tree-bars
+  "The measures of a tree, as its first voice in measures has them: [{:t :dur :meter :attrs} …] (beats), [] without any."
+  [tree] (mt/bars-of tree))
+(defn tree-in-bars
+  "A tree's voices without measures written in bars (tree-bars of another tree), the notes over a bar line cut and tied."
+  [tree bars] (mt/in-bars tree bars))
 (defn tree-tag? "Is k the tag of a node of a musical tree (:voice, :measure, :note…)?" [k] (contains? mt/known-tags k))
 (defn tree? "Is x a musical tree (a node, or a string of melody)?" [x] (mt/tree? x))
 (defn sung-syllables "The syllables a tree sings, each where it falls ({:voice :verse :path :bar :pos :level :rank :syl :accent …}): mt/sung-syllables." [tree] (mt/sung-syllables tree))

@@ -176,7 +176,7 @@
                   ;; a bang: quantized now, and sent
                   (= value :bang)
                   (let [t (:tree st)
-                        free (fn [t] (if (mt/measured? t) (tc/free-form t) t))]
+                        free (fn [t] (if (mt/measured? t) (tc/free-voices t) t))]
                     (try
                       (let [q (cond t (qz/quantize-tree (free t) (:opts st))
                                     (and (map? buffer) (seq (:strokes buffer))) (qz/quantize buffer (merge (:quant buffer) (:opts st)))

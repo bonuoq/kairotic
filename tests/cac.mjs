@@ -261,7 +261,7 @@ export async function cac(page, check) {
   await cljs(page, `(send! ${ci} [:choose 0])`);
   const names = `(let [t ${treeOf(ct)}] [(:style (second t)) (mapv (comp :name second) (drop 2 t)) (= "${FIGS}" (str/join " " (keep #(:fig (second %)) (drop 2 (last t)))))])`;
   const sent = await until(page, names, (x) => /melody/.test(x), 10000);
-  check("... chosen: the melody, the right hand's two voices and the bass with the figures asked, its style at the root", sent === '["continuo-2" ["melody" "right hand 1" "right hand 2" "bass"] true]', sent);
+  check("... chosen: the melody, the right hand's two voices and the bass with the figures asked, its style at the root", sent === '["continuo-2" ["melody" "right hand 1" "right hand 2" "low"] true]', sent);
   const says = (id) => cljs(page, `(let [s (second (last-shown ${id}))] [(:main s) (:sub s)])`);
   await until(page, `(:main (second (last-shown ${cj})))`, (x) => /continuo-2/.test(x), 10000);
   const read = await says(cj);
@@ -660,5 +660,23 @@ export async function cac(page, check) {
   const lv = await until(page, `(let [s ${st(B.figuration)}] (when (:got s) [(:level (second (last-shown ${B.figuration}))) (:hold s) (count (:fixed s))]))`, (y) => y !== "nil", 20000);
   check("a level written in the box after one was pressed: the text's; what was fixed by hand stays", lv === "[1 [] 1]", lv);
   await cljs(page, `(do ${[line, from, dux, ro, two, con, ...Object.values(B)].map((b) => `(delete ${b})`).join(" ")})`);
+  }
+  // a melody in measures, with its name and its text: what cac writes over the chain keeps them (#323)
+  {
+    const mk = async (t, y) => (await cljs(page, `(box "${t}" 13400 ${y})`)).trim();
+    const from = await mk("tree", 100), ops = [], bars = `[:measure {:meter [2 4]} [:rest {:dur 1}] [:note {:pitch "e4" :dur 1 :syl "Lo"}]] [:measure [:note {:pitch "g4" :dur 1}] [:note {:pitch "b4" :dur 1 :syl "xot"}]] [:measure [:note {:pitch "a4" :dur 1}] [:note {:pitch "g4" :dur 1}]] [:measure [:note {:pitch "f#4" :dur 1}] [:note {:pitch "e4" :dur 1}]]`;
+    for (const [i, t] of ["cac cadence", "cac bass", "cac inner", "cac figuration 2"].entries()) ops.push([await mk(t, 250 + i * 400), await mk("tree", 400 + i * 400)]);
+    await cljs(page, `(tree! ${from} [:voice {:name "veu" :lang "ca" :key "E minor" :tempo 56} ${bars}])`);
+    for (const [i, [b, t]] of ops.entries()) await cljs(page, `(do (connect ${i ? ops[i - 1][0] : from} 0 ${b} 0) (connect ${b} 0 ${t} 0))`);
+    await cljs(page, `(send! ${from} :bang)`);
+    for (const [i, [, t]] of ops.entries()) {
+      const want = `[${i < 2 ? '["veu" "bass"]' : '["veu" "alto" "tenor" "bass"]'} #{4} ["Lo" "xot"] 56 [] 8]`;
+      const got = await until(page, `(let [t (or (get-in (preview) [:boxes ${t} :data :tree]) (tree-data ${t})) vs (mt/voices-of t)] [(mapv #(:name (second %)) vs) (set (map #(count (mt/measures-of %)) vs)) (vec (keep :syl (mt/events t))) (:tempo (second t)) (mt/problems t) (mt/duration t)])`, (x) => x === want, 25000);
+      check(`${["cac cadence", "cac bass", "cac inner", "cac figuration"][i]}: a melody in measures: they, its name, its text and its tempo stay`, got === want, got);
+    }
+    await cljs(page, `(send! ${ops[3][0]} [:hold ["soprano" "bass"]])`);
+    const held = await until(page, `(:hold (second (last-shown ${ops[3][0]})))`, (x) => x === '["veu" "bass"]');
+    check("... and the melody still answers to its part, soprano", held === '["veu" "bass"]', held);
+    await cljs(page, `(do ${[from, ...ops.flat()].map((b) => `(delete ${b})`).join(" ")})`);
   }
 }

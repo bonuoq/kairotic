@@ -281,3 +281,17 @@
             (mapv (fn [[_ outs]] (some (fn [[o v]] (when (and (= 0 o) (seq v)) (js/Math.round (first v)))) outs))
                   (filter (fn [[_ outs]] (some (fn [[o v]] (and (= 0 o) (seq v))) outs)) (:sch (:state r2))))
             [330 262]))))
+
+(t/run! "a tree written in the bars of another (what cac writes from a melody in measures, #323)"
+  (fn []
+    (let [src [:voice {:name "veu"} [:measure {:meter [3 4]} [:note {:pitch "g4" :dur 1}]]
+               [:measure {:meter [3 4]} [:note {:pitch "c5" :dur 3}]] [:measure {:meter [2 4] :key "F"} [:note {:pitch "a4" :dur 2}]]]
+          bars (mt/bars-of src)
+          out (mt/in-bars [:piece {} [:voice {:name "alto"} [:note {:pitch "e4" :dur 5 :syl "la" :fig "6"}] [:note {:pitch "f4" :dur 2}]]] bars)
+          ms (mt/measures-of out)]
+      (t/eq "the bars: the upbeat as short as it is" (mapv (juxt :t :dur) bars) [[0 1] [1 3] [4 2]])
+      (t/eq "the notes sound as they did" (mapv (juxt :t :dur) (mt/notes out)) [[0 5] [5 2]])
+      (t/eq "measures of the other's length, and past its end one more of its meter" (mapv mt/duration ms) [1 3 2 2])
+      (t/eq "with its meter and its key" (mapv (comp (juxt :meter :key) mt/attrs) ms) [[[3 4] nil] [[3 4] nil] [[2 4] "F"] [nil nil]])
+      (t/eq "what is said once is on the first part" (mapv (comp (juxt :syl :fig :tie) mt/attrs) (mapcat mt/kids (take 3 ms))) [["la" "6" true] [nil nil true] [nil nil nil] [nil nil true]])
+      (t/eq "a tree of no measures gives no bars, and leaves the other as it was" (mt/in-bars src (mt/bars-of [:voice {} [:note {:pitch "c4" :dur 1}]])) src))))
