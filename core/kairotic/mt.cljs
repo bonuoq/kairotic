@@ -1160,6 +1160,53 @@
                     (recur (cons b (rest items)) k (conj cur a) (beats k) out))
                   (recur (rest items) k (conj cur n) (+ used d) out)))))))
 
+;; what a note says once, where it begins: not again on the piece of it tied over a bar line
+(declare layer-keys late-by)
+
+(defn bars-of
+  "The measures of a tree, those of its first voice that has them: [{:t :dur (beats, what is written in it: an upbeat is as
+   short as it is) :attrs (its :meter, written out, :groups, :key…)} …], [] for a tree without measures."
+  [tree]
+  (let [t (with-meters (explicit (expand tree)))
+        v (first (filter measured? (voices-of t)))
+        written (when v (measures-of (first (filter measured? (voices-of (explicit (expand tree)))))))]
+    (if-not v
+      []
+      (first (reduce (fn [[out at] [m w]]
+                       (let [[p q] (or (:meter (attrs m)) [4 4]) d (duration (make :seq {} (vec (kids m)))) d (if (pos? d) d (* p (/ 4 q)))]
+                         [(conj out {:t at :dur d :meter [p q] :attrs (dissoc (attrs w) :id :at)}) (+ at d)]))
+                     [[] (or (late-by v) 0)]
+                     (map vector (measures-of v) written))))))
+
+(defn in-bars
+  "The tree with its voices without measures written in bars (bars-of another tree of the same length, or the start of
+   it): a note over a bar line is cut and tied, and what it says once (its syllable, its figures) stays on its first
+   part. Past the last bar, measures of its meter. A voice already in measures, or one that cannot be barred (a tuplet over
+   a bar line, voices inside it), stays as it is."
+  [tree bars]
+  (let [once (into [:art :dyn :text :verses] (concat (layer-keys :lyrics) (layer-keys :analysis)))
+        cut (fn [n k] (let [[a b] (split-at-beat n k)] [a (apply update-attrs b dissoc once)]))
+        [p q] (:meter (peek bars)) whole (when p (* p (/ 4 q)))
+        ;; (a piece of a bar left at the end is filled up to that bar's own length)
+        at (fn [k] (or (get bars k) {:dur whole :attrs {}}))
+        write (fn [items]
+                (loop [items (seq items) k 0 cur [] used 0 out []]
+                  (let [{:keys [dur] :as bar} (at k) room (- dur used) close (fn [ns] (conj out (make :measure (:attrs bar) ns)))]
+                    (cond
+                      (empty? items) (cond (empty? cur) out
+                                           (> room 1e-6) (close (conj cur (make :rest {:dur room} [])))
+                                           :else (close cur))
+                      (<= room 1e-6) (recur items (inc k) [] 0 (close cur))
+                      :else (let [n (first items) d (written-dur n)]
+                              (if (> d (+ room 1e-6))
+                                (let [[a b] (cut n room)] (recur (cons b (rest items)) k (conj cur a) dur out))
+                                (recur (rest items) k (conj cur n) (+ used d) out)))))))
+        go (fn go [n] (cond (not (node? n)) n
+                            (and (= :voice (tag n)) (not (measured? n)))
+                            (or (when-let [ls (leaves-of n)] (when-not (some #(or (:grace (attrs %)) (:at (attrs %))) ls) (try (with-kids n (write ls)) (catch :default _ nil)))) n)
+                            :else (with-kids n (mapv go (kids n)))))]
+    (if (or (empty? bars) (pos? (:t (first bars)))) tree (with-meta (go (expand tree)) (meta tree)))))
+
 (defn late-by
   "How many beats late a voice in measures begins, when all it holds is placed there ([:voice a [:seq {:at 2} …]]), or
    nil."

@@ -3,6 +3,7 @@
 (ns kairotic.test.quantize
   (:require [clojure.string :as str]
             [kairotic.mt :as mt]
+            [kairotic.components :as comp]
             [kairotic.quantize :as qz]
             [kairotic.canvas :as cv]
             [kairotic.test :as t]))
@@ -180,3 +181,17 @@
           offbeats (fn [o] (mapv (fn [n] (- (:t n) (js/Math.floor (:t n)))) (filter (fn [n] (= 62 (:pitch n))) (mt/notes (qz/quantize-tree perf (merge {:meter [3 4]} o))))))]
       (t/is (str "alone, not all the same: " (offbeats {:repeat false})) (apply not= (offbeats {:repeat false})))
       (t/eq "together, all on the half of the beat" (offbeats {}) [0.5 0.5 0.5 0.5 0.5 0.5]))))
+
+(t/run! "what a voice sings, and its name, stay when it is written in measures (#192)"
+  (fn []
+    (let [free [:voice {:name "veu" :lang "ca"} [:note {:pitch "e4" :dur 1.5 :syl "Lo" :wordpos :i}] [:note {:pitch "g4" :dur 3.5 :syl "xot" :wordpos :t}]]
+          q (qz/quantize-tree free {:meter [4 4]})
+          written (filter #(= :note (mt/tag %)) (tree-seq mt/node? mt/kids q))]
+      (t/eq "each syllable on the first of the notes it is written in" (mapv (comp (juxt :syl :wordpos) mt/attrs) written) [["Lo" :i] ["xot" :t] [nil nil]])
+      (t/eq "the voice's name and language" (select-keys (mt/attrs (first (mt/voices-of q))) [:name :lang]) {:name "veu" :lang "ca"}))
+    (let [two [:piece {:key "C major"} [:voice {:name "a"} [:measure {:meter [2 4]} [:note {:pitch "e4" :dur 2 :syl "la"}]]] [:voice {:name "b"} [:measure {:meter [2 4]} [:note {:pitch "c3" :dur 2}]]]]
+          box (:receive (comp/lookup "quantize"))
+          st (:state (box {:inlet 0 :value two :args [] :state nil}))
+          q (some (fn [[o v]] (when (= 0 o) v)) (:out (box {:inlet 0 :value :bang :args [] :state st})))]
+      (t/eq "a tree of two voices in measures, through the box: the two, by their names, and what they sing"
+            [(mapv (comp :name mt/attrs) (mt/voices-of q)) (mapv :syl (mt/events q))] [["a" "b"] ["la" nil]]))))

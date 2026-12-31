@@ -11,6 +11,14 @@
   held: the `cac` boxes inside were empty, and so was main on the way back. Now it is as with ▶ on: the line is shown where its box uses it, with
   what its boxes hold, and what is changed inside comes out in main. The ▶ on the tab of another line begins with what its own boxes
   hold, never with what main's did under the same ids.
+- **What `cac` writes keeps the measures, the names and the tempo of what it was given** (#323, `@kairotic/cac` 0.32.0). A melody in measures came out of
+  `cac cadence`, `bass`, `inner`, `partimento`, `figuration` and `imitation` without them, and called *soprano* whatever its name was. Now every voice is written
+  in its measures, notes over a bar line cut and tied, and the melody and the bass given go on with their names. **What changes:** in `cac figuration`
+  a voice is called by that name (`[:hold ["veu"]]`); `"soprano"` and `"bass"` still say the highest and the lowest, and what was fixed by hand stays.
+  A continuo's melody is still called *melody*, and `cac prelude`, whose melody may be longer than it was given, writes as before.
+- **`quantize` keeps what a voice sings** (#192): each syllable, on the first of the notes it is written in, and the voice's language. A tree of several
+  voices in measures keeps them apart, where it made one voice of them all.
+- **`tree-bars` and `tree-in-bars`** in the API: the measures of a tree, and a tree written in them.
 - **`cac judge` goes on reading where a voice rests** (#323, `@kairotic/cac` 0.31.0). A silence in any voice where a note of the bass sounds stopped it (*a
   note out of the key, or a voice silent*), even in what `cac inner` writes. Now the voices that sound are judged, by the same rules: nothing is
   compared across a silence, a voice that comes in later does not begin the piece, and a chord is not asked to be whole of a voice that rests.
